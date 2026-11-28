@@ -34,3 +34,11 @@ Frontend only: no host, updater, audio or power change, and no maintenance step.
 - A screenshot in the simulator: "Next track" and "Mute" visibly tinted and slightly smaller.
 
 Not observed on the Pi: how it feels on the real touchscreen.
+
+Full local run on the committed candidate:
+- Chromium: 283 tests pass;
+- production/offline: 16 cases pass;
+- JavaScript: 556 tests pass;
+- Python: 139 tests pass.
+
+Against the published 3.17.3 archive the installed planner gives `none`: no system or updater maintenance.
