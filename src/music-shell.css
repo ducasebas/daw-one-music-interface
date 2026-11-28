@@ -773,10 +773,6 @@
   opacity: calc(1 - var(--brightness, 1));
   z-index: 15;
 }
-.m2-header nav button:active,
-.m2-transport button:active {
-  transform: scale(0.96);
-}
 .tb-icon {
   display: inline-block;
   vertical-align: middle;
@@ -898,9 +894,6 @@
     color var(--motion-fast),
     transform var(--motion-fast) var(--motion-ease);
 }
-.music2 button:active:not(:disabled) {
-  transform: scale(0.97);
-}
 .music2 .m2-header nav [aria-current="page"],
 .music2 [aria-pressed="true"] {
   background: var(--selection-surface);
@@ -1001,9 +994,6 @@ html[data-tunebox-motion="back"]::view-transition-new(tunebox-content) {
   }
   .music2 button {
     transition: none !important;
-  }
-  .music2 button:active {
-    transform: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

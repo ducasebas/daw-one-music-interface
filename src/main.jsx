@@ -45,6 +45,8 @@ import "./flow.css";
 import "./typography.css";
 import "./sheets.css";
 import "./search.css";
+import "./press-feedback.css";
+import { installPressFeedback } from "./press-feedback.js";
 function load() {
   try {
     return normalize(JSON.parse(localStorage.getItem("daw-settings") || "{}"));
@@ -576,6 +578,7 @@ class AppBoundary extends React.Component {
     );
   }
 }
+installPressFeedback();
 createRoot(document.getElementById("root")).render(
   <AppBoundary>
     <DeviceUpdatesProvider>{new URLSearchParams(location.search).get('setup')==='phone'?<PhoneSetup/>:<><App /><ApplianceHandoff/></>}</DeviceUpdatesProvider>
