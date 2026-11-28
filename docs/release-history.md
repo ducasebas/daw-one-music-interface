@@ -2,7 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.3 SAFE TOOLS — publication approved
+## GUI 3.17.3 SAFE TOOLS — published
+
+Merged via PR #30 as `b6e050ee790b6432af5e77f7e6feb3b1ca816ca8` on 28 November 2026, after all six PR CI jobs passed on head `4afd8f2`. Verify on `main` (run 46175609227) passed. Publish signed preview (run 46176358884) passed.
+
+Verified independently from this session:
+- `checkChannel` selects commit `b6e050e` and release `2026.11.28-safe-tools.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 445 files with cache v76;
+- the installed planner, run on the published 3.17.3 archive against the signed 3.17.1 archive, gives `update-tools`; only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` change, and the update screen is not refreshed.
+
+Not observed: installation on the Pi, the update-tools refresh there, or a real power cut.
+
+### Approval
+
 
 On 28 November 2026 the owner asked for and approved this update in one message: “Ja bouw de veilige updater .3. Push daarna”. The scope is in [hotfix-3-17-3.md](hotfix-3-17-3.md). It keeps the 3.17.2 durability protections (`sync` and repair of files emptied by a power cut), but delivers them through the light update-tools refresh. The 3.17.2 install on the owner's Pi had triggered full system maintenance and reset during its network step.
 
