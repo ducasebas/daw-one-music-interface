@@ -2,6 +2,16 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.2 DURABLE UPDATE — approved
+
+The owner approved publication on 28 November 2026 with “push maar”, after the full local run (282 Chromium, 16 production/offline, 550 JavaScript, 139 Python). The scope is in [hotfix-3-17-2.md](hotfix-3-17-2.md): `sync` before activation and before `installed`, plus a check before every app start that repairs `node_modules` and `deployment-ota.json` left empty by a power cut, or starts an intact previous release. It is built on main `cb64fc3` (GUI 3.17.1 PD UPGRADE).
+
+Context the owner reported the same day:
+- the 3.17.1 slot was repaired by hand over SSH after a power loss;
+- PD reached 100 W again after physical checks of the charger and cable.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.0 FLOW — publication approved
 
 On 26 November 2026, after reviewing the completed local FLOW candidate and test report, the owner requested a transparent, larger and more spacious header and then explicitly authorized publication: “Daarna pushen”. This covers the scoped header refinement, review branch, full configured GitHub CI and fixes within FLOW scope, merge and signed preview publication once all configured checks pass. See [scope](update-flow.md) and [validation](update-flow-validation.md). Native higher sample rates remain in the separate driver queue. No live hardware experiment, gain change or physical acceptance is authorized or implied.

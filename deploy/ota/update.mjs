@@ -116,6 +116,9 @@ try{
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh'])if(existsSync(dest+'/'+file))run('chmod',['755',dest+'/'+file]);
  atomic(dest+'/deployment-ota.json',{commit:manifest.commit});run('chmod',['644',dest+'/deployment-ota.json']);
+ // Flush node_modules, the helper copies and deployment-ota.json to the card before activation: after a power cut
+ // ext4 can otherwise leave these freshly written files empty (owner's Pi, 28 November 2026).
+ run('sync',[]);
  const latestPolicy=updateSettings(json(configPath).policy);const finalDecision=installationDecision(latestPolicy,request.action,await idleNow());
  if(finalDecision!=='install'){report(finalDecision);process.exit(0);}
  await prepareDisplay();
@@ -123,7 +126,7 @@ try{
  const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true);
  await activate(host,manifest,report);
  if(applianceChanged&&kiosk)run('systemctl',['restart','daw-one-kiosk.service']);
- recordDuration();report('installed');
+ run('sync',[]);recordDuration();report('installed');
  const previous=current.previous?.split('/').pop();const entries=readdirSync(slots).filter(name=>lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink()).map(name=>({name,modified:lstatSync(slots+'/'+name).mtimeMs}));
  for(const name of prunableSlots(entries,manifest.commit,previous))rmSync(slots+'/'+name,{recursive:true});
 }catch(error){const code=error.cause?.code||error.code;const detail=String(error.message)+(typeof code==='string'&&!String(error.message).includes(code)?` (${code})`:'');report('error',{error:detail.slice(0,180),failedPhase:lastPhase});process.exitCode=1;}

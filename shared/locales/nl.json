@@ -2494,5 +2494,6 @@
   "Restart could not be confirmed. Use Restart in System settings when ready.": "De herstart kon niet worden bevestigd. Kies Herstart in Systeeminstellingen wanneer je klaar bent.",
   "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.": "Na een geslaagde opstartcontrole telt TuneBox af en start opnieuw. Laat de voeding aangesloten. Als automatische systeemupdates uitstaan, kan een handmatige herstart nodig zijn.",
   "Video off · Smooth graphics": "Video uit · vloeiende weergave",
-  "TuneBox is finishing the update restart. Please wait.": "TuneBox rondt de herstart na de update af. Even wachten."
+  "TuneBox is finishing the update restart. Please wait.": "TuneBox rondt de herstart na de update af. Even wachten.",
+  "Updates survive a power cut: everything is written to the card before an update counts as done. Before every start TuneBox checks its files; files left empty by a power cut are rebuilt, or the previous version starts. Includes the 20 V PD upgrade fix. Needs “sudo bash /opt/daw-one/deploy/update-appliance.sh --apply” once.": "Updates overleven een stroomstoring: alles staat op de kaart voordat een update als klaar telt. Vóór elke start controleert TuneBox zijn bestanden; bestanden die door een stroomstoring leeg zijn, worden opnieuw opgebouwd, of de vorige versie start. Inclusief de 20 V PD-upgradefix. Vraagt eenmalig „sudo bash /opt/daw-one/deploy/update-appliance.sh --apply”."
 }

@@ -2494,5 +2494,6 @@
   "Restart could not be confirmed. Use Restart in System settings when ready.": "Restart could not be confirmed. Use Restart in System settings when ready.",
   "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.": "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.",
   "Video off · Smooth graphics": "Video off · Smooth graphics",
-  "TuneBox is finishing the update restart. Please wait.": "TuneBox is finishing the update restart. Please wait."
+  "TuneBox is finishing the update restart. Please wait.": "TuneBox is finishing the update restart. Please wait.",
+  "Updates survive a power cut: everything is written to the card before an update counts as done. Before every start TuneBox checks its files; files left empty by a power cut are rebuilt, or the previous version starts. Includes the 20 V PD upgrade fix. Needs “sudo bash /opt/daw-one/deploy/update-appliance.sh --apply” once.": "Updates survive a power cut: everything is written to the card before an update counts as done. Before every start TuneBox checks its files; files left empty by a power cut are rebuilt, or the previous version starts. Includes the 20 V PD upgrade fix. Needs “sudo bash /opt/daw-one/deploy/update-appliance.sh --apply” once."
 }

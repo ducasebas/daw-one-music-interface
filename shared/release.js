@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.28-pd-upgrade.1",
-  label: "GUI 3.17.1 · PD UPGRADE",
+  id: "2026.11.28-durable.1",
+  label: "GUI 3.17.2 · DURABLE UPDATE",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Allows 20 V USB-PD discovery and upgrades from active lower-voltage contracts (such as 15 V).",
+  notes: "Updates survive a power cut: everything is written to the card before an update counts as done. Before every start TuneBox checks its files; files left empty by a power cut are rebuilt, or the previous version starts. Includes the 20 V PD upgrade fix. Needs “sudo bash /opt/daw-one/deploy/update-appliance.sh --apply” once.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
