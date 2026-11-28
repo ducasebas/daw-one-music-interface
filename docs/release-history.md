@@ -12,7 +12,7 @@ Verified independently from this session:
 - `release-bundle verify` confirms 445 files with cache v76;
 - the installed planner, run on the published 3.17.3 archive against the signed 3.17.1 archive, gives `update-tools`; only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` change, and the update screen is not refreshed.
 
-Not observed: installation on the Pi, the update-tools refresh there, or a real power cut.
+The owner reported on 28 November 2026 that 3.17.3 was installed and runs well and stably. A readback of `maintenance.json` (expected: update-tools, `complete`) and a real power cut have not been observed.
 
 ### Approval
 
