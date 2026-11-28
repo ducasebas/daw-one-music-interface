@@ -2,7 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.2 DURABLE UPDATE — approved
+## GUI 3.17.2 DURABLE UPDATE — published
+
+Merged via PR #29 as `5ba506c7d7c427f1fbd7784cdaa2260e0cfd9142` on 28 November 2026 after all six PR CI jobs passed on head `b5be3eb`. Verify on `main` (run 46168843946) passed. Publish signed preview (run 46169591323) passed, including its channel check.
+
+Verified independently from this session:
+- the signature verifies with the unchanged project key;
+- the manifest names commit `5ba506c`, release `2026.11.28-durable.1` and label "GUI 3.17.2 · DURABLE UPDATE", and the archive hash matches;
+- `release-bundle verify` confirms 446 files with cache v75, including `runtime-integrity.mjs`, `repair-runtime.mjs` and the `runtime-integrity.conf` drop-in in `install-ota.sh`;
+- `checkChannel` selects this release.
+
+Not observed: Pi installation, the host refresh that activates the check before every start, and a real power cut.
+
+### Approval
 
 The owner approved publication on 28 November 2026 with “push maar”, after the full local run (282 Chromium, 16 production/offline, 550 JavaScript, 139 Python). The scope is in [hotfix-3-17-2.md](hotfix-3-17-2.md): `sync` before activation and before `installed`, plus a check before every app start that repairs `node_modules` and `deployment-ota.json` left empty by a power cut, or starts an intact previous release. It is built on main `cb64fc3` (GUI 3.17.1 PD UPGRADE).
 
