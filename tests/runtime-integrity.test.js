@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,symlinkSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {runtimeProblems,repairRuntime} from '../deploy/ota/runtime-integrity.mjs';
+import {runtimeProblems,repairRuntime,signedFileCheck} from '../deploy/ota/verify-tree.mjs';
+import {systemPayload,maintenancePlan} from '../deploy/ota/maintenance.mjs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 const A='a'.repeat(40),B='b'.repeat(40);
 function slot(root,commit,{express='{"name":"express"}',deployment=`{"commit":"${commit}"}`}={}){
  const dir=join(root,'releases',commit);mkdirSync(join(dir,'node_modules/express'),{recursive:true});mkdirSync(join(dir,'node_modules/qs'),{recursive:true});
@@ -44,16 +47,31 @@ test('a failed repair without an intact previous release leaves the slot as it i
   assert.equal(result.status,'unrepaired');assert.equal(realpathSync(app),s);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
-test('the updater flushes before activation and after install, and the app unit runs the check before every start',()=>{
- const update=readFileSync('deploy/ota/update.mjs','utf8'),ota=readFileSync('deploy/install-ota.sh','utf8');
+test('the updater flushes before activation and after install, and checks the active release at every run',()=>{
+ const update=readFileSync('deploy/ota/update.mjs','utf8');
  const sync=update.indexOf("run('sync',[]);"),activate=update.indexOf('await activate(host,manifest,report);');
  assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);recordDuration\(\);report\('installed'\);/);
- assert.match(ota,/runtime-integrity\.mjs,repair-runtime\.mjs/);assert.match(ota,/check-imports\.mjs" "\$stage" update\.mjs repair-runtime\.mjs/);
- assert.match(ota,/ExecStartPre=-\+\/bin\/sh -c '\/usr\/bin\/sha256sum --strict --check --quiet \/usr\/local\/lib\/daw-one-updater\/updater\.sha256 && exec \/usr\/bin\/flock -n \/run\/daw-one-update\.lock \/usr\/bin\/node \/usr\/local\/lib\/daw-one-updater\/repair-runtime\.mjs'/);
- assert.match(ota,/\/etc\/systemd\/system\/daw-one\.service\.d\/runtime-integrity\.conf/);
+ const recover=update.indexOf("if(process.argv.includes('--recover'))process.exit(0);"),repair=update.indexOf('repairRuntime({app,'),maintenance=update.indexOf('const interrupted=interruptedMaintenance();');
+ assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
+ assert.match(update,/import \{verifyTree,repairRuntime\} from '\.\/verify-tree\.mjs';/);
 });
-test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',async()=>{
- const {signedFileCheck}=await import('../deploy/ota/runtime-integrity.mjs');const {createHash}=await import('node:crypto');
+test('3.17.3 reaches a 3.17.1 device through the light update-tools refresh, never full system maintenance',()=>{
+ // The 3.17.2 drop-in and new updater files made the installed 3.17.1 planner choose full system maintenance,
+ // during which the owner's Pi reset (28 November 2026). The installed planner decides, so compare against it.
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.1/host-payload.json','utf8'));
+ const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
+ try{
+  for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
+  const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).split('\n').filter(Boolean).map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
+  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
+  // dist/ and the release public key are added when publishing; both are identical between these releases.
+  const after=systemPayload(root),withoutPublished=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
+  const plan=maintenancePlan(withoutPublished(before),withoutPublished(after));
+  assert.equal(plan.kind,'update-tools',JSON.stringify(plan.changed));
+  assert.ok(plan.changed.every(p=>['deploy/ota/update.mjs','deploy/ota/verify-tree.mjs'].includes(p)),JSON.stringify(plan.changed));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{
  const root=mkdtempSync(join(tmpdir(),'tunebox-signed-'));
  try{mkdirSync(join(root,'server'));writeFileSync(join(root,'server/index.js'),'ok');
   const sha=createHash('sha256').update('ok').digest('hex');writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'r',files:[{path:'server/index.js',sha256:sha}]}));

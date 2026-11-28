@@ -26,9 +26,9 @@ writeFileSync(path,JSON.stringify({...previous,channel:process.argv[2],policy:{m
 JS
 stage=$(mktemp -d /usr/local/lib/.daw-one-updater.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
-install -m 644 "$repo"/deploy/ota/{post-update.mjs,update.mjs,policy.mjs,appliance.mjs,maintenance.mjs,prepare-runtime.mjs,local-http.mjs,releases.mjs,verify-tree.mjs,runtime-integrity.mjs,repair-runtime.mjs,safe-extract.py} "$stage/"
+install -m 644 "$repo"/deploy/ota/{post-update.mjs,update.mjs,policy.mjs,appliance.mjs,maintenance.mjs,prepare-runtime.mjs,local-http.mjs,releases.mjs,verify-tree.mjs,safe-extract.py} "$stage/"
 install -m 644 "$repo/shared/update-settings.js" "$stage/settings.mjs"
-node "$repo/deploy/manager/check-imports.mjs" "$stage" update.mjs repair-runtime.mjs
+node "$repo/deploy/manager/check-imports.mjs" "$stage" update.mjs
 python3 "$repo/deploy/host-files.py" tree "$stage" /usr/local/lib/daw-one-updater --inventory updater.sha256
 if [[ -f /etc/systemd/system/daw-one-kiosk.service ]]; then python3 "$repo/deploy/ota/migrate-kiosk.py"; fi
 cat > "$stage/update.service" <<'UNIT'
@@ -62,15 +62,6 @@ RandomizedDelaySec=60
 WantedBy=timers.target
 UNIT
 python3 "$repo/deploy/host-files.py" file "$stage/update.timer" /etc/systemd/system/daw-one-update.timer
-# Before every app start: find files left empty by a power cut and repair them (node_modules, deployment-ota.json),
-# or start the previous intact release. Skipped while an update holds the lock; a failure never blocks the start.
-cat > "$stage/runtime-integrity.conf" <<'UNIT'
-[Service]
-ExecStartPre=-+/bin/sh -c '/usr/bin/sha256sum --strict --check --quiet /usr/local/lib/daw-one-updater/updater.sha256 && exec /usr/bin/flock -n /run/daw-one-update.lock /usr/bin/node /usr/local/lib/daw-one-updater/repair-runtime.mjs'
-TimeoutStartSec=6min
-UNIT
-install -d -m 755 /etc/systemd/system/daw-one.service.d
-python3 "$repo/deploy/host-files.py" file "$stage/runtime-integrity.conf" /etc/systemd/system/daw-one.service.d/runtime-integrity.conf
 bash "$repo/deploy/install-manager.sh"
 systemctl daemon-reload
 systemctl enable --now daw-one-update.timer
