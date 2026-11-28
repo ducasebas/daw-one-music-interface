@@ -2,6 +2,21 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.3 SAFE TOOLS — publication approved
+
+On 28 November 2026 the owner asked for and approved this update in one message: “Ja bouw de veilige updater .3. Push daarna”. The scope is in [hotfix-3-17-3.md](hotfix-3-17-3.md). It keeps the 3.17.2 durability protections (`sync` and repair of files emptied by a power cut), but delivers them through the light update-tools refresh. The 3.17.2 install on the owner's Pi had triggered full system maintenance and reset during its network step.
+
+Local results before the push:
+- JavaScript: 551 tests pass;
+- Python: 139 tests pass;
+- production/offline: 16 cases pass;
+- the installed planner run on the built 3.17.3 bundle against the signed 3.17.1 archive gives `update-tools`, with only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` changed;
+- the same planner on the 3.17.1 and 3.17.2 archives gives `system`;
+- the staged updater passes `check-imports`;
+- a real `npm ci --omit=dev` tree reports no runtime problems.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation. The owner must not run `update-appliance.sh` by hand.
+
 ## GUI 3.17.2 DURABLE UPDATE — published
 
 Merged via PR #29 as `5ba506c7d7c427f1fbd7784cdaa2260e0cfd9142` on 28 November 2026 after all six PR CI jobs passed on head `b5be3eb`. Verify on `main` (run 46168843946) passed. Publish signed preview (run 46169591323) passed, including its channel check.

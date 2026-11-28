@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
-import {verifyTree} from './verify-tree.mjs';
+import {verifyTree,repairRuntime} from './verify-tree.mjs';
 import {prepareRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
@@ -82,6 +82,12 @@ try{
   const pending=json(base+'/pending.json');kiosk=pending.kiosk===true;report('rolling-back');await host.stop();await host.select(pending.previous);await host.start();if(!await host.healthy(null))throw Error('Recovery requires manual service repair');await host.clearJournal();report('rolled-back');process.exit(0);
  }
  if(process.argv.includes('--recover'))process.exit(0);
+ // Files left empty by a power cut (node_modules, deployment-ota.json) stop the app from starting. Check the active
+ // release at every run (5 min after boot, then every 15 min) and repair it, or start the previous intact release.
+ try{
+  const repair=repairRuntime({app,installedPath:base+'/installed.json',run:(cmd,args)=>execFileSync(cmd,args,{stdio:'pipe',timeout:300000}),prepare:prepareRuntime,log:value=>console.log(JSON.stringify({component:'tunebox-runtime-integrity',...value}))});
+  if(['repaired','rolled-back'].includes(repair.status)){current=json(base+'/installed.json');try{run('systemctl',['reset-failed','daw-one.service']);}catch{}run('systemctl',['restart','daw-one.service']);process.exit(0);}
+ }catch(error){console.log(JSON.stringify({component:'tunebox-runtime-integrity',status:'error',error:String(error.message).slice(0,160)}));}
  const interrupted=interruptedMaintenance();
  const request=json(base+'/request.json',{action:'auto'});rmSync(base+'/request.json',{force:true});
  if(interrupted&&(request.action==='device-maintenance'||request.action==='auto'&&config.applianceUpdates===true)){
