@@ -2,7 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.5 RESTART FIX — publication approved
+## GUI 3.17.5 RESTART FIX — published
+
+Merged via PR #32 as `e931b5d24f14a556a77cb69cfa348b4048e6803b` on 29 November 2026, after all six PR CI jobs passed on head `7da17bf`. The signed preview publication (sequence 46252930516) followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `e931b5d` and release `2026.11.29-restart-fix.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 448 files;
+- the installed planner run on the published archive against the published 3.17.4 gives `update-tools`, with only `appliance.mjs` and `post-update.mjs` changed.
+
+Not installed yet: on 29 November the owner's Pi had hard resets during normal playback, with no update running (fast red LED flashing). The owner was advised to wait until power is stable. Those resets were outside any update; the input measured a steady 20.1 V at 5–9 W.
+
+### Approval
+
 
 On 29 November 2026 the owner approved with "Ja, push maar als de tests klaar zijn" (push once the tests have finished), after this session presented the candidate. The scope is in [hotfix-3-17-5.md](hotfix-3-17-5.md): the restart step reads the full release manifest, schedules a restart only after a real tool refresh, and never abandons a verified install when scheduling fails; the real `maintainAppliance` route is now tested.
 
