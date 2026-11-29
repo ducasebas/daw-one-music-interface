@@ -53,7 +53,7 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);recordDuration\(\);report\('installed'\);/);
  const recover=update.indexOf("if(process.argv.includes('--recover'))process.exit(0);"),repair=update.indexOf('repairRuntime({app,'),maintenance=update.indexOf('const interrupted=interruptedMaintenance();');
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
- assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText\} from '\.\/verify-tree\.mjs';/);
+ assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime\} from '\.\/verify-tree\.mjs';/);
 });
 test('the candidate reaches the release installed on the owner\'s Pi (3.17.5) through the light update-tools refresh, never full system maintenance',()=>{
  // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
@@ -95,4 +95,28 @@ test('3.17.6: the updater turns the GPU on in the carried kiosk.sh, reversibly, 
  const update=readFileSync('deploy/ota/update.mjs','utf8');
  const copy=update.indexOf("copyFileSync(app+'/'+file,dest+'/'+file)"),gpu=update.indexOf("kioskGpu(dest+'/kiosk.sh')"),sync=update.indexOf("run('sync',[]);");
  assert.ok(copy>0&&copy<gpu&&gpu<sync,'set in the new slot after copying and before the flush and activation');
+});
+test('3.17.7: an unchanged, intact runtime is linked instead of rebuilt; anything else still runs npm ci',async()=>{
+ const {reusableRuntime,prepareSlotRuntime}=await import('../deploy/ota/verify-tree.mjs');
+ const {cpSync,existsSync}=await import('node:fs');
+ const root=mkdtempSync(join(tmpdir(),'tunebox-reuse-'));
+ try{
+  const active=slot(root,A),dest=join(root,'releases',B);mkdirSync(dest,{recursive:true});
+  writeFileSync(join(dest,'package-lock.json'),readFileSync(join(active,'package-lock.json')));
+  assert.equal(reusableRuntime(active,dest),true);
+  const calls=[],run=(cmd,args)=>{calls.push([cmd,...args].join(' '));if(args[2]==='cp')cpSync(args[4],args[5],{recursive:true});};
+  assert.equal(prepareSlotRuntime({activeSlot:active,dest,run,prepare:()=>assert.fail('npm ci must not run')}),'reused');
+  assert.ok(existsSync(join(dest,'node_modules/express/package.json')));
+  assert.deepEqual(calls.map(c=>c.split(' ').slice(0,3).join(' ')),['nice -n 19','nice -n 19','nice -n 19']);
+  assert.match(calls[2],/cp -al .*node_modules .*node_modules/);
+  // A different lock, or damaged packages in the running release, fall back to the full build.
+  const other=join(root,'releases','c'.repeat(40));mkdirSync(other,{recursive:true});writeFileSync(join(other,'package-lock.json'),'{"packages":{}}');
+  assert.equal(reusableRuntime(active,other),false);let built=0;
+  assert.equal(prepareSlotRuntime({activeSlot:active,dest:other,run:()=>{},prepare:()=>built++}),'built');assert.equal(built,1);
+  writeFileSync(join(active,'node_modules/express/package.json'),'');const again=join(root,'releases','d'.repeat(40));mkdirSync(again,{recursive:true});writeFileSync(join(again,'package-lock.json'),readFileSync(join(active,'package-lock.json')));
+  assert.equal(reusableRuntime(active,again),false,'an empty package.json in the running release is not copied forward');
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test('3.17.7: the updater uses the light runtime step',()=>{
+ assert.match(readFileSync('deploy/ota/update.mjs','utf8'),/report\('preparing'\);prepareSlotRuntime\(\{activeSlot:realpathSync\(app\),dest,run,prepare:prepareRuntime/);
 });

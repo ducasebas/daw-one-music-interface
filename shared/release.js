@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.29-tidy.1",
-  label: "GUI 3.17.6 · TIDY",
+  id: "2026.11.29-light.1",
+  label: "GUI 3.17.7 · LIGHT",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "A clean Now Playing by default; the widget look and every skin are chosen from large previews. Larger header, song radio in the footer, settings in six clear tiles, and full search results with filters. The screen uses the GPU again for smoother scrolling. Notifications clear themselves, power warnings appear only below 90 W, and old release copies are removed.",
+  notes: "Lighter updates: when TuneBox's software parts are unchanged they are reused instead of reinstalled, so an update writes far less to the card and causes much less load. Includes everything from 3.17.6: clean Now Playing, skin previews, six settings tiles, GPU on, search filters and calmer notifications.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
