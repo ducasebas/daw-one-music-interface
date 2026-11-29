@@ -31,7 +31,14 @@ Verified independently from this session:
 - `release-bundle verify` confirms 445 files with cache v76;
 - the installed planner, run on the published 3.17.3 archive against the signed 3.17.1 archive, gives `update-tools`; only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` change, and the update screen is not refreshed.
 
-The owner reported on 28 November 2026 that 3.17.3 was installed and runs well and stably. A readback of `maintenance.json` (expected: update-tools, `complete`) and a real power cut have not been observed.
+Correction (29 November 2026): 3.17.3 was **not** installed. On 28 November the owner reported that TuneBox runs well and stably. The owner's updater journal of 29 November shows what happened instead:
+- the 3.17.3 install started at 23:03 and reached `preparing`;
+- its `npm ci` finished at 23:03:42, then the journal stops;
+- the Pi booted again at 23:10, with 3.17.1 (`cb64fc3`) still active.
+
+That is another reset during an update, outside system maintenance. What ran stably was 3.17.1.
+
+29 November, installing 3.17.4 from 3.17.1 with appliance updates on: the update-tools refresh completed (`tools`, then `complete`, with no reset). The run then stopped with `Invalid restart candidate`. `scheduleReboot` in `post-update.mjs` reads `release-manifest.json` through a 4 KB-capped reader, but the manifest is about 63 KB, so every appliance-enabled install fails there (latent since 3.16.6; the maintenance tests pass `paths`, which skips this call). The owner then set `applianceUpdates=false` with sudo, as a temporary workaround.
 
 ### Approval
 
