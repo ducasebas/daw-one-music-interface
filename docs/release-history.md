@@ -2,7 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.7 LIGHT — publication approved
+## GUI 3.17.7 LIGHT — published
+
+Merged via PR #34 as `593c32f3969269f6adaf0a1fb8907c731b2f31fd` on 29 November 2026, after all six PR CI jobs passed on head `db56d41`. The signed preview followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `593c32f` and release `2026.11.29-light.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 450 files;
+- the installed planner run on the published archive against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`).
+
+Not observed: installation on the Pi. The first install still runs 3.17.5's `npm ci` path.
+
+### Approval
+
 
 On 29 November 2026 the owner answered "Ja" to "Mag ik 3.17.7 pushen en publiceren?". The scope is in [hotfix-3-17-7.md](hotfix-3-17-7.md): reuse an unchanged, intact `node_modules` as hard links instead of `npm ci`, with the remaining steps under `nice`; it includes all of 3.17.6.
 
