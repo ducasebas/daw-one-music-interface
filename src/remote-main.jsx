@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 import {Icon} from './Icon.jsx';
 import qrcode from 'qrcode-generator';
 import './remote.css';
+import './press-feedback.css';
+import {installPressFeedback} from './press-feedback.js';
 
 /*
  * Phone remote for one TuneBox. Deliberately small and separate from the wall app:
@@ -204,4 +206,5 @@ function Search({view,disabled,act}){
  </section>;
 }
 
+installPressFeedback();
 createRoot(document.getElementById('remote')).render(<Remote/>);

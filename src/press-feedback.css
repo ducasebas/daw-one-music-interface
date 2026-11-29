@@ -1,0 +1,8 @@
+/* One press feedback for every button (GUI 3.17.4): a short shrink and a tint in the control's own text colour,
+   so it shows on gold, dark and transparent buttons alike. Set from src/press-feedback.js. */
+[data-pressed="true"]{
+ scale:.95;
+ box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 18%,transparent)!important;
+ transition:scale 70ms ease-out,box-shadow 70ms ease-out;
+}
+@media(prefers-reduced-motion:reduce){[data-pressed="true"]{scale:none}}
