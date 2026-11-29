@@ -2,7 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.4 PRESS — publication approved
+## GUI 3.17.4 PRESS — published
+
+Merged via PR #31 as `c3f4b6fbfaa397c1564bd9f175542ba3afacbd08` on 29 November 2026, after all six PR CI jobs passed on head `27168e4`. The signed preview publication (sequence 46247015089) followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `c3f4b6f` and release `2026.11.28-press.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 447 files with cache v77;
+- the installed planner gives `none` against the published 3.17.3 archive.
+
+Not observed: installation on the Pi, or how it feels on the touchscreen.
+
+### Approval
+
 
 On 29 November 2026 the owner answered "Ja" to the question whether 3.17.4 could be pushed and published, after the full local run (283 Chromium, 16 production/offline, 556 JavaScript, 139 Python). The scope is in [update-3-17-4.md](update-3-17-4.md): visible press feedback on every button, frontend only. The installed planner gives `none`.
 
