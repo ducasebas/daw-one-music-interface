@@ -2,7 +2,21 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.6 TIDY — publication approved
+## GUI 3.17.6 TIDY — published
+
+Merged via PR #33 as `7a5fa15f0601e2d8f136f55c954651164af12f93` on 29 November 2026. The first CI run failed `gui2.spec.js:143`: `content-visibility` on music list rows made fixed 1280×400 pages report an overflow. Within scope, the fix limits it to wall settings sections (`0d09ff5`), after which all six PR CI jobs passed. The signed preview publication (sequence 46288851614) followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `7a5fa15` and release `2026.11.29-tidy.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 449 files;
+- `deploy/kiosk.sh` still contains `--disable-gpu`; the GPU is changed only in the device's carried copy;
+- the installed planner run on the published archive against the published 3.17.5 gives `update-tools`, with only `update.mjs` and `verify-tree.mjs` changed.
+
+Not observed: installation on the Pi, GPU behaviour on the device, or scrolling on the real touchscreen.
+
+### Approval
+
 
 On 29 November 2026 the owner approved with "Ja push maar als de tests klaar zijn" (push once the tests are done), after the candidate and its plan were presented. The scope is in [update-3-17-6.md](update-3-17-6.md):
 - larger header and pull tab;
