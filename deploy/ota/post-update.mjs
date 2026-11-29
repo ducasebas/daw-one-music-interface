@@ -6,18 +6,27 @@ import {uptime} from 'node:os';
 import {localHttp} from './local-http.mjs';
 import {canUpdate} from './policy.mjs';
 const journal='/var/lib/daw-one-updater/reboot.json',status='/var/lib/daw-one-update-status/reboot.json';
-const read=(path,fallback=null)=>{try{const s=readFileSync(path,'utf8');return s.length<4096?JSON.parse(s):fallback;}catch{return fallback;}};
+const read=(path,fallback=null,limit=4096)=>{try{const s=readFileSync(path,'utf8');return s.length<limit?JSON.parse(s):fallback;}catch{return fallback;}};
 const boot=()=>readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim();
 function atomic(path,value,mode=0o600){const tmp=path+'.tmp';writeFileSync(tmp,JSON.stringify(value)+'\n',{mode});const fd=openSync(tmp,'r');try{fsyncSync(fd);}finally{closeSync(fd);}renameSync(tmp,path);}
 const execute=(cmd,args)=>execFileSync(cmd,args,{timeout:10000,stdio:'pipe'});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/**
+ * The release-manifest lists every signed file (about 63 KB for 3.17), so it is read with a manifest-sized limit.
+ * Until 3.17.5 it went through the 4 KB reader meant for small state files and every candidate was rejected
+ * ("Invalid restart candidate", owner's Pi, 29 November 2026).
+ */
+export function restartCandidate(candidate){
+ const commit=basename(candidate),m=read(candidate+'/release-manifest.json',null,2097152);
+ if(!/^[a-f0-9]{40}$/.test(commit)||typeof m?.release!=='string'||m.release.length>100)throw Error('Invalid restart candidate');
+ return {commit,release:m.release};
+}
 /** Deliver through the old installed updater too. The helper waits on that updater's lock,
  * then requires committed activation, a healthy exact build and a visible screen acknowledgement. */
 export function scheduleReboot(candidate,run=execute){
- const commit=basename(candidate),m=read(candidate+'/release-manifest.json');
- if(!/^[a-f0-9]{40}$/.test(commit)||typeof m?.release!=='string'||m.release.length>100)throw Error('Invalid restart candidate');
+ const {commit,release}=restartCandidate(candidate);
  if(read(journal)?.commit===commit)return false; // Never automatically replay a failed/rebooted job.
- const job={schema:1,commit,release:m.release,bootId:boot(),phase:'waiting',updatedUptime:uptime()};atomic(journal,job);atomic(status,job,0o644);
+ const job={schema:1,commit,release,bootId:boot(),phase:'waiting',updatedUptime:uptime()};atomic(journal,job);atomic(status,job,0o644);
  try{run('/usr/bin/systemd-run',['--quiet','--collect','--unit=daw-one-post-update','--property=RuntimeMaxSec=750','--property=UMask=0077','/usr/bin/flock','-w','600','/run/daw-one-update.lock','/usr/bin/node','/usr/local/lib/daw-one-updater/post-update.mjs','run',commit]);}
  catch{atomic(journal,{...job,phase:'required'});atomic(status,{...job,phase:'required'},0o644);return false;}
  return true;

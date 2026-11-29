@@ -2,7 +2,41 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.4 PRESS — publication approved
+## GUI 3.17.5 RESTART FIX — publication approved
+
+On 29 November 2026 the owner approved with "Ja, push maar als de tests klaar zijn" (push once the tests have finished), after this session presented the candidate. The scope is in [hotfix-3-17-5.md](hotfix-3-17-5.md): the restart step reads the full release manifest, schedules a restart only after a real tool refresh, and never abandons a verified install when scheduling fails; the real `maintainAppliance` route is now tested.
+
+Local results:
+- JavaScript: 559 tests pass;
+- Python: 139 tests pass;
+- the full-size manifest test fails on 3.17.4's code and passes now;
+- the installed planner run on the built bundle against the published 3.17.4 archive gives `update-tools`, with only `deploy/ota/appliance.mjs` and `deploy/ota/post-update.mjs` changed;
+- the staged updater passes `check-imports`;
+- Chromium: 283 tests pass;
+- production/offline: 16 cases pass.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
+## GUI 3.17.4 PRESS — published
+
+Merged via PR #31 as `c3f4b6fbfaa397c1564bd9f175542ba3afacbd08` on 29 November 2026, after all six PR CI jobs passed on head `27168e4`. The signed preview publication (sequence 46247015089) followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `c3f4b6f` and release `2026.11.28-press.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 447 files with cache v77;
+- the installed planner gives `none` against the published 3.17.3 archive.
+
+Installed on the Pi on 29 November 2026; this comes from the owner's read-only output:
+- the first attempt ran with appliance updates on: its update-tools refresh completed, then the run stopped with `Invalid restart candidate`;
+- the owner set `applianceUpdates=false`;
+- the second run went through installing, restarting and checking-health to `installed` at 10:46:58, with no reset, about 1.5 minutes after download;
+- `/opt/daw-one` points to the `c3f4b6f` slot, `status.json` reports `up-to-date` on `2026.11.28-press.1`, and `daw-one.service` is active.
+
+Not observed: how it feels on the touchscreen.
+
+### Approval
+
 
 On 29 November 2026 the owner answered "Ja" to the question whether 3.17.4 could be pushed and published, after the full local run (283 Chromium, 16 production/offline, 556 JavaScript, 139 Python). The scope is in [update-3-17-4.md](update-3-17-4.md): visible press feedback on every button, frontend only. The installed planner gives `none`.
 
@@ -18,7 +52,14 @@ Verified independently from this session:
 - `release-bundle verify` confirms 445 files with cache v76;
 - the installed planner, run on the published 3.17.3 archive against the signed 3.17.1 archive, gives `update-tools`; only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` change, and the update screen is not refreshed.
 
-The owner reported on 28 November 2026 that 3.17.3 was installed and runs well and stably. A readback of `maintenance.json` (expected: update-tools, `complete`) and a real power cut have not been observed.
+Correction (29 November 2026): 3.17.3 was **not** installed. On 28 November the owner reported that TuneBox runs well and stably. The owner's updater journal of 29 November shows what happened instead:
+- the 3.17.3 install started at 23:03 and reached `preparing`;
+- its `npm ci` finished at 23:03:42, then the journal stops;
+- the Pi booted again at 23:10, with 3.17.1 (`cb64fc3`) still active.
+
+That is another reset during an update, outside system maintenance. What ran stably was 3.17.1.
+
+29 November, installing 3.17.4 from 3.17.1 with appliance updates on: the update-tools refresh completed (`tools`, then `complete`, with no reset). The run then stopped with `Invalid restart candidate`. `scheduleReboot` in `post-update.mjs` reads `release-manifest.json` through a 4 KB-capped reader, but the manifest is about 63 KB, so every appliance-enabled install fails there (latent since 3.16.6; the maintenance tests pass `paths`, which skips this call). The owner then set `applianceUpdates=false` with sudo, as a temporary workaround.
 
 ### Approval
 

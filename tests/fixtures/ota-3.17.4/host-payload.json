@@ -1,5 +1,5 @@
 {
- "release": "2026.11.28-pd-upgrade.1",
+ "release": "2026.11.28-press.1",
  "files": [
   [
    "deploy/audio/pcm-reader.c",
@@ -311,11 +311,11 @@
   ],
   [
    "deploy/ota/update.mjs",
-   "630f15753464c7a8db4c3922c1b7418b53240ba876d1a9a1c8ab949a5ff6f876"
+   "abbcc0420fd7d33862f365605b36c1063455f50b6bfe54e0fbfd245a48d7f3c0"
   ],
   [
    "deploy/ota/verify-tree.mjs",
-   "a98af652cfe699eacc589caeec1bfb948318b2e287e1d79dada3c4160bc73447"
+   "cfc196c6a851014d312f79ed65e0a887e95eb4127f798a6975774f393f664774"
   ],
   [
    "deploy/pi-audit.sh",
