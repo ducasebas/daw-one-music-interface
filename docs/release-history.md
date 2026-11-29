@@ -2,6 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.5 RESTART FIX — publication approved
+
+On 29 November 2026 the owner approved with "Ja, push maar als de tests klaar zijn" (push once the tests have finished), after this session presented the candidate. The scope is in [hotfix-3-17-5.md](hotfix-3-17-5.md): the restart step reads the full release manifest, schedules a restart only after a real tool refresh, and never abandons a verified install when scheduling fails; the real `maintainAppliance` route is now tested.
+
+Local results:
+- JavaScript: 559 tests pass;
+- Python: 139 tests pass;
+- the full-size manifest test fails on 3.17.4's code and passes now;
+- the installed planner run on the built bundle against the published 3.17.4 archive gives `update-tools`, with only `deploy/ota/appliance.mjs` and `deploy/ota/post-update.mjs` changed;
+- the staged updater passes `check-imports`.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.4 PRESS — published
 
 Merged via PR #31 as `c3f4b6fbfaa397c1564bd9f175542ba3afacbd08` on 29 November 2026, after all six PR CI jobs passed on head `27168e4`. The signed preview publication (sequence 46247015089) followed Verify on `main`.
