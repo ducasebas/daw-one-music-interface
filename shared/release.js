@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.29-light.1",
-  label: "GUI 3.17.7 · LIGHT",
+  id: "2026.11.29-calm.1",
+  label: "GUI 3.17.8 · CALM",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Lighter updates: when TuneBox's software parts are unchanged they are reused instead of reinstalled, so an update writes far less to the card and causes much less load. Includes everything from 3.17.6: clean Now Playing, skin previews, six settings tiles, GPU on, search filters and calmer notifications.",
+  notes: "Gentler updates: the processor runs slower while an update does its heavy work and the screen restarts, so the power supply sees smaller peaks. Unchanged software parts are reused instead of reinstalled. Includes everything from 3.17.6 and 3.17.7.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

@@ -2512,5 +2512,5 @@
   "Now Playing look": "Look van Nu speelt",
   "Clean": "Clean",
   "With widgets": "Met widgets",
-  "Lighter updates: when TuneBox's software parts are unchanged they are reused instead of reinstalled, so an update writes far less to the card and causes much less load. Includes everything from 3.17.6: clean Now Playing, skin previews, six settings tiles, GPU on, search filters and calmer notifications.": "Lichtere updates: als de softwareonderdelen van TuneBox niet veranderd zijn, worden ze hergebruikt in plaats van opnieuw geïnstalleerd. Een update schrijft daardoor veel minder naar de kaart en belast het systeem veel minder. Inclusief alles uit 3.17.6: rustig Nu speelt, skin-voorbeelden, zes instellingstegels, GPU aan, zoekfilters en rustigere meldingen."
+  "Gentler updates: the processor runs slower while an update does its heavy work and the screen restarts, so the power supply sees smaller peaks. Unchanged software parts are reused instead of reinstalled. Includes everything from 3.17.6 and 3.17.7.": "Rustigere updates: de processor draait langzamer terwijl een update het zware werk doet en het scherm herstart, zodat de voeding kleinere pieken krijgt. Onveranderde softwareonderdelen worden hergebruikt in plaats van opnieuw geïnstalleerd. Inclusief alles uit 3.17.6 en 3.17.7."
 }

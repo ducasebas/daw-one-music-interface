@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
-import {verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime} from './verify-tree.mjs';
+import {verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu} from './verify-tree.mjs';
 import {prepareRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
@@ -119,6 +119,8 @@ try{
  report('verifying');verifyArchive(bytes,manifest);
  const dest=slots+'/'+manifest.commit;if(realpathSync(app)===dest)throw Error('Candidate is already active');if(readdirSync(slots).length>=8)throw Error('Release storage full; remove unused slots through SSH');if(existsSync(dest))rmSync(dest,{recursive:true});mkdirSync(dest,{mode:0o755});
  const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
+ // 3.17.8: slower but gentler on the 5 V rail from here until the screen has restarted (restored on any exit).
+ const restoreCpu=calmCpu();process.on('exit',restoreCpu);
  report('preparing');prepareSlotRuntime({activeSlot:realpathSync(app),dest,run,prepare:prepareRuntime,log:value=>console.log(JSON.stringify({component:'tunebox-update',...value}))});verifyTree(dest,manifest.release);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
  kioskGpu(dest+'/kiosk.sh');
@@ -134,7 +136,7 @@ try{
  const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true);
  await activate(host,manifest,report);
  if(applianceChanged&&kiosk)run('systemctl',['restart','daw-one-kiosk.service']);
- run('sync',[]);recordDuration();report('installed');
+ run('sync',[]);restoreCpu();recordDuration();report('installed');
  const previous=current.previous?.split('/').pop();const entries=readdirSync(slots).filter(name=>lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink()).map(name=>({name,modified:lstatSync(slots+'/'+name).mtimeMs}));
  // 3.17.6: keep only the running release and the one to roll back to; older spares only filled the small card.
  const spares=new Set(prunableSlots(entries,manifest.commit,previous));for(const e of entries)if(/^(?:[a-f0-9]{40}|legacy-[0-9]+)$/.test(e.name)&&e.name!==manifest.commit&&e.name!==previous)spares.add(e.name);

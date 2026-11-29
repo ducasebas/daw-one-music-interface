@@ -50,10 +50,10 @@ test('a failed repair without an intact previous release leaves the slot as it i
 test('the updater flushes before activation and after install, and checks the active release at every run',()=>{
  const update=readFileSync('deploy/ota/update.mjs','utf8');
  const sync=update.indexOf("run('sync',[]);"),activate=update.indexOf('await activate(host,manifest,report);');
- assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);recordDuration\(\);report\('installed'\);/);
+ assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);restoreCpu\(\);recordDuration\(\);report\('installed'\);/);
  const recover=update.indexOf("if(process.argv.includes('--recover'))process.exit(0);"),repair=update.indexOf('repairRuntime({app,'),maintenance=update.indexOf('const interrupted=interruptedMaintenance();');
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
- assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime\} from '\.\/verify-tree\.mjs';/);
+ assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu\} from '\.\/verify-tree\.mjs';/);
 });
 test('the candidate reaches the release installed on the owner\'s Pi (3.17.5) through the light update-tools refresh, never full system maintenance',()=>{
  // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
@@ -119,4 +119,15 @@ test('3.17.7: an unchanged, intact runtime is linked instead of rebuilt; anythin
 });
 test('3.17.7: the updater uses the light runtime step',()=>{
  assert.match(readFileSync('deploy/ota/update.mjs','utf8'),/report\('preparing'\);prepareSlotRuntime\(\{activeSlot:realpathSync\(app\),dest,run,prepare:prepareRuntime/);
+});
+test('3.17.8: installs cap the CPU clock until after the screen restart, and always restore it',async()=>{
+ const {calmCpu}=await import('../deploy/ota/verify-tree.mjs');
+ const files=new Map([['/c/policy0/scaling_max_freq','1800000\n'],['/c/policy1/scaling_max_freq','900000\n']]);
+ const restore=calmCpu({root:'/c',list:()=>['policy0','policy1','cpuidle'],read:p=>files.get(p),write:(p,v)=>files.set(p,v)});
+ assert.equal(files.get('/c/policy0/scaling_max_freq'),'1000000');assert.equal(files.get('/c/policy1/scaling_max_freq'),'900000\n','never raised');
+ restore();restore();assert.equal(files.get('/c/policy0/scaling_max_freq'),'1800000');
+ assert.doesNotThrow(()=>calmCpu({root:'/missing',list:()=>{throw Error('no cpufreq');}})(),'no cpufreq: nothing happens');
+ const update=readFileSync('deploy/ota/update.mjs','utf8');
+ const cap=update.indexOf('const restoreCpu=calmCpu();process.on(\'exit\',restoreCpu);'),prep=update.indexOf("report('preparing')"),kiosk=update.indexOf("run('systemctl',['restart','daw-one-kiosk.service'])"),back=update.indexOf('restoreCpu();recordDuration()');
+ assert.ok(cap>0&&cap<prep&&kiosk<back,'capped before the heavy step, restored after the screen restart');
 });
