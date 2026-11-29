@@ -12,7 +12,13 @@ Verified independently from this session:
 - `release-bundle verify` confirms 447 files with cache v77;
 - the installed planner gives `none` against the published 3.17.3 archive.
 
-Not observed: installation on the Pi, or how it feels on the touchscreen.
+Installed on the Pi on 29 November 2026; this comes from the owner's read-only output:
+- the first attempt ran with appliance updates on: its update-tools refresh completed, then the run stopped with `Invalid restart candidate`;
+- the owner set `applianceUpdates=false`;
+- the second run went through installing, restarting and checking-health to `installed` at 10:46:58, with no reset, about 1.5 minutes after download;
+- `/opt/daw-one` points to the `c3f4b6f` slot, `status.json` reports `up-to-date` on `2026.11.28-press.1`, and `daw-one.service` is active.
+
+Not observed: how it feels on the touchscreen.
 
 ### Approval
 
