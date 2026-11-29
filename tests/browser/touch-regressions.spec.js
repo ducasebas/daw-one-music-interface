@@ -48,7 +48,7 @@ test('all settings tiles and each topic fit all six skins, including the on-dema
  for(const skin of presets){
   const old=await(await page.request.get('/api/preferences')).json();
   await preferences(page,{themePreferences:{...old.themePreferences,selected:skin.id,mode:'manual'}});await page.reload();
-  await open(page);const nav=page.getByRole('navigation',{name:'Settings categories'});await expect(nav.getByRole('button')).toHaveCount(5);
+  await open(page);const nav=page.getByRole('navigation',{name:'Settings categories'});await expect(nav.getByRole('button')).toHaveCount(6);
   for(const tile of await nav.getByRole('button').all()){
    await expect(tile).toBeInViewport();await unclipped(tile);expect(await tile.evaluate(e=>e.scrollHeight<=e.clientHeight+1),`${skin.id}: ${await tile.innerText()}`).toBe(true);
    const box=await tile.boundingBox();expect(box.height).toBeGreaterThanOrEqual(90);

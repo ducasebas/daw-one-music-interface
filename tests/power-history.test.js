@@ -14,11 +14,17 @@ test('stale or missing readings never raise a warning or change the record',()=>
  const h=nextPowerHistory({highestWatts:100,lowerSince:5},{observedAt:0,pd:{status:'active',watts:60}},60000);assert.equal(h.lowerSince,null);assert.equal(h.highestWatts,100);
  assert.equal(powerDrop(h,null,1),null);assert.equal(nextPowerHistory({},null,1).highestWatts,null);
 });
-test('the wall shows a translated, attention-marked notice only for a lasting drop',async()=>{
+test('3.17.6: one power notice, and only below 90 W (a 90 W supply after 100 W says nothing)',async()=>{
  const {wallNotifications}=await import('../shared/wall.js');
+ const now=Date.now(),power=watts=>({observedAt:now,contractWatts:watts,pd:{status:'active',volts:20,amps:watts/20,watts}});
  const base={mode:'music-assistant',device:{faults:[]},preferences:{}};
- assert.equal(wallNotifications(base,{},false).some(n=>n.id==='power-drop'),false);
- const n=wallNotifications({...base,powerHistory:{drop:{nowWatts:60,bestWatts:100,capped3A:true}}},{},false).find(x=>x.id==='power-drop');
- assert.equal(n.attention,true);assert.deepEqual(n.params,{now:60,best:100});assert.match(n.detail,/3 A/);
- assert.equal(wallNotifications({...base,powerHistory:{drop:{nowWatts:60,bestWatts:100}}},{},true).some(x=>x.id==='power-drop'),false,'not while offline');
+ const hw=s=>wallNotifications(s,{},false,now).find(n=>n.id==='hardware');
+ assert.equal(wallNotifications({...base,hostTelemetry:{power:power(60)},powerHistory:{drop:{nowWatts:60,bestWatts:100,capped3A:true}}},{},false,now).some(n=>n.id==='power-drop'),false,'no separate drop notice');
+ const low=hw({...base,hostTelemetry:{power:power(60)},powerHistory:{drop:{nowWatts:60,bestWatts:100,capped3A:true}}});
+ assert.equal(low.attention,true);assert.deepEqual(low.params,{now:60,best:100});assert.match(low.detail,/3 A/);
+ const ninety=hw({...base,hostTelemetry:{power:power(90)},powerHistory:{drop:{nowWatts:90,bestWatts:100}}});
+ assert.equal(ninety.attention,false);assert.equal(ninety.params,undefined);
+ assert.equal(hw({...base,hostTelemetry:{power:power(90)},preferences:{dashboard:{requiredWatts:100}}}).attention,false,'a 100 W requirement does not notify at 90 W');
+ assert.equal(hw({...base,hostTelemetry:{power:power(60)},preferences:{dashboard:{requiredWatts:45}}}).attention,false,'a lower chosen requirement still applies');
+ assert.equal(wallNotifications({...base,powerHistory:{drop:{nowWatts:60,bestWatts:100}}},{},true,now).find(n=>n.id==='hardware').params,undefined,'not while offline');
 });

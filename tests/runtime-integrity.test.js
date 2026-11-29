@@ -53,13 +53,13 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);recordDuration\(\);report\('installed'\);/);
  const recover=update.indexOf("if(process.argv.includes('--recover'))process.exit(0);"),repair=update.indexOf('repairRuntime({app,'),maintenance=update.indexOf('const interrupted=interruptedMaintenance();');
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
- assert.match(update,/import \{verifyTree,repairRuntime\} from '\.\/verify-tree\.mjs';/);
+ assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText\} from '\.\/verify-tree\.mjs';/);
 });
-test('the candidate reaches the release installed on the owner\'s Pi (3.17.4) through the light update-tools refresh, never full system maintenance',()=>{
+test('the candidate reaches the release installed on the owner\'s Pi (3.17.5) through the light update-tools refresh, never full system maintenance',()=>{
  // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
  // Pi reset (28 November 2026). The installed planner decides, so compare against the published payload of the
- // release that is actually installed (3.17.4 since 29 November 2026).
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.4/host-payload.json','utf8'));
+ // release that is actually installed (3.17.5 since 29 November 2026).
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.5/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
@@ -80,4 +80,19 @@ test('the start check hashes the signed files but tolerates files that appear la
   assert.doesNotThrow(()=>signedFileCheck(root));
   writeFileSync(join(root,'server/index.js'),'');assert.throws(()=>signedFileCheck(root),/Damaged signed file server\/index\.js/);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+test('3.17.6: after an install the updater keeps only the running and the previous release, and drops the archive',()=>{
+ const update=readFileSync('deploy/ota/update.mjs','utf8');
+ assert.match(update,/e\.name!==manifest\.commit&&e\.name!==previous\)spares\.add\(e\.name\)/);
+ assert.match(update,/safe-extract\.py',import\.meta\.url\)\.pathname,archive,dest\]\);rmSync\(archive,\{force:true\}\);/);
+});
+test('3.17.6: the updater turns the GPU on in the carried kiosk.sh, reversibly, without touching deploy/kiosk.sh',async()=>{
+ const {kioskGpuText,KIOSK_GPU}=await import('../deploy/ota/verify-tree.mjs');
+ const original=readFileSync('deploy/kiosk.sh','utf8');assert.match(original,/ --kiosk --disable-gpu \\/,'the host script itself is unchanged (system maintenance)');
+ assert.equal(KIOSK_GPU,true);const on=kioskGpuText(original,true);
+ assert.doesNotMatch(on,/--disable-gpu/);assert.equal(kioskGpuText(on,true),on,'idempotent');
+ assert.equal(kioskGpuText(on,false),original,'a later release can restore the flag exactly');
+ const update=readFileSync('deploy/ota/update.mjs','utf8');
+ const copy=update.indexOf("copyFileSync(app+'/'+file,dest+'/'+file)"),gpu=update.indexOf("kioskGpu(dest+'/kiosk.sh')"),sync=update.indexOf("run('sync',[]);");
+ assert.ok(copy>0&&copy<gpu&&gpu<sync,'set in the new slot after copying and before the flush and activation');
 });

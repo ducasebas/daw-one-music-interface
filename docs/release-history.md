@@ -2,7 +2,52 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.5 RESTART FIX — publication approved
+## GUI 3.17.6 TIDY — publication approved
+
+On 29 November 2026 the owner approved with "Ja push maar als de tests klaar zijn" (push once the tests are done), after the candidate and its plan were presented. The scope is in [update-3-17-6.md](update-3-17-6.md):
+- larger header and pull tab;
+- song radio in the footer;
+- six settings tiles;
+- a clean default Now Playing, with the widget look as a choice under Skins and large skin previews;
+- full search results with filters;
+- self-clearing notifications;
+- power notices only below 90 W;
+- scroll calming;
+- the updater keeps only the current and previous slot and deletes the archive;
+- the GPU re-enabled in the device's carried `kiosk.sh` (light path, reversible).
+
+The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools`, with only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` changed.
+
+Local results:
+- JavaScript: 566 tests pass;
+- Python: 139 tests pass;
+- Chromium: 281 tests passed in the full run; 4 others failed only on the old tile names or count and pass after their tests were updated;
+- production/offline: 16 cases pass, after the tile name was updated in 2 tests.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
+## GUI 3.17.5 RESTART FIX — published
+
+Merged via PR #32 as `e931b5d24f14a556a77cb69cfa348b4048e6803b` on 29 November 2026, after all six PR CI jobs passed on head `7da17bf`. The signed preview publication (sequence 46252930516) followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `e931b5d` and release `2026.11.29-restart-fix.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 448 files;
+- the installed planner run on the published archive against the published 3.17.4 gives `update-tools`, with only `appliance.mjs` and `post-update.mjs` changed.
+
+Installed on the Pi on 29 November 2026; this comes from the owner's read-only output:
+- `applianceUpdates` was set back to `true` first;
+- attempt 1 (13:36) ran the 3.17.4 code in memory: it refreshed the updater files and stopped with the expected `Invalid restart candidate`;
+- attempt 2 (15:39) ran the fixed updater: maintenance went checking → tools → complete, then installing → restarting → checking-health → `installed` at 15:40:05;
+- `/opt/daw-one` points to the `e931b5d` slot.
+
+Before that, three attempts on 28 and 29 November (23:03, 12:05 and 12:20) ended in a hard reset within about a minute of the install's `npm ci`. After the 12:05 reset the bootloader `rsts` read `0x00001020` (byte-swapped `20100000`). This compares with `0x00001000` after a plain power-on that morning. A watchdog-path reset after a kernel hang or panic (`kernel.panic=5`) fits, but this reading of the flags is not certain.
+
+The SD card is an 8 GB card from August 2018 (manfid `0x02`/`TM`, name `SA08G`, no A1/A2 rating, 85 % full). It is suspected but not proven; the owner is replacing it. Attempt 1 ran with `vm.dirty_background_bytes=4194304` and `vm.dirty_bytes=16777216` set temporarily, until the next reboot.
+
+### Approval
+
 
 On 29 November 2026 the owner approved with "Ja, push maar als de tests klaar zijn" (push once the tests have finished), after this session presented the candidate. The scope is in [hotfix-3-17-5.md](hotfix-3-17-5.md): the restart step reads the full release manifest, schedules a restart only after a real tool refresh, and never abandons a verified install when scheduling fails; the real `maintainAppliance` route is now tested.
 

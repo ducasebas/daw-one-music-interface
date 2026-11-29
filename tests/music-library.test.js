@@ -122,10 +122,24 @@ test("search combines provider results without sending unknown paging args to MA
       tracks: [{ ...album, media_type: "track", uri: "library://track/1" }],
     };
   };
-  const p = await lib.browse({ q: "test" });
+  const p = await lib.browse({ kind: "all", q: "test" });
   assert.equal(p.items.length, 2);
   assert.equal(calls[0][0], "music/search");
   assert.equal("offset" in calls[0][1], false);
+  assert.deepEqual(calls[0][1].media_types, ["track", "album", "artist", "playlist", "radio"]);
+});
+test("3.17.6: search returns pages of 12 and can be filtered to one kind", async () => {
+  const { lib, s, calls } = fixture();
+  const tracks = Array.from({ length: 20 }, (_, i) => ({ ...album, name: `Song ${i}`, media_type: "track", item_id: `t${i}`, uri: `library://track/${i}` }));
+  s.transport.command = async (c, a) => { calls.push([c, a]); return { tracks, albums: [album] }; };
+  const all = await lib.browse({ kind: "all", q: "song" });
+  assert.equal(all.items.length, 12); assert.equal(all.hasMore, true); assert.equal(all.limit, 12);
+  const onlyTracks = await lib.browse({ kind: "tracks", q: "song" });
+  assert.deepEqual(calls.at(-1)[1].media_types, ["track"]);
+  assert.ok(onlyTracks.items.every((i) => i.type === "track"));
+  await assert.rejects(lib.browse({ kind: "all" }), /Ongeldige/, "all is only for search");
+  s.transport.command = async () => [album, album, album, album];
+  assert.equal((await lib.browse({})).limit, 3, "library browsing keeps its pages");
 });
 test("album drilldown uses version-2.10 arguments and bounds the response", async () => {
   const { lib, s } = fixture();

@@ -8,7 +8,7 @@ async function configure(page,patch={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerAutoHide:false,...patch}}}});
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerAutoHide:false,nowPlayingLook:'widgets',...patch}}}});
  return token;
 }
 test('floating widgets, larger track text and default clock fit the wall without touching the footer',async({page})=>{
@@ -38,7 +38,7 @@ test('radio shows immediate pending feedback, binds the song, and asks before re
  await page.route('**/api/state',r=>r.fulfill({json:state}));await page.route('**/api/events',r=>r.fulfill({contentType:'text/event-stream',body:'data: '+JSON.stringify(state)+'\n\n'}));
  const calls=[];let release;
  await page.route('**/api/library/radio',async r=>{calls.push(r.request().postDataJSON());if(calls.length===1){await new Promise(resolve=>release=resolve);return r.fulfill({status:409,json:{code:'queue-not-empty',upcoming:2}});}return r.fulfill({json:state});});
- await page.goto(url);await page.getByRole('button',{name:'Start song radio',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Start song radio',exact:true});
+ await page.goto(url);const radio=page.getByRole('button',{name:'Start song radio',exact:true});await expect(radio).toHaveCount(1);expect(await radio.evaluate(n=>!!n.closest('.m2-player'))).toBe(true);await radio.click();const dialog=page.getByRole('dialog',{name:'Start song radio',exact:true});
  await dialog.getByRole('button',{name:'Start radio',exact:true}).click();await expect(dialog.getByRole('button',{name:'Starting radio…'})).toBeDisabled();await expect.poll(()=>calls.length).toBe(1);release();
  await expect(dialog).toContainText('Starting radio will replace it.');expect(calls[0]).toEqual({mediaKey:key,confirmReplace:false});await dialog.getByRole('button',{name:'Replace queue and start radio',exact:true}).click();await expect(dialog).toHaveCount(0);expect(calls[1]).toEqual({mediaKey:key,confirmReplace:true});
 });

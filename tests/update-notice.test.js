@@ -45,3 +45,19 @@ test('memory survives a reload and tolerates broken storage',()=>{
  assert.deepEqual(loadUpdateMemory({getItem:()=>'{bad'}),{});
  assert.doesNotThrow(()=>saveUpdateMemory({}, {setItem(){throw Error('quota');}}));
 });
+test('3.17.6: "Update installed" leaves after two hours, and a newer offer replaces any old outcome', async () => {
+  const { trackUpdate, updateNotification, installedLifetimeMs } = await import('../shared/update-notice.js');
+  const t0 = 1_000_000;
+  let m = trackUpdate({}, { status: 'installing', available: { release: 'r2', label: 'GUI 2' }, current: { release: 'r1' } }, t0);
+  m = trackUpdate(m, { status: 'installed', current: { release: 'r2', label: 'GUI 2' } }, t0 + 1000);
+  assert.equal(updateNotification(m, { status: 'up-to-date', current: { release: 'r2' } }).title, 'Update installed');
+  assert.equal(trackUpdate(m, { status: 'up-to-date', current: { release: 'r2' } }, t0 + 1000 + installedLifetimeMs + 1).outcome, null);
+  const offered = trackUpdate(m, { status: 'available', available: { release: 'r3', label: 'GUI 3' }, current: { release: 'r2' } }, t0 + 5000);
+  assert.equal(offered.outcome, null);
+  assert.equal(updateNotification(offered, { status: 'available', available: { release: 'r3', label: 'GUI 3' } }).title, 'Update available');
+  // A failure stays while the same release is still on offer: it has not been installed yet.
+  let f = trackUpdate({}, { status: 'installing', available: { release: 'r3' }, current: { release: 'r2' } }, t0);
+  f = trackUpdate(f, { status: 'error', error: 'x', current: { release: 'r2' } }, t0 + 1);
+  f = trackUpdate(f, { status: 'available', available: { release: 'r3' }, current: { release: 'r2' } }, t0 + 2);
+  assert.equal(f.outcome.kind, 'failed');
+});

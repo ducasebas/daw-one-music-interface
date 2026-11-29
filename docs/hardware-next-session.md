@@ -9,6 +9,12 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
 - Driver model, nominal impedance and RMS rating remain unknown. A single driver does not establish low impedance.
 - On 25 November 2026 the owner supplied ALSA readbacks: Channel Left Gain = -9 and Channel Right Gain = -9, both with range -110 to 0. This confirms equal channel attenuation; the origin of that attenuation remains unverified. The owner later read all 15 EQ bands: 20/32/50/80/125/200 Hz at 0; 315/500/800 Hz at -2; 1250/2000/3150 Hz at -3; 5000/8000/16000 Hz at -2. No band has positive boost. There is no confirmed amplifier fault or confirmed power ceiling from these observations alone.
 
+## Power and storage findings, 29 November 2026 (owner's read-only output)
+
+- **Resets during playback.** Hard power loss happened with the Verbatim GaN charger at a 20 V / 3 A contract, at 10:57, 11:14 and twice around 11:30. Each time the Pi's red LED flashed fast and the Pi did not recover until the owner unplugged it. The journal stayed healthy up to the last second; `throttled=0x0`. A once-per-second logger showed a steady 20.10–20.14 V at 5–9 W until the end, but INA228 telemetry refreshes only every 2 s, so a short transient would not appear. No resets occurred without music. The GaN charger offered 60 W or 100 W at different times without any change by the owner. After switching to an Apple 90 W charger (90 W contract), TuneBox ran for over 3 hours without a reset. The leading hypothesis is that the GaN source cut out on transient amplifier peaks above its contract, or renegotiated, and fell back to about 5 V. This is unproven: no multimeter reading was taken during a fault.
+- **Resets during installs.** These happened within about a minute after `npm ci`, during chown/chmod, `verifyTree` and `sync`, and the Pi recovered by itself. Bootloader `rsts` was `0x00001020`, which suggests a watchdog-path reset after a kernel hang or panic (`kernel.panic=5`, systemd hardware watchdog 3 min). The card is an 8 GB Kingston/Toshiba `SA08G` from 08/2018, no A1/A2, 85 % full. The owner is replacing it with an A2 card (SanDisk Extreme PRO). This cause is unproven.
+- Do not provoke either fault. Keep the PD rules unchanged: no live PD experiments; requests above 3 A only with a confirmed 5 A cable.
+
 ## Resume here when TuneBox is on
 
 The two channel gains were read as -9 on 25 November. These commands can repeat the readback without changing a setting:

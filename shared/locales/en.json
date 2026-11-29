@@ -2495,5 +2495,22 @@
   "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.": "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.",
   "Video off · Smooth graphics": "Video off · Smooth graphics",
   "TuneBox is finishing the update restart. Please wait.": "TuneBox is finishing the update restart. Please wait.",
-  "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix.": "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix."
+  "All results": "All results",
+  "Songs": "Songs",
+  "Filter results": "Filter results",
+  "Albums": "Albums",
+  "Playlists": "Playlists",
+  "Page {number}": "Page {number}",
+  "Muziek": "Music",
+  "Display & skins": "Display & skins",
+  "Device": "Device",
+  "Volume, startup and video": "Volume, startup and video",
+  "Meters, DSP and room": "Meters, DSP and room",
+  "Brightness, standby and skins": "Brightness, standby and skins",
+  "Software and automatic updates": "Software and automatic updates",
+  "Status, sensors, time, language and security": "Status, sensors, time, language and security",
+  "Now Playing look": "Now Playing look",
+  "Clean": "Clean",
+  "With widgets": "With widgets",
+  "A clean Now Playing by default; the widget look and every skin are chosen from large previews. Larger header, song radio in the footer, settings in six clear tiles, and full search results with filters. The screen uses the GPU again for smoother scrolling. Notifications clear themselves, power warnings appear only below 90 W, and old release copies are removed.": "A clean Now Playing by default; the widget look and every skin are chosen from large previews. Larger header, song radio in the footer, settings in six clear tiles, and full search results with filters. The screen uses the GPU again for smoother scrolling. Notifications clear themselves, power warnings appear only below 90 W, and old release copies are removed."
 }

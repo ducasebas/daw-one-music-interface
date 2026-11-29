@@ -5,8 +5,7 @@ test.use({viewport:{width:1280,height:800}});
 
 async function openUpdates(page){
   await page.goto(url);await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'System',exact:true}).click();
-  await page.getByRole('navigation',{name:'In this section'}).getByRole('button',{name:'Updates',exact:true}).click();
+  await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Updates',exact:true}).click();
 }
 
 test('manual update offers cancel before pausing a group and shows pending feedback',async({page})=>{

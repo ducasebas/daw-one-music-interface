@@ -23,6 +23,8 @@ export const defaults = {
   startupAnimation: 'auto',
   backdrop: 'art',
   widgets: [...widgetDefaults],
+  // 3.17.6: the default Now Playing is clean; the widget strip is a look the owner can choose under Skins.
+  nowPlayingLook: 'clean',
   font: 'inter',
   keepPlaying: true,
   sound: {...soundDefaults},
@@ -43,6 +45,7 @@ export function settings(input = {}) {
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',
+    nowPlayingLook: input.nowPlayingLook === 'widgets' ? 'widgets' : 'clean',
     headerAutoHide: input.headerAutoHide !== false,
     headerClock: input.headerClock !== false,
     graphicsMode: ['auto','smooth','full'].includes(input.graphicsMode)?input.graphicsMode:'auto',

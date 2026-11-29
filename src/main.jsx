@@ -46,6 +46,9 @@ import "./typography.css";
 import "./sheets.css";
 import "./search.css";
 import "./press-feedback.css";
+import "./scroll-calm.css";
+import "./skins.css";
+import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {
   try {
@@ -579,6 +582,7 @@ class AppBoundary extends React.Component {
   }
 }
 installPressFeedback();
+installScrollCalm();
 createRoot(document.getElementById("root")).render(
   <AppBoundary>
     <DeviceUpdatesProvider>{new URLSearchParams(location.search).get('setup')==='phone'?<PhoneSetup/>:<><App /><ApplianceHandoff/></>}</DeviceUpdatesProvider>

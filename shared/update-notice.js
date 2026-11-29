@@ -3,20 +3,22 @@
  * The outcome stays until it is dismissed or expires; a resolved condition removes the notice. */
 export const updateBusy = ["preparing", "downloading", "verifying", "waiting-idle", "installing", "restarting", "checking-health", "rolling-back"];
 export const outcomeLifetimeMs = 24 * 60 * 60 * 1000;
+/** 3.17.6: "Update installed" is good news, not a task: it goes after two hours, or once the tray is closed. */
+export const installedLifetimeMs = 2 * 60 * 60 * 1000;
 
 const name = (v) => v?.label || v?.release || null;
 
 /** Remembers what was being installed, and turns the end of it into an outcome. Pure. */
 export function trackUpdate(memory = {}, info, now = Date.now()) {
   const next = { pending: memory.pending || null, outcome: memory.outcome || null };
-  if (next.outcome && now - next.outcome.at > outcomeLifetimeMs) next.outcome = null;
+  if (next.outcome && now - next.outcome.at > (next.outcome.kind === "installed" ? installedLifetimeMs : outcomeLifetimeMs)) next.outcome = null;
   if (!info || info.offline) return next;
   const status = info.status;
   const currentRelease = info.current?.release || null;
   if (info.available && (status === "available" || updateBusy.includes(status))) {
     next.pending = { release: info.available.release || null, label: name(info.available), from: currentRelease };
-    // A new offer or install replaces an older outcome.
-    if (updateBusy.includes(status)) next.outcome = null;
+    // A new offer or install replaces an older outcome (3.17.6: also a plain offer of a different release).
+    if (updateBusy.includes(status) || (next.outcome && next.outcome.release !== (info.available.release || null))) next.outcome = null;
   } else if (updateBusy.includes(status) && !next.pending) {
     next.pending = { release: null, label: null, from: currentRelease };
     next.outcome = null;
@@ -24,11 +26,11 @@ export function trackUpdate(memory = {}, info, now = Date.now()) {
   const reached = next.pending && next.pending.release && currentRelease === next.pending.release && next.pending.from !== currentRelease;
   if (status === "installed" || (reached && !updateBusy.includes(status))) {
     if (next.pending || status === "installed") {
-      next.outcome = { kind: "installed", label: next.pending?.label || name(info.current), at: now };
+      next.outcome = { kind: "installed", label: next.pending?.label || name(info.current), release: currentRelease, at: now };
       next.pending = null;
     }
   } else if ((status === "error" || status === "rolled-back") && next.pending) {
-    next.outcome = { kind: "failed", label: next.pending.label, detail: status === "rolled-back" ? "rolled-back" : "error", at: now };
+    next.outcome = { kind: "failed", label: next.pending.label, release: next.pending.release, detail: status === "rolled-back" ? "rolled-back" : "error", at: now };
     next.pending = null;
   } else if (["up-to-date", "no-release"].includes(status) && next.pending && !reached && !info.available) {
     // The offer disappeared without an install (e.g. withdrawn): nothing left to tell.

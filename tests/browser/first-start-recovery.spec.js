@@ -14,7 +14,7 @@ test.afterEach(async({page})=>{await page.unrouteAll({behavior:'wait'});await pa
 test('Finish later defers setup without configuring a source and remains reachable from Settings',async({page})=>{
  const commands=[];await page.route('**/api/device',r=>{commands.push(r.request().postDataJSON().command);return r.continue();});const wizard=await firstStart(page);
  await wizard.getByRole('button',{name:'Finish later',exact:true}).click();await expect(wizard).not.toBeVisible();const prefs=await(await page.request.get('/api/preferences')).json();expect(prefs.setupDeferred).toBe(true);expect(prefs.setupCompleted).toBe(false);expect(commands).not.toContain('complete-setup');expect(commands).not.toContain('wifi');
- await page.reload();await expect(wizard).not.toBeVisible();await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'System',exact:true}).click();await page.getByRole('button',{name:'Open setup wizard',exact:true}).click();await expect(wizard).toBeVisible();
+ await page.reload();await expect(wizard).not.toBeVisible();await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Device',exact:true}).click();await page.getByRole('button',{name:'Open setup wizard',exact:true}).click();await expect(wizard).toBeVisible();
 });
 
 test('Ethernet, Bluetooth and Music Assistant can coexist without reconnecting, pausing or changing volume',async({page})=>{

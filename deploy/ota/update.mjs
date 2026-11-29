@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
-import {verifyTree,repairRuntime} from './verify-tree.mjs';
+import {verifyTree,repairRuntime,kioskGpuText} from './verify-tree.mjs';
 import {prepareRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
@@ -14,6 +14,7 @@ const run=(cmd,args)=>execFileSync(cmd,args,{stdio:'pipe',timeout:180000});
 const json=(path,fallback={})=>{try{return JSON.parse(readFileSync(path,'utf8'));}catch{return fallback;}};
 const atomic=(path,value)=>{writeFileSync(path+'.tmp',JSON.stringify(value)+'\n',{mode:0o600});renameSync(path+'.tmp',path);};
 const configPath='/etc/daw-one-updater/config.json';
+function kioskGpu(path){try{if(!existsSync(path))return;const text=readFileSync(path,'utf8'),next=kioskGpuText(text);if(next!==text)writeFileSync(path,next,{mode:0o755});}catch{}}
 let config=json(configPath),channel=config.channel||null,current=json(base+'/installed.json'),available=null,kiosk=false,lastPhase='startup';
 // Real install durations from this device: the GUI shows elapsed time and an estimate from the last installs, never a fixed guess.
 const historyPath='/var/lib/daw-one-update-status/history.json';let startedAt=null;
@@ -117,9 +118,10 @@ try{
  const bytes=await download(url+'tunebox-release.tar.gz',33554432,size=>report('downloading',{percent:Math.min(100,100*size/manifest.bytes),downloadedBytes:size,totalBytes:manifest.bytes}));
  report('verifying');verifyArchive(bytes,manifest);
  const dest=slots+'/'+manifest.commit;if(realpathSync(app)===dest)throw Error('Candidate is already active');if(readdirSync(slots).length>=8)throw Error('Release storage full; remove unused slots through SSH');if(existsSync(dest))rmSync(dest,{recursive:true});mkdirSync(dest,{mode:0o755});
- const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);verifyTree(dest,manifest.release);
+ const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
  report('preparing');prepareRuntime(dest,run);verifyTree(dest,manifest.release);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
+ kioskGpu(dest+'/kiosk.sh');
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh'])if(existsSync(dest+'/'+file))run('chmod',['755',dest+'/'+file]);
  atomic(dest+'/deployment-ota.json',{commit:manifest.commit});run('chmod',['644',dest+'/deployment-ota.json']);
  // Flush node_modules, the helper copies and deployment-ota.json to the card before activation: after a power cut
@@ -134,5 +136,7 @@ try{
  if(applianceChanged&&kiosk)run('systemctl',['restart','daw-one-kiosk.service']);
  run('sync',[]);recordDuration();report('installed');
  const previous=current.previous?.split('/').pop();const entries=readdirSync(slots).filter(name=>lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink()).map(name=>({name,modified:lstatSync(slots+'/'+name).mtimeMs}));
- for(const name of prunableSlots(entries,manifest.commit,previous))rmSync(slots+'/'+name,{recursive:true});
+ // 3.17.6: keep only the running release and the one to roll back to; older spares only filled the small card.
+ const spares=new Set(prunableSlots(entries,manifest.commit,previous));for(const e of entries)if(/^(?:[a-f0-9]{40}|legacy-[0-9]+)$/.test(e.name)&&e.name!==manifest.commit&&e.name!==previous)spares.add(e.name);
+ for(const name of spares)rmSync(slots+'/'+name,{recursive:true});
 }catch(error){const code=error.cause?.code||error.code;const detail=String(error.message)+(typeof code==='string'&&!String(error.message).includes(code)?` (${code})`:'');report('error',{error:detail.slice(0,180),failedPhase:lastPhase});process.exitCode=1;}
