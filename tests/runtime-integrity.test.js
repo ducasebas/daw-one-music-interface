@@ -55,10 +55,11 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
  assert.match(update,/import \{verifyTree,repairRuntime\} from '\.\/verify-tree\.mjs';/);
 });
-test('3.17.3 reaches a 3.17.1 device through the light update-tools refresh, never full system maintenance',()=>{
- // The 3.17.2 drop-in and new updater files made the installed 3.17.1 planner choose full system maintenance,
- // during which the owner's Pi reset (28 November 2026). The installed planner decides, so compare against it.
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.1/host-payload.json','utf8'));
+test('the candidate reaches the release installed on the owner\'s Pi (3.17.4) through the light update-tools refresh, never full system maintenance',()=>{
+ // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
+ // Pi reset (28 November 2026). The installed planner decides, so compare against the published payload of the
+ // release that is actually installed (3.17.4 since 29 November 2026).
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.4/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
@@ -67,8 +68,8 @@ test('3.17.3 reaches a 3.17.1 device through the light update-tools refresh, nev
   // dist/ and the release public key are added when publishing; both are identical between these releases.
   const after=systemPayload(root),withoutPublished=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
   const plan=maintenancePlan(withoutPublished(before),withoutPublished(after));
-  assert.equal(plan.kind,'update-tools',JSON.stringify(plan.changed));
-  assert.ok(plan.changed.every(p=>['deploy/ota/update.mjs','deploy/ota/verify-tree.mjs'].includes(p)),JSON.stringify(plan.changed));
+  assert.ok(['none','update-tools'].includes(plan.kind),plan.kind+' '+JSON.stringify(plan.changed));
+  assert.ok(plan.changed.every(p=>p.startsWith('deploy/ota/')),JSON.stringify(plan.changed));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{

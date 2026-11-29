@@ -280,3 +280,25 @@ globalThis.fetch=async()=>{writeFileSync(${JSON.stringify(marker)},'called');thr
  const result=spawnSync(process.execPath,['--import',preload,join(worker,'update.mjs')],{encoding:'utf8',timeout:10000});
  const status=JSON.parse(readFileSync(f.paths.status));assert.equal(status.failedPhase,'checking',result.stderr);assert.equal(status.maintenance,undefined,'A previous successful step cannot describe the next update check');
 });
+// 3.17.5: the in-process route the real updater takes, including the restart step that `paths` used to skip.
+test('a real tool refresh through maintainAppliance schedules the restart once; unchanged components schedule none',{skip:!linux},t=>{
+ const f=fixture(t,{tools:true,progress:false}),scheduled=[];
+ assert.equal(maintainAppliance(f.candidate,f.run,true,{paths:f.paths,schedule:c=>scheduled.push(c)}),true);
+ assert.deepEqual(scheduled,[f.candidate]);
+ const g=fixture(t),none=[];assert.equal(maintainAppliance(g.candidate,g.run,true,{paths:g.paths,schedule:c=>none.push(c)}),false);assert.deepEqual(none,[]);
+});
+test('a restart that cannot be scheduled never abandons the verified install',{skip:!linux},t=>{
+ const f=fixture(t,{tools:true,progress:false});
+ assert.equal(maintainAppliance(f.candidate,f.run,true,{paths:f.paths,schedule:()=>{throw Error('Invalid restart candidate');}}),true);
+ assert.ok(f.calls.some(x=>x.cmd==='/usr/bin/logger'&&x.args.join(' ').includes('restart not scheduled')));
+});
+test('the restart step accepts a full-size release manifest (owner Pi: "Invalid restart candidate")',async t=>{
+ const {restartCandidate}=await import('../deploy/ota/post-update.mjs');
+ const root=mkdtempSync(join(tmpdir(),'tb-restart-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const commit='c'.repeat(40),dir=join(root,commit);mkdirSync(dir);
+ const files=Array.from({length:450},(_,i)=>({path:`server/module-${i}-with-a-realistic-path-name.js`,sha256:digest(String(i))}));
+ put(join(dir,'release-manifest.json'),JSON.stringify({schema:1,release:'2026.11.29-test.1',files}));
+ assert.ok(statSync(join(dir,'release-manifest.json')).size>60000,'as large as a published manifest');
+ assert.deepEqual(restartCandidate(dir),{commit,release:'2026.11.29-test.1'});
+ const bad=join(root,'not-a-commit');mkdirSync(bad);put(join(bad,'release-manifest.json'),'{"release":"x"}');assert.throws(()=>restartCandidate(bad),/Invalid restart candidate/);
+});
