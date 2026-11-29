@@ -2512,5 +2512,5 @@
   "Now Playing look": "Now Playing look",
   "Clean": "Clean",
   "With widgets": "With widgets",
-  "Lighter updates: when TuneBox's software parts are unchanged they are reused instead of reinstalled, so an update writes far less to the card and causes much less load. Includes everything from 3.17.6: clean Now Playing, skin previews, six settings tiles, GPU on, search filters and calmer notifications.": "Lighter updates: when TuneBox's software parts are unchanged they are reused instead of reinstalled, so an update writes far less to the card and causes much less load. Includes everything from 3.17.6: clean Now Playing, skin previews, six settings tiles, GPU on, search filters and calmer notifications."
+  "Gentler updates: the processor runs slower while an update does its heavy work and the screen restarts, so the power supply sees smaller peaks. Unchanged software parts are reused instead of reinstalled. Includes everything from 3.17.6 and 3.17.7.": "Gentler updates: the processor runs slower while an update does its heavy work and the screen restarts, so the power supply sees smaller peaks. Unchanged software parts are reused instead of reinstalled. Includes everything from 3.17.6 and 3.17.7."
 }

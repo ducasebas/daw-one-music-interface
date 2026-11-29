@@ -133,3 +133,21 @@ export function prepareSlotRuntime({activeSlot,dest,run,prepare,log=()=>{}}){
  }
  prepare(dest,run);log({runtime:'built'});return 'built';
 }
+
+/**
+ * 3.17.8: cap the CPU clock while an install does its heavy work and the screen restarts. On the owner's Pi the 5 V
+ * rail (HAT regulator, rated 3 A, shared with a 0.6 A display) dipped under combined peaks during installs (red LED).
+ * A lower clock lowers both the current spikes and the voltage the SoC asks for. Returns a restore function that is
+ * safe to call more than once; values are only lowered, never raised, and a reboot restores them anyway.
+ */
+export function calmCpu({root='/sys/devices/system/cpu/cpufreq',limitKhz=1000000,list=readdirSync,read=readFileSync,write=writeFileSync}={}){
+ const changed=[];
+ try{
+  for(const name of list(root).filter(n=>/^policy\d+$/.test(n))){
+   const path=join(root,name,'scaling_max_freq'),before=String(read(path,'utf8')).trim();
+   if(/^\d+$/.test(before)&&Number(before)>limitKhz){write(path,String(limitKhz));changed.push([path,before]);}
+  }
+ }catch{}
+ let restored=false;
+ return ()=>{if(restored)return;restored=true;for(const [path,before] of changed){try{write(path,before);}catch{}}};
+}
