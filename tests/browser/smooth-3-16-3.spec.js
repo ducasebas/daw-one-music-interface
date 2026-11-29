@@ -6,7 +6,7 @@ async function prepare(page,patch={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
  const settings=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:settings.revision,patch:{setupCompleted:true,prefs:{...settings.prefs,startupAnimation:'off',headerAutoHide:true,visualizer:'spectrum',widgets:['clock','upnext','source'],...patch}}}});
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:settings.revision,patch:{setupCompleted:true,prefs:{...settings.prefs,nowPlayingLook:'widgets',startupAnimation:'off',headerAutoHide:true,visualizer:'spectrum',widgets:['clock','upnext','source'],...patch}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  await page.route('**/api/audio*',route=>route.fulfill({json:{enabled:true,configured:true,matchesSelected:true,status:'pcm',measurement:{capturedAt:Date.now(),sampleRate:44100,channels:[{rmsDb:-18,peakDb:-9},{rmsDb:-18,peakDb:-9}],bandsDb:Array(32).fill(-36)}}}));
 }

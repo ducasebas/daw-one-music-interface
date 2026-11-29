@@ -66,7 +66,12 @@
 .playback-recovery-dialog .local-control-text strong{font-size:28px}.playback-recovery-dialog .local-control-text span{font-size:21px;line-height:1.45}
 @media(prefers-reduced-motion:reduce){.music2 .track-text[data-overflow="true"]>span{animation:none}.music2 .track-text{text-overflow:ellipsis}}
 @media(max-height:500px){.music2 .track-title{height:40px}.music2 .track-artist{height:29px}.music2 .track-album{height:25px}.music2 .np-widgets{min-height:64px}.music2 .np-widget-text strong{font-size:22px}.header-clock{font-size:20px}.music2 .seek-control input[type="range"]{height:32px}.music2 .seek-control .m2-times{font-size:16px}.playback-recovery-dialog .local-control-text strong{font-size:23px}.playback-recovery-dialog .local-control-text span{font-size:18px}}
-/* 3.17.6: larger pull tab, and the song-radio icon in the header (status-icon size). */
+/* 3.17.6: larger pull tab. */
 .music2 .m2-header-pull{width:168px;height:40px}
 .music2[data-header=shown] .m2-header-pull{height:36px}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-radio{min-width:64px;min-height:64px}
+/* 3.17.6: song radio as a footer icon before Keep playing, styled like it. */
+.music2[data-panel="wall-16-10"] .m2-player:has(>.m2-keep-playing):has(>.m2-radio){grid-template-columns:minmax(200px,1fr) 284px 64px 64px 64px 316px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player:has(>.m2-keep-playing):has(>.m2-radio){grid-template-columns:304px 80px 80px 80px minmax(0,1fr);gap:18px}
+.m2-player>.m2-radio{width:64px;min-width:64px;height:64px;border-radius:16px;background:transparent;border-color:var(--divider,var(--skin-line));color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player>.m2-radio{width:80px;min-width:80px;height:80px}
+.m2-player>.m2-radio .tb-icon{width:34px;height:34px}

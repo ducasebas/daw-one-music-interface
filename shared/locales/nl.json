@@ -2502,5 +2502,15 @@
   "Playlists": "Playlists",
   "Page {number}": "Pagina {number}",
   "Muziek": "Muziek",
-  "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update.": "Grotere header en uitklapknop; songradio staat nu in de header. Zoeken toont volledige resultaten met filters. Meldingen verdwijnen na een update vanzelf, en stroomwaarschuwingen verschijnen pas onder 90 W. Soepeler scrollen, en oude versies worden na een update opgeruimd."
+  "Display & skins": "Scherm & skins",
+  "Device": "Apparaat",
+  "Volume, startup and video": "Volume, opstarten en video",
+  "Meters, DSP and room": "Meters, DSP en ruimte",
+  "Brightness, standby and skins": "Helderheid, stand-by en skins",
+  "Software and automatic updates": "Software en automatische updates",
+  "Status, sensors, time, language and security": "Status, sensoren, tijd, taal en beveiliging",
+  "Now Playing look": "Look van Nu speelt",
+  "Clean": "Clean",
+  "With widgets": "Met widgets",
+  "A clean Now Playing by default; the widget look and every skin are chosen from large previews. Larger header, song radio in the footer, settings in six clear tiles, and full search results with filters. The screen uses the GPU again for smoother scrolling. Notifications clear themselves, power warnings appear only below 90 W, and old release copies are removed.": "Standaard een rustig Nu speelt; de widgetlook en elke skin kies je met grote voorbeelden. Grotere header, songradio in de footer, instellingen in zes duidelijke tegels en volledige zoekresultaten met filters. Het scherm gebruikt weer de GPU voor soepeler scrollen. Meldingen verdwijnen vanzelf, stroomwaarschuwingen pas onder 90 W, en oude versies worden opgeruimd."
 }

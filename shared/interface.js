@@ -10,12 +10,14 @@ export const settingsSections = [
   ['date','Date & time','clock',20],['language','Language','language',18],
   ['developer','Developer','settings',22],
 ];
+// 3.17.6: six tiles (owner's choice): Updates gets its own tile and the crowded System group becomes Device.
 export const settingsGroups = [
-  {id:'playback',title:'Playback',icon:'play',sections:['playback']},
-  {id:'audio',title:'Audio & DSP',icon:'volume',sections:['audio','measurement','video']},
-  {id:'display',title:'Display',icon:'sun',sections:['display','presence','appearance']},
+  {id:'playback',title:'Playback',icon:'play',sections:['playback','video']},
+  {id:'audio',title:'Audio & DSP',icon:'volume',sections:['audio','measurement']},
+  {id:'display',title:'Display & skins',icon:'sun',sections:['display','appearance','presence']},
   {id:'connections',title:'Connections',icon:'wifi',sections:['connections']},
-  {id:'system',title:'System',icon:'settings',sections:['system','sensors','security','updates','date','language','developer']},
+  {id:'updates',title:'Updates',icon:'update',sections:['updates']},
+  {id:'system',title:'Device',icon:'settings',sections:['system','sensors','date','language','security','developer']},
 ];
 export const settingsGroup = id => settingsGroups.find(g=>g.sections.includes(id));
 export function settingsAttention(snapshot={},updates={},security={},now=Date.now()) {

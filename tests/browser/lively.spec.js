@@ -6,7 +6,7 @@ test.use({viewport:{width:1280,height:800},reducedMotion:'no-preference'});
 const art=c=>'/api/artwork/'+c.repeat(64);
 const svg=color=>`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`;
 async function token(page){return (await(await page.request.get('/api/updates')).json()).controlToken;}
-async function prefs(page,patch={}){const headers={'X-TuneBox-Control':await token(page)};const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...patch}}}});}
+async function prefs(page,patch={}){const headers={'X-TuneBox-Control':await token(page)};const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,nowPlayingLook:'widgets',startupAnimation:'off',...patch}}}});}
 async function live(page){
  const state=await(await page.request.get('/api/state')).json();
  Object.assign(state,{mode:'music-assistant',musicAssistant:{connected:true,status:'connected',playerId:'pi',controlEnabled:true,volumeLimit:40,players:[{id:'pi',name:'Living room',available:true},{id:'k',name:'Kitchen',available:true}]}});

@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
-import {verifyTree,repairRuntime} from './verify-tree.mjs';
+import {verifyTree,repairRuntime,kioskGpuText} from './verify-tree.mjs';
 import {prepareRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
@@ -14,6 +14,7 @@ const run=(cmd,args)=>execFileSync(cmd,args,{stdio:'pipe',timeout:180000});
 const json=(path,fallback={})=>{try{return JSON.parse(readFileSync(path,'utf8'));}catch{return fallback;}};
 const atomic=(path,value)=>{writeFileSync(path+'.tmp',JSON.stringify(value)+'\n',{mode:0o600});renameSync(path+'.tmp',path);};
 const configPath='/etc/daw-one-updater/config.json';
+function kioskGpu(path){try{if(!existsSync(path))return;const text=readFileSync(path,'utf8'),next=kioskGpuText(text);if(next!==text)writeFileSync(path,next,{mode:0o755});}catch{}}
 let config=json(configPath),channel=config.channel||null,current=json(base+'/installed.json'),available=null,kiosk=false,lastPhase='startup';
 // Real install durations from this device: the GUI shows elapsed time and an estimate from the last installs, never a fixed guess.
 const historyPath='/var/lib/daw-one-update-status/history.json';let startedAt=null;
@@ -120,6 +121,7 @@ try{
  const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
  report('preparing');prepareRuntime(dest,run);verifyTree(dest,manifest.release);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
+ kioskGpu(dest+'/kiosk.sh');
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh'])if(existsSync(dest+'/'+file))run('chmod',['755',dest+'/'+file]);
  atomic(dest+'/deployment-ota.json',{commit:manifest.commit});run('chmod',['644',dest+'/deployment-ota.json']);
  // Flush node_modules, the helper copies and deployment-ota.json to the card before activation: after a power cut

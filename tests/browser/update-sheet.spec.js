@@ -8,7 +8,7 @@ test('Install opens a full-screen review with duration, changelog and what to ex
  await updates(page,{status:'available',typicalSeconds:154});const installs=[];
  await page.route('**/api/device',r=>{const q=r.request().postDataJSON();if(q.command==='install'){installs.push(q);return r.fulfill({json:{queued:true}});}return r.continue();});
  await page.goto(url);await page.getByRole('button',{name:'Settings',exact:true}).click();
- await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'System',exact:true}).click();await page.getByRole('navigation',{name:'In this section'}).getByRole('button',{name:'Updates',exact:true}).click();
+ await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Updates',exact:true}).click();
  await page.getByRole('button',{name:'Install update',exact:true}).click();
  const sheet=page.getByRole('dialog',{name:'Install this update?'});await expect(sheet.getByRole('heading',{name:'GUI 9.9.9 · TEST'})).toBeVisible();
  await expect(sheet.getByText('Usually takes: 2:34 min')).toBeVisible();await expect(sheet.getByRole('listitem').filter({hasText:'Bluetooth shows the real codec and bitrate.'})).toBeVisible();
@@ -28,8 +28,7 @@ test('a running update covers the screen with progress, elapsed time, estimate, 
 test('a maintenance failure remains visible on the update settings page after a check',async({page})=>{
  await updates(page,{status:'available',error:null,maintenance:{step:'interrupted',status:'interrupted',label:'System maintenance was interrupted'}});
  await page.goto(url);await page.getByRole('button',{name:'Settings',exact:true}).click();
- await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'System',exact:true}).click();
- await page.getByRole('navigation',{name:'In this section'}).getByRole('button',{name:'Updates',exact:true}).click();
+ await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Updates',exact:true}).click();
  await expect(page.getByRole('alert').filter({hasText:'System maintenance was interrupted'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Install update',exact:true})).toBeEnabled();
 });

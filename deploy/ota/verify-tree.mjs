@@ -94,3 +94,13 @@ export function repairRuntime({app='/opt/daw-one',installedPath='/var/lib/daw-on
  }
  log({status:'unrepaired',slot,problems});return {status:'unrepaired',slot,problems};
 }
+
+/**
+ * 3.17.6 (owner's request, 29 November 2026): Chromium draws with the GPU again for smoother scrolling. The device's
+ * own kiosk.sh is carried into every new release slot; the updater sets its GPU flag there, so no system maintenance is
+ * needed. A later release can set KIOSK_GPU=false to restore --disable-gpu (against v3d ring-buffer hangs).
+ */
+export const KIOSK_GPU=true;
+export function kioskGpuText(text,gpu=KIOSK_GPU){
+ return gpu?text.replace(' --kiosk --disable-gpu \\',' --kiosk \\'):text.includes(' --disable-gpu')?text:text.replace(' --kiosk \\',' --kiosk --disable-gpu \\');
+}

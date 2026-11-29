@@ -3,7 +3,7 @@ export const release = Object.freeze({
   id: "2026.11.29-tidy.1",
   label: "GUI 3.17.6 · TIDY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update.",
+  notes: "A clean Now Playing by default; the widget look and every skin are chosen from large previews. Larger header, song radio in the footer, settings in six clear tiles, and full search results with filters. The screen uses the GPU again for smoother scrolling. Notifications clear themselves, power warnings appear only below 90 W, and old release copies are removed.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

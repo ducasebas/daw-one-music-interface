@@ -371,7 +371,6 @@ export function MusicShell({
         </nav>
         {prefs.headerClock!==false&&<HeaderClock label={tr('Clock')} timeZone={snapshot.preferences?.clock?.timeZone} hour12={snapshot.preferences?.clock?.hour12===true}/>}
         <NetworkStatus snapshot={snapshot} offline={offline} />
-        {wall && <SongRadio variant="header" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
         {wall && <WallControls snapshot={snapshot} offline={offline} prefs={prefs} updates={deviceUpdates} security={security}
           onSleep={sleep}
           onNavigate={id=>{const target=id==='status'?'system':id==='screen'?'display':id;const section=settingsSections.find(s=>s[0]===target);if(section){setSettingsPage(section[3]);go('settings');}else go(id);}} />}
@@ -755,7 +754,7 @@ export function MusicShell({
                 />
               )}
             </aside>
-            {wall&&<NowPlayingWidgets snapshot={snapshot} prefs={prefs} offline={offline} onOpen={target=>{if(target==='remote'){setParty(true);return;}if(target==='queue'||target==='rooms')go(target);else{const section=settingsSections.find(s=>s[0]===(target==='remote'?'connections':target));if(section){setSettingsPage(section[3]);go('settings');}}}}/>}
+            {wall&&prefs.nowPlayingLook==='widgets'&&<NowPlayingWidgets snapshot={snapshot} prefs={prefs} offline={offline} onOpen={target=>{if(target==='remote'){setParty(true);return;}if(target==='queue'||target==='rooms')go(target);else{const section=settingsSections.find(s=>s[0]===(target==='remote'?'connections':target));if(section){setSettingsPage(section[3]);go('settings');}}}}/>}
           </div>
         )}
       </section>
@@ -832,6 +831,7 @@ export function MusicShell({
                     ? "SIMULATIE · GEEN AUDIO"
                     : ""))}
         </div>
+        {wall&&snapshot.mode==='music-assistant'&&<SongRadio variant="footer" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
         {wall&&snapshot.mode==='music-assistant'&&<button
           className="m2-keep-playing"
           aria-label={tr("Keep playing")}

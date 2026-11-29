@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {chooseSettingsSection} from './settings-helpers.js';
 const wall='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
-async function prefs(page,patch){const token=(await(await page.request.get('/api/updates')).json()).controlToken;const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...patch}}}});}
+async function prefs(page,patch){const token=(await(await page.request.get('/api/updates')).json()).controlToken;const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,nowPlayingLook:'widgets',startupAnimation:'off',...patch}}}});}
 test.use({viewport:{width:1280,height:800}});
 test.afterEach(async({page})=>prefs(page,{visualizer:'off',widgetPlacement:'bottom',widgets:['clock','upnext','source'],restWidgets:['temperature','light','sunset'],headerAutoHide:true}));
 test('3.16: the Now Playing header slides away when idle and the tab brings it back',async({page})=>{

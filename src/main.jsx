@@ -47,6 +47,7 @@ import "./sheets.css";
 import "./search.css";
 import "./press-feedback.css";
 import "./scroll-calm.css";
+import "./skins.css";
 import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {

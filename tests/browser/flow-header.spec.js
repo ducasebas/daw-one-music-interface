@@ -4,7 +4,7 @@ const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function configure(page,{headerAutoHide=false,language='en',skin='reference-dark',visualizer='off',widgetPlacement='bottom'}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,language,prefs:{...p.prefs,startupAnimation:'off',headerAutoHide,headerClock:true,visualizer,widgetPlacement,widgets:['clock','upnext','source']},themePreferences:{...p.themePreferences,selected:skin,mode:'manual'}}}});
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,language,prefs:{...p.prefs,startupAnimation:'off',headerAutoHide,headerClock:true,visualizer,widgetPlacement,nowPlayingLook:'widgets',widgets:['clock','upnext','source']},themePreferences:{...p.themePreferences,selected:skin,mode:'manual'}}}});
 }
 for(const headerAutoHide of [false,true])test(`transparent spacious ${headerAutoHide?'collapsing':'fixed'} header fits every skin in both languages`,async({page})=>{
  test.setTimeout(90000);
