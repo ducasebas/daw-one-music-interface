@@ -12,7 +12,15 @@ Verified independently from this session:
 - `release-bundle verify` confirms 448 files;
 - the installed planner run on the published archive against the published 3.17.4 gives `update-tools`, with only `appliance.mjs` and `post-update.mjs` changed.
 
-Not installed yet: on 29 November the owner's Pi had hard resets during normal playback, with no update running (fast red LED flashing). The owner was advised to wait until power is stable. Those resets were outside any update; the input measured a steady 20.1 V at 5–9 W.
+Installed on the Pi on 29 November 2026; this comes from the owner's read-only output:
+- `applianceUpdates` was set back to `true` first;
+- attempt 1 (13:36) ran the 3.17.4 code in memory: it refreshed the updater files and stopped with the expected `Invalid restart candidate`;
+- attempt 2 (15:39) ran the fixed updater: maintenance went checking → tools → complete, then installing → restarting → checking-health → `installed` at 15:40:05;
+- `/opt/daw-one` points to the `e931b5d` slot.
+
+Before that, three attempts on 28 and 29 November (23:03, 12:05 and 12:20) ended in a hard reset within about a minute of the install's `npm ci`. After the 12:05 reset the bootloader `rsts` read `0x00001020` (byte-swapped `20100000`). This compares with `0x00001000` after a plain power-on that morning. A watchdog-path reset after a kernel hang or panic (`kernel.panic=5`) fits, but this reading of the flags is not certain.
+
+The SD card is an 8 GB card from August 2018 (manfid `0x02`/`TM`, name `SA08G`, no A1/A2 rating, 85 % full). It is suspected but not proven; the owner is replacing it. Attempt 1 ran with `vm.dirty_background_bytes=4194304` and `vm.dirty_bytes=16777216` set temporarily, until the next reboot.
 
 ### Approval
 
