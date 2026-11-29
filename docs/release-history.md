@@ -2,6 +2,12 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.4 PRESS — publication approved
+
+On 29 November 2026 the owner answered "Ja" to the question whether 3.17.4 could be pushed and published, after the full local run (283 Chromium, 16 production/offline, 556 JavaScript, 139 Python). The scope is in [update-3-17-4.md](update-3-17-4.md): visible press feedback on every button, frontend only. The installed planner gives `none`.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.3 SAFE TOOLS — published
 
 Merged via PR #30 as `b6e050ee790b6432af5e77f7e6feb3b1ca816ca8` on 28 November 2026, after all six PR CI jobs passed on head `4afd8f2`. Verify on `main` (run 46175609227) passed. Publish signed preview (run 46176358884) passed.
