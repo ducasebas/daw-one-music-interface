@@ -14,5 +14,5 @@ test('clean default, large skin previews, and the widget look is chosen and save
  await looks.getByRole('button',{name:'With widgets',exact:true}).click();await expect(looks.locator('.skin-preview[data-look=widgets]')).toHaveCount(1);
  await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  expect((await(await page.request.get('/api/preferences')).json()).prefs.nowPlayingLook).toBe('widgets');
- await page.locator('.m2-header').getByRole('button',{name:'Now Playing',exact:true}).first().click();await expect(page.locator('.np-widgets')).toBeVisible();
+ await page.goto(url);await expect(page.locator('.np-widgets')).toBeVisible();
 });

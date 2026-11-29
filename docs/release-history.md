@@ -16,7 +16,13 @@ On 29 November 2026 the owner approved with "Ja push maar als de tests klaar zij
 - the updater keeps only the current and previous slot and deletes the archive;
 - the GPU re-enabled in the device's carried `kiosk.sh` (light path, reversible).
 
-The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools`, with only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` changed. JavaScript: 566 tests pass; Python: 139 tests pass.
+The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools`, with only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` changed.
+
+Local results:
+- JavaScript: 566 tests pass;
+- Python: 139 tests pass;
+- Chromium: 281 tests passed in the full run; 4 others failed only on the old tile names or count and pass after their tests were updated;
+- production/offline: 16 cases pass, after the tile name was updated in 2 tests.
 
 The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
 
