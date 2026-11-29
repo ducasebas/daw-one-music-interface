@@ -2,6 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.8 CALM — publication approved
+
+On 29 November 2026 the owner answered "Ja" to "Mag ik 3.17.8 pushen en publiceren?", after choosing the software measure ("Ja voer 4 door"). The scope is in [hotfix-3-17-8.md](hotfix-3-17-8.md): cap the CPU clock at 1.0 GHz from the preparing phase until after the kiosk restart, restoring it on any exit; it includes 3.17.6 and 3.17.7.
+
+Local results:
+- JavaScript: 569 tests pass;
+- Python: 139 tests pass;
+- production/offline: 16 cases pass;
+- the installed planner run on a built bundle against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`);
+- the staged updater passes `check-imports`.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.7 LIGHT — published
 
 Merged via PR #34 as `593c32f3969269f6adaf0a1fb8907c731b2f31fd` on 29 November 2026, after all six PR CI jobs passed on head `db56d41`. The signed preview followed Verify on `main`.
