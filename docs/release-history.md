@@ -2,6 +2,24 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.6 TIDY — publication approved
+
+On 29 November 2026 the owner approved with "Ja push maar als de tests klaar zijn" (push once the tests are done), after the candidate and its plan were presented. The scope is in [update-3-17-6.md](update-3-17-6.md):
+- larger header and pull tab;
+- song radio in the footer;
+- six settings tiles;
+- a clean default Now Playing, with the widget look as a choice under Skins and large skin previews;
+- full search results with filters;
+- self-clearing notifications;
+- power notices only below 90 W;
+- scroll calming;
+- the updater keeps only the current and previous slot and deletes the archive;
+- the GPU re-enabled in the device's carried `kiosk.sh` (light path, reversible).
+
+The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools`, with only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` changed. JavaScript: 566 tests pass; Python: 139 tests pass.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.5 RESTART FIX — published
 
 Merged via PR #32 as `e931b5d24f14a556a77cb69cfa348b4048e6803b` on 29 November 2026, after all six PR CI jobs passed on head `7da17bf`. The signed preview publication (sequence 46252930516) followed Verify on `main`.
