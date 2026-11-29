@@ -11,7 +11,9 @@ Local results:
 - Python: 139 tests pass;
 - the full-size manifest test fails on 3.17.4's code and passes now;
 - the installed planner run on the built bundle against the published 3.17.4 archive gives `update-tools`, with only `deploy/ota/appliance.mjs` and `deploy/ota/post-update.mjs` changed;
-- the staged updater passes `check-imports`.
+- the staged updater passes `check-imports`;
+- Chromium: 283 tests pass;
+- production/offline: 16 cases pass.
 
 The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
 
