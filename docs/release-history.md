@@ -2,6 +2,21 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.17.7 LIGHT — publication approved
+
+On 29 November 2026 the owner answered "Ja" to "Mag ik 3.17.7 pushen en publiceren?". The scope is in [hotfix-3-17-7.md](hotfix-3-17-7.md): reuse an unchanged, intact `node_modules` as hard links instead of `npm ci`, with the remaining steps under `nice`; it includes all of 3.17.6.
+
+Local results:
+- JavaScript: 568 tests pass;
+- Python: 139 tests pass;
+- production/offline: 16 cases pass;
+- the full Chromium suite was not re-run locally; since the tested 3.17.6 only updater code and labels changed, and CI runs it in full;
+- the installed planner run on a built bundle against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`);
+- `package-lock.json` is unchanged from 3.17.5;
+- a real `cp -al` reuse linked 701 files in 34 ms.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.6 TIDY — published
 
 Merged via PR #33 as `7a5fa15f0601e2d8f136f55c954651164af12f93` on 29 November 2026. The first CI run failed `gui2.spec.js:143`: `content-visibility` on music list rows made fixed 1280×400 pages report an overflow. Within scope, the fix limits it to wall settings sections (`0d09ff5`), after which all six PR CI jobs passed. The signed preview publication (sequence 46288851614) followed Verify on `main`.
