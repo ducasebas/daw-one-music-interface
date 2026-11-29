@@ -10,3 +10,9 @@
 .search-keyboard .keyboard-suggestions p{grid-column:1/-1;font-size:19px;color:var(--muted,#aeb5ba);margin:12px 4px}
 .search-keyboard .keyboard-keys{flex:0 0 auto;gap:7px;justify-content:flex-end}.search-keyboard .keyboard-row{flex:0 0 62px;max-height:62px;gap:7px}
 .search-keyboard .keyboard-keys button{font-size:23px;border-radius:10px}
+/* 3.17.6: real search results with filter chips (All, Songs, Artists, Albums, Playlists, Radio). */
+.live-library-main:has(.live-search-filters){grid-template-rows:auto auto minmax(0,1fr) auto}
+.live-search-filters{display:flex;gap:10px;overflow-x:auto;overscroll-behavior:contain;padding:10px 0 12px;scrollbar-width:none}
+.live-search-filters button{flex:none;min-height:52px;padding:8px 20px;font-size:19px;border:2px solid var(--divider,#3b464d);border-radius:26px;background:transparent;color:inherit}
+.live-search-filters button[aria-pressed=true]{border-color:var(--accent,#c5a466);color:var(--accent,#c5a466);background:color-mix(in srgb,var(--accent,#c5a466) 12%,transparent)}
+.live-library-main:has(.live-search-filters) .live-library-results{overflow-y:auto;overscroll-behavior:contain}

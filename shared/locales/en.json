@@ -2495,5 +2495,12 @@
   "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.": "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.",
   "Video off · Smooth graphics": "Video off · Smooth graphics",
   "TuneBox is finishing the update restart. Please wait.": "TuneBox is finishing the update restart. Please wait.",
-  "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix.": "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix."
+  "All results": "All results",
+  "Songs": "Songs",
+  "Filter results": "Filter results",
+  "Albums": "Albums",
+  "Playlists": "Playlists",
+  "Page {number}": "Page {number}",
+  "Muziek": "Music",
+  "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update.": "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update."
 }

@@ -1,6 +1,6 @@
 import {trackUpdate,updateNotification} from './update-notice.js';
 import {release,releaseTitle} from './release.js';
-import {powerStatus} from './power-status.js';
+import {powerAlert} from './power-status.js';
 /** Wall display presentation contracts. Never grant actuator permissions. */
 export const sleepModes = ['clock','widgets','sunset','glow','playing','black','vu','spectrum','bars'];
 /** Backgrounds for the dark rest views (clock, widgets, sunset, now playing). Bundled photos are the owner's own, copyright free. */
@@ -47,18 +47,17 @@ export function sunsetAt(date,latitude,longitude) {
 }
 export function wallNotifications(snapshot,updates,offline=false,now=Date.now(),updateMemory=trackUpdate({},updates,now)) {
   const simulated=snapshot.mode==='simulation';
-  const power=powerStatus(offline?null:snapshot.hostTelemetry?.power,snapshot.preferences?.dashboard?.requiredWatts,now);
+  const power=powerAlert(offline?null:snapshot.hostTelemetry?.power,snapshot.preferences?.dashboard?.requiredWatts,now);
+  // One power notice: a drop below the best contract seen is only worth telling while it is also below 90 W.
+  const drop=!offline&&power.severity==='warning'&&snapshot.powerHistory?.drop;
   const faults=snapshot.device?.faults||[];
   return [
     {id:'status',icon:'status',title:'Systeemrapport',detail:offline?'Backend offline · status niet actueel':`${snapshot.device?.mode||'onbekend'} · ${snapshot.musicAssistant?.connected?'Music Assistant verbonden':simulated?'gesimuleerde muziek':'Music Assistant niet verbonden'}`,action:'status'},
     // Update notices follow their condition: offer → progress → outcome, and vanish when resolved.
     updateNotification(updateMemory,updates,offline),
-    {id:'hardware',icon:'alert',title:'Hardware alert',detail:faults.length?faults.join(', '):power.severity==='unknown'?'PD contract unavailable. Open Sensors to check power monitoring.':power.title,attention:faults.length>0||power.severity!=='ok',simulated,action:'sensors'},
-    // 3.16: the supply now offers less than this TuneBox has had before (read-only explanation; never requests power).
+    {id:'hardware',icon:'alert',title:'Hardware alert',detail:faults.length?faults.join(', '):power.severity==='unknown'?'PD contract unavailable. Open Sensors to check power monitoring.':drop?(drop.capped3A?'The supply now offers {now} W; this TuneBox had {best} W before. Every profile is limited to 3 A: usually the charger does not recognise the cable as 5 A, or it shares power with another port. Use the 100 W port with nothing else connected, re-plug the cable at the charger, then run power setup again.':'The supply now offers {now} W; this TuneBox had {best} W before. Run power setup again, or check the charger and cable.'):power.title,...(drop&&!faults.length?{params:{now:drop.nowWatts,best:drop.bestWatts}}:{}),attention:faults.length>0||power.severity!=='ok',simulated,action:'sensors'},
     // After a reboot TuneBox left its multiroom group by itself; the owner regroups by hand.
     !offline&&snapshot.roomsReset&&{id:'rooms-reset',icon:'rooms',title:'Multiroom switched off after restart',detail:'For stability this TuneBox left its room group and controls its own speaker again. Group the rooms again in Rooms if you want.',attention:true,action:'rooms'},
-    !offline&&snapshot.powerHistory?.drop&&{id:'power-drop',icon:'alert',title:'Less power offered',params:{now:snapshot.powerHistory.drop.nowWatts,best:snapshot.powerHistory.drop.bestWatts},detail:snapshot.powerHistory.drop.capped3A?'The supply now offers {now} W; this TuneBox had {best} W before. Every profile is limited to 3 A: usually the charger does not recognise the cable as 5 A, or it shares power with another port. Use the 100 W port with nothing else connected, re-plug the cable at the charger, then run power setup again.':'The supply now offers {now} W; this TuneBox had {best} W before. Run power setup again, or check the charger and cable.',attention:true,action:'sensors'},
-    {id:'newsletter',icon:'mail',title:'Newsletter',detail:'Geen nieuwsbrief gekoppeld. Er wordt niets automatisch opgehaald of verstuurd.'},
     {id:'whatsnew',icon:'discover',title:'What’s new',detail:`${releaseTitle(release)} · ${release.notes}`},
     {id:'tutorial',icon:'tutorial',title:'Tutorial',detail:'Choose a track to play. Settings are grouped by topic; scroll for related options. Screen rest keeps music playing. Tap once to wake.'},
   ].filter(Boolean);

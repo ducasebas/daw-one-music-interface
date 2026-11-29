@@ -1,0 +1,5 @@
+/* 3.17.6: less drawing work while scrolling without a GPU (see src/scroll-calm.js). */
+html[data-scrolling] .music2 *,html[data-scrolling] .music2 *::before,html[data-scrolling] .music2 *::after{animation-play-state:paused!important}
+/* Settings sections and long lists skip drawing what is far off screen; their measured size is remembered. */
+.music2 .hub-section{content-visibility:auto;contain-intrinsic-size:auto 640px}
+.music2 .m2-list>*{content-visibility:auto;contain-intrinsic-size:auto 72px}

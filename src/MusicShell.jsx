@@ -352,7 +352,7 @@ export function MusicShell({
         onComplete={setStartupReady}
       />
       <StartupJoin active={wall&&startupReady&&!offline&&!sleeping&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
-      {autoHideHeader&&<button className="m2-header-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="back" size={20} className="m2-header-pull-icon"/></button>}
+      {autoHideHeader&&<button className="m2-header-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="back" size={30} className="m2-header-pull-icon"/></button>}
       <header className="m2-header" onPointerDownCapture={autoHideHeader&&!headerHidden?showHeader:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
@@ -371,6 +371,7 @@ export function MusicShell({
         </nav>
         {prefs.headerClock!==false&&<HeaderClock label={tr('Clock')} timeZone={snapshot.preferences?.clock?.timeZone} hour12={snapshot.preferences?.clock?.hour12===true}/>}
         <NetworkStatus snapshot={snapshot} offline={offline} />
+        {wall && <SongRadio variant="header" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
         {wall && <WallControls snapshot={snapshot} offline={offline} prefs={prefs} updates={deviceUpdates} security={security}
           onSleep={sleep}
           onNavigate={id=>{const target=id==='status'?'system':id==='screen'?'display':id;const section=settingsSections.find(s=>s[0]===target);if(section){setSettingsPage(section[3]);go('settings');}else go(id);}} />}
@@ -726,7 +727,7 @@ export function MusicShell({
               <PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>
             </div>
             <aside>
-              <div className="m2-artwork-controls"><SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>{(video||snapshot.videoConfigured!==false)&&<button
+              <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{(video||snapshot.videoConfigured!==false)&&<button
                 disabled={prefs.lowPower}
                 aria-pressed={video}
                 onClick={() => update('artwork',video?'cover':'video')}

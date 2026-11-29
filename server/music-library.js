@@ -1,6 +1,7 @@
 import {normalizeRooms,roomLeader,roomOutputs} from '../shared/multiroom.js';
 import { createHash } from "node:crypto";
 import { mediaKinds, publicMedia,mediaSources,musicSources } from "../shared/media.js";
+export const searchPage = 12;
 export class MusicLibrary {
   constructor(service) {
     this.service = service;
@@ -53,7 +54,7 @@ export class MusicLibrary {
     if (this.service.status !== "connected")
       throw Error("Music Assistant is niet verbonden");
     if (
-      !mediaKinds.includes(kind) || !musicSources.includes(source) ||
+      !(mediaKinds.includes(kind) || (kind === "all" && q.trim())) || !musicSources.includes(source) ||
       !Number.isInteger(offset) ||
       offset < 0 ||
       offset > 100000 ||
@@ -84,14 +85,16 @@ export class MusicLibrary {
       );
       raw = (Array.isArray(rows) ? rows : []).slice(offset, offset + 4);
     } else if (q.trim()) {
+      // 3.17.6: search shows real result pages (12 at a time) and can be filtered to one kind.
+      const types = kind === "all" ? ["tracks","albums","artists","playlists","radios"] : [kind];
       const found = await this.service.transport.command("music/search", {
         search_query: q.trim(),
-        media_types: ["album", "artist", "track", "playlist", "radio"],
-        limit: 10,
+        media_types: types.map((type) => type.slice(0, -1)),
+        limit: kind === "all" ? 12 : 40,
       });
-      raw = ["tracks","albums","artists","playlists","radios"]
+      raw = types
         .flatMap((type) => (Array.isArray(found?.[type]) ? found[type] : []))
-        .slice(offset, offset + 4);
+        .slice(offset, offset + searchPage + 1);
     } else if(source!=='all'){
       raw=[];let cursor=offset,ended=false;
       for(let pass=0;pass<10&&raw.length<4&&!ended;pass++){
@@ -112,14 +115,15 @@ export class MusicLibrary {
         ? raw.items
         : null;
     if (!list) throw Error("Onverwacht bibliotheekantwoord");
+    const page = q.trim() && !parent ? searchPage : 3;
     const result = {
       items: list
-        .slice(0, 3)
+        .slice(0, page)
         .map((i) => this.remember(i))
         .filter(Boolean),
-      hasMore: sourceMore??list.length > 3,
+      hasMore: sourceMore??list.length > page,
       offset,
-      limit: 3,
+      limit: page,
       source: "music-assistant",
       ...(source!=="all"?{filter:source,nextOffset}:{}),
     };

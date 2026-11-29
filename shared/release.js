@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.29-restart-fix.1",
-  label: "GUI 3.17.5 · RESTART FIX",
+  id: "2026.11.29-tidy.1",
+  label: "GUI 3.17.6 · TIDY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix.",
+  notes: "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

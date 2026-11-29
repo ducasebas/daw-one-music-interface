@@ -33,7 +33,7 @@ test('wifi levels require a valid connected measurement and clear on offline',()
 test('unknown PD never becomes a measured 100W pass; notifications distinguish simulation',()=>{
  const rows=wallNotifications({device:{mode:'ready',faults:[]},mode:'music-assistant'},null),hw=rows.find(r=>r.id==='hardware');
  // Without an update condition there is no update row (GUI 3.10 notification lifecycle).
- assert.equal(rows.length,5);assert.equal(rows.some(r=>r.id==='update'),false);assert.equal(hw.attention,true);assert.equal(hw.simulated,false);
+ assert.equal(rows.length,4,'3.17.6: no Newsletter placeholder');assert.equal(rows.some(r=>r.id==='newsletter'),false);assert.equal(rows.some(r=>r.id==='update'),false);assert.equal(hw.attention,true);assert.equal(hw.simulated,false);
  assert.match(hw.detail,/unavailable/);assert.equal(hw.action,'sensors');
  const sim=wallNotifications({mode:'simulation',device:{faults:['thermal-alarm']},boot:{checks:[{id:'power',status:'pass',reason:'100 W simulatie'}]}}).find(r=>r.id==='hardware');
  assert.equal(sim.attention,true);assert.equal(sim.simulated,true);

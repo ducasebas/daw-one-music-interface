@@ -2495,5 +2495,12 @@
   "After the update passes its startup check, TuneBox shows a restart countdown and reboots. Keep the power connected. If automatic system updates are disabled, a manual restart may be needed.": "Na een geslaagde opstartcontrole telt TuneBox af en start opnieuw. Laat de voeding aangesloten. Als automatische systeemupdates uitstaan, kan een handmatige herstart nodig zijn.",
   "Video off · Smooth graphics": "Video uit · vloeiende weergave",
   "TuneBox is finishing the update restart. Please wait.": "TuneBox rondt de herstart na de update af. Even wachten.",
-  "Fixes the update step that stopped with “Update incomplete” (Invalid restart candidate) when system components were updated. The updater now only asks for a restart when its tools really changed, and that step can no longer abandon an install. Includes visible button feedback, durable updates and the 20 V PD upgrade fix.": "Herstelt de updatestap die stopte met ‘Update incomplete’ (Invalid restart candidate) wanneer systeemonderdelen werden bijgewerkt. De updater vraagt nu alleen om een herstart als zijn eigen onderdelen echt veranderd zijn, en die stap kan een installatie niet meer afbreken. Inclusief zichtbare knopfeedback, duurzame updates en de 20 V PD-upgradefix."
+  "All results": "Alle resultaten",
+  "Songs": "Nummers",
+  "Filter results": "Resultaten filteren",
+  "Albums": "Albums",
+  "Playlists": "Playlists",
+  "Page {number}": "Pagina {number}",
+  "Muziek": "Muziek",
+  "Larger header and pull tab; song radio moves into the header. Search shows full results with filters. Notifications clear themselves after an update, and power warnings appear only below 90 W. Smoother scrolling, and old release copies are removed after an update.": "Grotere header en uitklapknop; songradio staat nu in de header. Zoeken toont volledige resultaten met filters. Meldingen verdwijnen na een update vanzelf, en stroomwaarschuwingen verschijnen pas onder 90 W. Soepeler scrollen, en oude versies worden na een update opgeruimd."
 }

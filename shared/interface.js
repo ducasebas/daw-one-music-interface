@@ -1,4 +1,4 @@
-import {powerStatus} from './power-status.js';
+import {powerAlert} from './power-status.js';
 /** Shared navigation and attention rules for the physical music appliance. */
 export const settingsSections = [
   ['playback','Playback','play',0],['audio','Audio & DSP','volume',14],
@@ -26,7 +26,7 @@ export function settingsAttention(snapshot={},updates={},security={},now=Date.no
   if(snapshot.onboardingRequired||updates.manager?.managed&&!updates.manager?.simulated&&updates.manager.setupComplete===false)items.push({id:'setup',section:'connections',title:'Complete setup',detail:'Add your connections, then finish or open an optional setup wizard.',icon:'wifi'});
   if(snapshot.mode==='music-assistant'&&(!snapshot.musicAssistant?.connected||!snapshot.playback?.connected))items.push({id:'music',section:'connections',title:'Check Music Assistant',detail:'The music server or selected player is unavailable.',icon:'speaker'});
   if(snapshot.device?.faults?.length)items.push({id:'hardware',section:'sensors',title:'Hardware alert',detail:snapshot.device.faults.join(', '),icon:'alert'});
-  const power=snapshot.hostTelemetry?.power,health=powerStatus(power,snapshot.preferences?.dashboard?.requiredWatts,now);
+  const power=snapshot.hostTelemetry?.power,health=powerAlert(power,snapshot.preferences?.dashboard?.requiredWatts,now);
   if(health.severity==='warning')items.push({id:'power',section:'sensors',title:health.title,detail:'Open Sensors to review the measured supply and USB-C contract.',icon:'alert'});
   else if(power?.ina228?.status==='needs-setup')items.push({id:'power-setup',section:'sensors',title:'Finish power monitoring setup',detail:'Confirm the INA228 current path and voltage sense connection.',icon:'hardware'});
   else if([power?.ina228?.status,power?.pd?.status].includes('error'))items.push({id:'power-readings',section:'sensors',title:'Check power monitoring',detail:'Open Sensors to review the reader status.',icon:'hardware'});

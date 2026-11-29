@@ -1,5 +1,5 @@
 {
- "release": "2026.11.28-press.1",
+ "release": "2026.11.29-restart-fix.1",
  "files": [
   [
    "deploy/audio/pcm-reader.c",
@@ -267,7 +267,7 @@
   ],
   [
    "deploy/ota/appliance.mjs",
-   "20106a7a02a9340d27637e1248befda9c9beb6199c94b1a70bce9f5b81309aee"
+   "132adfb94685da2cfc85c2c551081ef1e172eeb247d1bafc62fc410c223c19b0"
   ],
   [
    "deploy/ota/local-http.mjs",
@@ -287,7 +287,7 @@
   ],
   [
    "deploy/ota/post-update.mjs",
-   "a8857add1ac97a5fb978cddfbaf882d099fa1fc198b126a8e2c2b62b3526cbdf"
+   "1d7704f21e689ea335c00084ce059a6f20c79e19123f0e45567921d79296ad2a"
   ],
   [
    "deploy/ota/prepare-runtime.mjs",

@@ -19,3 +19,22 @@ test('search suggestions are readable above a compact keyboard',async({page})=>{
  const key=await keyboard.getByRole('button',{name:'Key q'}).boundingBox();expect(key.height).toBeGreaterThanOrEqual(56);expect(key.width).toBeGreaterThanOrEqual(56);
  await expect(suggestions.getByText('Queen').first()).toBeVisible();await expect(suggestions.getByText('Album',{exact:false}).first()).toBeVisible();
 });
+// 3.17.6: tapping "Done typing" shows a full result list (12 per page) with filters, not only suggestions.
+test('search shows full results with filters after closing the keyboard',async({page})=>{
+ await live(page);const types=[];
+ const many=Array.from({length:12},(_,i)=>({id:'r'+i,type:i%3?'album':'track',name:'Bohemian '+i,artist:'Queen',available:true}));
+ await page.route('**/api/library?*',r=>{const p=new URL(r.request().url()).searchParams;types.push(p.get('type'));const type=p.get('type');
+  const list=type==='tracks'?many.filter(i=>i.type==='track'):many;return r.fulfill({json:{items:list,hasMore:type==='all',limit:12,offset:0}});});
+ await page.goto(url);await page.locator('.m2-header').getByRole('button',{name:'Search',exact:true}).click();
+ const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true});await keyboard.getByLabel('Keyboard entry',{exact:true}).fill('bohem');
+ await expect(keyboard.getByRole('region',{name:'Music suggestions',exact:true}).getByRole('button').first()).toBeVisible();
+ await keyboard.getByRole('button',{name:'Done typing',exact:true}).click();await expect(keyboard).toHaveCount(0);
+ const filters=page.getByRole('group',{name:'Filter results',exact:true});await expect(filters).toBeVisible();
+ await expect(filters.getByRole('button',{name:'All results',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.live-media-grid article')).toHaveCount(12);expect(types.at(-1)).toBe('all');
+ await expect(page.locator('.live-library-footer button').last()).toBeEnabled();
+ await filters.getByRole('button',{name:'Songs',exact:true}).click();
+ await expect.poll(()=>types.at(-1)).toBe('tracks');await expect(page.locator('.live-media-grid article')).toHaveCount(4);
+ for(const b of await filters.getByRole('button').all())expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(52);
+ await shot(page,'search-results');
+});

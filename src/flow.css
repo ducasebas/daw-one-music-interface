@@ -1,15 +1,16 @@
 /* Music owns the canvas. Widgets float on one quiet contrast strip. */
-/* The fixed and auto-hiding wall headers share one spacious, transparent layout.
+/* 3.17.6: the owner asked for a larger header and pull tab (112 px header, 168×40 tab).
+ * The fixed and auto-hiding wall headers share one spacious, transparent layout.
  * Reserve the same space while hidden; no backdrop blur or layout animation. */
-.music2[data-panel="wall-16-10"]:not(.compact-header):not([data-header-layout="overlay"]){grid-template-rows:96px 48px minmax(0,1fr) 178px}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header{height:96px;min-height:96px;padding-block:8px;background:transparent;backdrop-filter:none;box-shadow:none;gap:8px}
+.music2[data-panel="wall-16-10"]:not(.compact-header):not([data-header-layout="overlay"]){grid-template-rows:112px 48px minmax(0,1fr) 178px}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header{height:112px;min-height:112px;padding-block:8px;background:transparent;backdrop-filter:none;box-shadow:none;gap:8px}
 .music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav{min-width:0;gap:6px}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button{height:80px;min-height:80px;min-width:76px;padding:8px 10px;gap:7px;font-size:16px;line-height:1.15}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button .tb-icon,.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>button .tb-icon,.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-network>summary .tb-icon{width:36px;height:36px;flex-shrink:0}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-brand{min-height:64px;font-size:22px}
-.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header .header-clock{font-size:24px}
-.music2[data-panel="wall-16-10"][data-header-layout="overlay"]>.m2-content{padding-top:118px}
-.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:96px}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button{height:96px;min-height:96px;min-width:88px;padding:8px 12px;gap:8px;font-size:18px;line-height:1.15}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button .tb-icon,.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>button .tb-icon,.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-network>summary .tb-icon{width:42px;height:42px;flex-shrink:0}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-brand{min-height:72px;font-size:25px}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header .header-clock{font-size:28px}
+.music2[data-panel="wall-16-10"][data-header-layout="overlay"]>.m2-content{padding-top:134px}
+.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:112px}
 .music2[data-panel="wall-16-10"][data-page="settings"].compact-header>.m2-header{background:transparent;backdrop-filter:none;box-shadow:none}
 .music2[data-panel="wall-16-10"] .np-widgets{gap:24px;padding:12px 20px;min-height:94px;background:linear-gradient(transparent,rgba(0,0,0,.18));border:0}
 .music2 .np-widgets .np-widget{background:transparent;border:0;box-shadow:none;border-radius:18px;min-height:72px;padding:10px 8px;gap:14px;text-shadow:0 1px 4px #0007}
@@ -65,3 +66,7 @@
 .playback-recovery-dialog .local-control-text strong{font-size:28px}.playback-recovery-dialog .local-control-text span{font-size:21px;line-height:1.45}
 @media(prefers-reduced-motion:reduce){.music2 .track-text[data-overflow="true"]>span{animation:none}.music2 .track-text{text-overflow:ellipsis}}
 @media(max-height:500px){.music2 .track-title{height:40px}.music2 .track-artist{height:29px}.music2 .track-album{height:25px}.music2 .np-widgets{min-height:64px}.music2 .np-widget-text strong{font-size:22px}.header-clock{font-size:20px}.music2 .seek-control input[type="range"]{height:32px}.music2 .seek-control .m2-times{font-size:16px}.playback-recovery-dialog .local-control-text strong{font-size:23px}.playback-recovery-dialog .local-control-text span{font-size:18px}}
+/* 3.17.6: larger pull tab, and the song-radio icon in the header (status-icon size). */
+.music2 .m2-header-pull{width:168px;height:40px}
+.music2[data-header=shown] .m2-header-pull{height:36px}
+.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>.m2-radio{min-width:64px;min-height:64px}

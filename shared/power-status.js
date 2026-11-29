@@ -10,3 +10,13 @@ export function powerStatus(power,requiredWatts=100,now=Date.now()){
  if(Number.isFinite(capacity)&&capacity>=0)return {severity:capacity<required?'warning':'ok',reason:capacity<required?'capacity-low':'capacity-ok',title:capacity<required?'Power supply below requirement':'PD capacity meets requirement',required,capacity};
  return {severity:'unknown',reason:'no-contract',title:'PD contract unavailable',required};
 }
+
+/**
+ * 3.17.6: notifications only speak up below 90 W, or below a lower requirement the owner chose ("pas minder dan
+ * 90 watt"). A 90 W supply runs TuneBox comfortably; Sensors still compares against the full requirement.
+ */
+export const powerNoticeWatts=90;
+export function powerAlert(power,requiredWatts=100,now=Date.now()){
+ const required=Number.isInteger(requiredWatts)&&requiredWatts>=15&&requiredWatts<=240?requiredWatts:100;
+ return powerStatus(power,Math.min(required,powerNoticeWatts),now);
+}

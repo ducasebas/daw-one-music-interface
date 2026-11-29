@@ -10,10 +10,10 @@ for(const headerAutoHide of [false,true])test(`transparent spacious ${headerAuto
  test.setTimeout(90000);
  for(const language of ['en','nl'])for(const skin of presets){
   await configure(page,{headerAutoHide,language,skin:skin.id});await page.goto(url);const root=page.locator('.music2'),header=root.locator('>.m2-header');await expect(header).toBeVisible();
-  const style=await header.evaluate(n=>{const s=getComputedStyle(n);return {height:n.getBoundingClientRect().height,background:s.backgroundColor,filter:s.backdropFilter};});expect(style.height).toBe(96);expect(style.background).toBe('rgba(0, 0, 0, 0)');expect(style.filter).toBe('none');
+  const style=await header.evaluate(n=>{const s=getComputedStyle(n);return {height:n.getBoundingClientRect().height,background:s.backgroundColor,filter:s.backdropFilter};});expect(style.height).toBe(112);expect(style.background).toBe('rgba(0, 0, 0, 0)');expect(style.filter).toBe('none');
   const box=await header.boundingBox(),shell=await root.boundingBox();expect(box.x).toBeCloseTo(shell.x,0);expect(box.width).toBeCloseTo(shell.width,0);
   const buttons=header.locator(':scope>nav>button');await expect(buttons).toHaveCount(6);let previous=-Infinity;
-  for(const button of await buttons.all()){const b=await button.boundingBox();expect(b.height).toBeGreaterThanOrEqual(80);expect(b.x).toBeGreaterThanOrEqual(previous-1);expect(b.x+b.width).toBeLessThanOrEqual(box.x+box.width);previous=b.x+b.width;const icon=await button.locator('.tb-icon').boundingBox();expect(icon.width).toBe(36);}
+  for(const button of await buttons.all()){const b=await button.boundingBox();expect(b.height).toBeGreaterThanOrEqual(96);expect(b.x).toBeGreaterThanOrEqual(previous-1);expect(b.x+b.width).toBeLessThanOrEqual(box.x+box.width);previous=b.x+b.width;const icon=await button.locator('.tb-icon').boundingBox();expect(icon.width).toBe(42);}
   const nav=await header.locator(':scope>nav').boundingBox(),clock=await header.locator('.header-clock').boundingBox();expect(nav.x+nav.width).toBeLessThanOrEqual(clock.x+1);
   const end=await header.locator(':scope>button').last().boundingBox();expect(end.x+end.width).toBeLessThanOrEqual(box.x+box.width+1);
  }
@@ -25,7 +25,7 @@ test('the larger header leaves every visualizer control clear of widgets in both
  await page.route('**/api/state',async route=>{const state=await(await page.request.get('/api/state')).json();await route.fulfill({json:{...state,videoConfigured:true}});});
  await page.route('**/api/audio?*',route=>route.fulfill({json:{configured:true,enabled:true,status:'idle',measurement:null,matchesSelected:true}}));
  for(const language of ['en','nl'])for(const headerAutoHide of [false,true])for(const widgetPlacement of ['top','bottom'])for(const visualizer of ['spectrum','meters']){
-  await configure(page,{language,headerAutoHide,widgetPlacement,visualizer});await page.goto(url);const aside=page.locator('.m2-playing>aside'),controls=aside.locator('.m2-artwork-controls>button');await expect(controls).toHaveCount(3);
+  await configure(page,{language,headerAutoHide,widgetPlacement,visualizer});await page.goto(url);const aside=page.locator('.m2-playing>aside'),controls=aside.locator('.m2-artwork-controls>button');await expect(controls).toHaveCount(2);
   const area=await aside.boundingBox(),widgets=await page.locator('.np-widgets').boundingBox();
   const plot=await aside.locator('.real-audio').boundingBox();expect(plot.width).toBeGreaterThan(500);expect(plot.height).toBeGreaterThanOrEqual(250);
   for(const button of await controls.all()){
@@ -37,7 +37,7 @@ test('the larger header leaves every visualizer control clear of widgets in both
 test('collapsing the larger header keeps visualizer and widgets stationary and touch targets available',async({page})=>{
  await configure(page,{headerAutoHide:true,visualizer:'spectrum'});await page.goto(url);const root=page.locator('.music2');await expect(root).toHaveAttribute('data-header','shown');
  const widgets=await page.locator('.np-widgets').boundingBox(),plot=await page.locator('.m2-playing aside').boundingBox();
- const hide=page.getByRole('button',{name:'Hide menu',exact:true}),pull=await hide.boundingBox();expect(pull.y).toBe(96);await hide.click();await expect(root).toHaveAttribute('data-header','hidden');
+ const hide=page.getByRole('button',{name:'Hide menu',exact:true}),pull=await hide.boundingBox();expect(pull.y).toBe(112);expect(pull.width).toBeGreaterThanOrEqual(160);expect(pull.height).toBeGreaterThanOrEqual(36);await hide.click();await expect(root).toHaveAttribute('data-header','hidden');
  const nextWidgets=await page.locator('.np-widgets').boundingBox(),nextPlot=await page.locator('.m2-playing aside').boundingBox();expect(nextWidgets.y).toBeCloseTo(widgets.y,0);expect(nextPlot.y).toBeCloseTo(plot.y,0);expect(nextPlot.height).toBeCloseTo(plot.height,0);
  await page.getByRole('button',{name:'Show menu',exact:true}).click();await expect(root).toHaveAttribute('data-header','shown');await expect(page.locator('.header-clock')).toBeVisible();
  await page.screenshot({path:'test-results/flow-header-expanded.png'});

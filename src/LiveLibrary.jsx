@@ -14,6 +14,8 @@ const kinds = [
   ["playlists", "Playlists"],
   ["radios", "Radio"],
 ];
+// 3.17.6: search shows a real result list that can be narrowed to one kind.
+const searchKinds = [["all","All results"],["tracks","Songs"],["artists","Artists"],["albums","Albums"],["playlists","Playlists"],["radios","Radio"]];
 export function LiveLibrary({
   view,
   snapshot,
@@ -34,6 +36,7 @@ export function LiveLibrary({
     favorite = false,
     source = "all",
     trail = [],
+    searchType = "all",
   } = state;
   const [result, setResult] = useState({ items: [], hasMore: false }),
     [loading, setLoading] = useState(true),
@@ -55,6 +58,7 @@ export function LiveLibrary({
     snapshot.playback.connected;
   const searching = view === "search" && !parent;
   const term = view === "search" ? searchTerm(q) : "";
+  const type = searching && term ? searchType : kind;
   useEffect(() => {
     const id = ++generation.current,
       abort = new AbortController();
@@ -67,7 +71,7 @@ export function LiveLibrary({
       );
       return () => abort.abort();
     }
-    const key = parent ? null : searchCacheKey({ term, kind, offset, source, favorite });
+    const key = parent ? null : searchCacheKey({ term, kind: type, offset, source, favorite });
     const retry = state.refresh !== seenRefresh.current;
     seenRefresh.current = state.refresh;
     const cached = key && !retry ? searchCache.current.get(key) : undefined;
@@ -84,7 +88,7 @@ export function LiveLibrary({
       async () => {
         try {
           const params = new URLSearchParams({
-            type: kind,
+            type,
             offset: String(offset),
           });
           if (term) params.set("q", term);
@@ -118,7 +122,7 @@ export function LiveLibrary({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [view, kind, term, offset, parent?.id, favorite, source, available, state.refresh]);
+  }, [view, kind, type, term, offset, parent?.id, favorite, source, available, state.refresh]);
   async function play(item, option, {confirmReplace = false} = {}) {
     if (lock.current) return;
     lock.current = true;
@@ -238,6 +242,7 @@ export function LiveLibrary({
           </>
         )}
       </div>
+      {searching&&term&&<div className="live-search-filters" role="group" aria-label={tr('Filter results')}>{searchKinds.map(([id,label])=><button key={id} aria-pressed={searchType===id} onClick={()=>change({searchType:id,offset:0})}>{tr(label)}</button>)}</div>}
       <div className="live-library-results" aria-busy={loading}>
         {searching && searchTooShort(q) && <p className="live-search-hint" role="status">{tr("Type at least 3 characters")}</p>}
         {loading && !result.items.length ? (
@@ -305,15 +310,14 @@ export function LiveLibrary({
       <div className="live-library-footer">
         <button
           disabled={loading || offset === 0}
-          onClick={() => change({ offset: Math.max(0, offset - 3) })}
+          onClick={() => change({ offset: Math.max(0, offset - (result.limit || 3)) })}
         >{tr("← Vorige")}</button>
         <small role="status">
-          {tr(message ||
-            `${parent?.name || kinds.find((k) => k[0] === kind)?.[1] || "Muziek"} · pagina ${Math.floor(offset / 3) + 1}${!snapshot.musicAssistant?.controlEnabled ? " · alleen-lezen" : ""}`)}
+          {message?tr(message):`${parent?.name || tr((searching&&term?searchKinds.find((k) => k[0] === type)?.[1]:kinds.find((k) => k[0] === kind)?.[1]) || "Muziek")} · ${translateFormat('Page {number}',{number:Math.floor(offset / (result.limit || 3)) + 1})}${!snapshot.musicAssistant?.controlEnabled ? " · "+tr("Read-only") : ""}`}
         </small>
         <button
           disabled={loading || !result.hasMore}
-          onClick={() => change({ offset: result.nextOffset ?? offset + 3 })}
+          onClick={() => change({ offset: result.nextOffset ?? offset + (result.limit || 3) })}
         >{tr("Volgende →")}</button>
       </div>
     </>

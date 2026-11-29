@@ -1,6 +1,6 @@
 # DAW ONE — Six UI Reference Concepts
 
-The DAW ONE UI for the Waveshare 7.9-inch HDMI touchscreen is **1280 × 400**. Six UI visual references have been produced; image assets are delivered separately as `DAW_ONE_6_UI_Concepts.zip` for upload into `design/references/`.
+The DAW ONE UI for the Waveshare 7.9-inch HDMI touchscreen is **1280 × 400**. Six UI visual references have been produced; the six images are in `design/references/` (moved from the repository root in 3.17.6).
 
 ## Concepts
 

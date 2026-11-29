@@ -44,5 +44,6 @@ export function createSearchCache({ limit = 40, ttl = 20000, now = () => Date.no
 }
 
 export function searchCacheKey({ term, kind, offset = 0, source = "all", favorite = false }) {
-  return JSON.stringify([term ? "search" : kind, term.toLocaleLowerCase(), offset, source, !!favorite]);
+  // 3.17.6: search results can be filtered by kind ("all" by default), so the kind is part of a search key too.
+  return JSON.stringify([term ? "search:" + (kind || "all") : kind, term.toLocaleLowerCase(), offset, source, !!favorite]);
 }
