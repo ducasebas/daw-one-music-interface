@@ -104,3 +104,32 @@ export const KIOSK_GPU=true;
 export function kioskGpuText(text,gpu=KIOSK_GPU){
  return gpu?text.replace(' --kiosk --disable-gpu \\',' --kiosk \\'):text.includes(' --disable-gpu')?text:text.replace(' --kiosk \\',' --kiosk --disable-gpu \\');
 }
+
+/**
+ * 3.17.7: lighter installs. When the signed package-lock.json is byte-identical to the running release's and that
+ * release's runtime packages are intact, the new slot reuses them as hard links instead of running `npm ci`.
+ * That replaces thousands of file writes, a recursive chown and the CPU burst of npm with a cheap link pass. Updates
+ * stopped at exactly that point on the owner's Pi, with the 5 V rail dipping (red LED). Returns false whenever
+ * reuse is not provably safe; the caller then builds node_modules as before.
+ */
+export function reusableRuntime(activeSlot,dest){
+ try{
+  const before=readFileSync(join(activeSlot,'package-lock.json')),after=readFileSync(join(dest,'package-lock.json'));
+  if(!before.equals(after)||!existsSync(join(activeSlot,'node_modules'))||lstatSync(join(activeSlot,'node_modules')).isSymbolicLink())return false;
+  return nodeModuleProblems(activeSlot).length===0;
+ }catch{return false;}
+}
+/** Build the slot's runtime the light way when possible. `run` executes a command; `prepare` is prepareRuntime. */
+export function prepareSlotRuntime({activeSlot,dest,run,prepare,log=()=>{}}){
+ if(reusableRuntime(activeSlot,dest)){
+  try{
+   // Permissions first (the updater runs with UMask=0077), on the few hundred release files only; then link.
+   run('nice',['-n','19','chown','-R','root:root',dest]);
+   run('nice',['-n','19','chmod','-R','a+rX,go-w',dest]);
+   run('nice',['-n','19','cp','-al',join(activeSlot,'node_modules'),join(dest,'node_modules')]);
+   if(nodeModuleProblems(dest).length===0){log({runtime:'reused'});return 'reused';}
+  }catch(error){log({runtime:'reuse-failed',error:String(error.message).slice(0,120)});}
+  try{run('rm',['-rf',join(dest,'node_modules')]);}catch{}
+ }
+ prepare(dest,run);log({runtime:'built'});return 'built';
+}
