@@ -51,7 +51,15 @@ Short entrances between the most used screens. They use only opacity and transfo
 
 **Switching it off.** Display → Now Playing → **Animations** turns all motion off. It is also off for the Pi 3 profile and when the system asks for reduced motion.
 
-No `deploy/` changes, so the update takes the light path.
+## Gentle installs by default
+
+The owner asked that the measures from 30 November should apply automatically, so they do not have to be set up again. From the install after 3.19.0 on, the updater applies them itself:
+- **Writeback.** From the start of the download, writeback is limited (`vm.dirty_background_bytes` 1 MiB, `vm.dirty_bytes` 4 MiB) with `calmWrites()` in `deploy/ota/verify-tree.mjs`. The CPU cap now starts there too, instead of at "preparing". Both are restored after the screen restart, or when the run ends for any reason.
+- **Stale slots.** Release slots that are neither active, previous nor the candidate are removed before the eight-slot check. Interrupted attempts can no longer block an install with "Release storage full".
+
+The installed 3.18.0 updater still performs the install of 3.19.0 itself, so this install needs the writeback setting once by hand.
+
+Only `deploy/ota/update.mjs` and `deploy/ota/verify-tree.mjs` change. The light-path test against the installed 3.18.0 payload gives `update-tools`.
 
 ## Validation
 

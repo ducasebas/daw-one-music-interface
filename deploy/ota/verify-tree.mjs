@@ -151,3 +151,18 @@ export function calmCpu({root='/sys/devices/system/cpu/cpufreq',limitKhz=1000000
  let restored=false;
  return ()=>{if(restored)return;restored=true;for(const [path,before] of changed){try{write(path,before);}catch{}}};
 }
+
+/** 3.19: small, continuous writeback during an install. The owner's card hung on large write bursts and an
+ * install passed with these limits (30 November 2026). Returns a restore function; never throws. */
+export function calmWrites({root='/proc/sys/vm',backgroundBytes=1048576,limitBytes=4194304,read=readFileSync,write=writeFileSync}={}){
+ const keys=['dirty_background_bytes','dirty_bytes','dirty_background_ratio','dirty_ratio'],before={};
+ try{for(const k of keys)before[k]=String(read(join(root,k),'utf8')).trim();}catch{return ()=>{};}
+ if(!keys.every(k=>/^\d+$/.test(before[k])))return ()=>{};
+ let changed=false;
+ try{write(join(root,'dirty_bytes'),String(limitBytes));write(join(root,'dirty_background_bytes'),String(backgroundBytes));changed=true;}catch{}
+ let restored=false;
+ return ()=>{if(restored||!changed)return;restored=true;
+  // Writing a *_bytes value zeroes its *_ratio twin and the reverse, so restore whichever was in use.
+  for(const [bytes,ratio] of [['dirty_bytes','dirty_ratio'],['dirty_background_bytes','dirty_background_ratio']]){try{if(before[bytes]!=='0')write(join(root,bytes),before[bytes]);else write(join(root,ratio),before[ratio]);}catch{}}
+ };
+}
