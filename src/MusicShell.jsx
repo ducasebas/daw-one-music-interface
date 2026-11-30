@@ -102,6 +102,8 @@ export function MusicShell({
   const [waking,setWaking]=useState(false);
   // 3.19: after rest, Now Playing plays a short entrance once (data-entering); CSS skips it when motion is off.
   const [entering,setEntering]=useState(false),wasSleeping=useRef(sleeping);
+  // Page motion starts after the first navigation, so the screen does not move while TuneBox starts.
+  const [navigated,setNavigated]=useState(false),firstPage=useRef(true);
   useEffect(()=>{if(wasSleeping.current&&!sleeping){setEntering(true);const t=setTimeout(()=>setEntering(false),1100);wasSleeping.current=sleeping;return()=>clearTimeout(t);}wasSleeping.current=sleeping;},[sleeping]);
   const wake = async () => {
     if(waking)return;
@@ -141,6 +143,7 @@ export function MusicShell({
     [pending, setPending] = useState(false),
     [pendingAction,setPendingAction]=useState(null),
     [searchCycle,setSearchCycle]=useState(0);
+  useEffect(()=>{if(firstPage.current){firstPage.current=false;return;}setNavigated(true);},[page,detail]);
   const video=prefs.artwork==='video';
   // 3.16: on the wall's Now Playing page the header slides up after a few quiet seconds; a small tab brings it back.
   const headerOverride=(()=>{try{return localStorage.getItem('tunebox.headerAutoHide');}catch{return null;}})();
@@ -334,6 +337,7 @@ export function MusicShell({
       data-performance={prefs.presentationProfile||(prefs.lowPower?"pi3":"standard")}
       data-animations={prefs.animations==="off"||prefs.presentationProfile==="pi3"?"off":"on"}
       data-entering={entering||undefined}
+      data-navigated={navigated||undefined}
       data-skin={
         presets.some((p) => p.id === theme.id) ? theme.id : "reference-dark"
       }
