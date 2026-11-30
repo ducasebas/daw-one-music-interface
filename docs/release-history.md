@@ -2,7 +2,24 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.18.0 INSIGHT — publication approved
+## GUI 3.18.1 INSIGHT (hotfix) — approved
+
+On 30 November 2026 the owner approved with "ja werkt! ja push" (it works, yes push). The scope is in [hotfix-3-18-1.md](hotfix-3-18-1.md): after a new boot, the backend restores the local amplifier from a pause or lowered local volume left by the previous boot. It builds on the published, not yet installed 3.18.0. The approval covers the review branch, required CI, merge and signed preview publication; it authorizes no hardware experiment.
+
+## GUI 3.18.0 INSIGHT — published
+
+Merged via PR #36 as `53a7d21e240cecc7ec8746f1505c48fc92c0f43d` on 30 November 2026, after all six PR CI jobs passed on head `45b13af`. The signed preview followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `53a7d21` and release `2026.11.30-insight.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 455 files;
+- the installed planner run on the published archive against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`).
+
+Not observed: installation on the Pi. It is planned after the move to the new SD card.
+
+### Approval
+
 
 On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-18-0.md](update-3-18-0.md):
 - an unexpected-restart notice with its reason;

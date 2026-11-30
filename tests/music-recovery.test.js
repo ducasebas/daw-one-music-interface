@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LocalPauseStore,MusicRecovery} from '../server/music-recovery.js';
+import {LocalPauseStore,MusicRecovery,restoreAfterBoot} from '../server/music-recovery.js';
 import {mkdtempSync,readFileSync,writeFileSync,statSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -62,4 +62,28 @@ test('a failed local pause is visible, never claims silence, and requires explic
 });
 test('stopping the backend and connected or blocked sources refuse new pause requests',async()=>{
  const f=fixture();await assert.rejects(f.recovery.pause());f.recovery.close();Object.assign(f.state,{status:'disconnected',failed:true});f.recovery.update();await assert.rejects(f.recovery.pause());assert.equal(f.calls.length,0);
+});
+
+test('a new boot restores a local pause and lowered volume left by the previous boot, once',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'tunebox-local-pause-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ assert.equal(new LocalPauseStore({directory,currentBoot:'boot-one'}).save(true),true);
+ const calls=[],manage=async r=>{calls.push(r.command+':'+JSON.stringify(r.args));return {};};
+ const same=new LocalPauseStore({directory,currentBoot:'boot-one'});assert.equal(same.freshBoot,false);
+ assert.equal(await restoreAfterBoot({store:same,manage}),false);assert.deepEqual(calls,[]);
+ const fresh=new LocalPauseStore({directory,currentBoot:'boot-two'});assert.equal(fresh.freshBoot,true);assert.equal(fresh.value,false);
+ assert.equal(await restoreAfterBoot({store:fresh,manage}),true);
+ assert.deepEqual(calls,['local-standby:{"enabled":false}','local-volume:{"step":0}']);
+ assert.equal(new LocalPauseStore({directory,currentBoot:'boot-two'}).freshBoot,false);
+});
+test('boot restore retries a busy manager, never undoes a pause made this boot and stops on unsupported hardware',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'tunebox-local-pause-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ let failures=2;const calls=[];
+ const flaky=async r=>{calls.push(r.command);if(failures-->0)throw Error('manager starting');return {};};
+ assert.equal(await restoreAfterBoot({store:new LocalPauseStore({directory,currentBoot:'b1'}),manage:flaky,wait:async()=>{}}),true);
+ assert.deepEqual(calls,['local-standby','local-standby','local-standby','local-volume']);
+ const never=async()=>{throw Error('should not run');};
+ assert.equal(await restoreAfterBoot({store:new LocalPauseStore({directory,currentBoot:'b2'}),manage:never,paused:()=>true}),false);
+ const store=new LocalPauseStore({directory,currentBoot:'b3'});
+ assert.equal(await restoreAfterBoot({store,manage:async()=>{throw Error('Local amplifier standby is unavailable; use screen rest');},wait:async()=>{throw Error('no wait');}}),false);
+ assert.equal(new LocalPauseStore({directory,currentBoot:'b3'}).freshBoot,false);
 });

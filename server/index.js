@@ -3,7 +3,7 @@ import {RestartWatch} from './restart-watch.js';
 import {PlaybackDiagnostics} from './playback-diagnostics.js';
 import {settingsAttention} from '../shared/interface.js';
 import {LocalAudio} from './local-audio.js';
-import {LocalPauseStore,MusicRecovery} from './music-recovery.js';
+import {LocalPauseStore,MusicRecovery,restoreAfterBoot} from './music-recovery.js';
 import {screenOffDue} from '../shared/screen-off.js';
 import {RestPhoto,restPhotoLimits} from './rest-photo.js';
 import {nextPowerHistory,powerDrop} from '../shared/power-history.js';
@@ -325,6 +325,7 @@ app.post('/api/updates/reboot-ready',(q,r)=>{
 });
 app.get('/api/playback/diagnostics',(q,r)=>{r.set('Cache-Control','no-store').json(playbackDiagnostics.sample(true));});
 music?.on('change',()=>musicRecovery.update());
+void restoreAfterBoot({store:localPauseStore,manage,paused:()=>localStandby,log:m=>console.log(m)}).then(done=>{if(done){localVolume={level:100,active:false};broadcast();}});
 app.post('/api/music/reconnect',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before testing the connection.'});
  if(!q.body||Array.isArray(q.body)||Object.keys(q.body).length)return r.status(400).json({error:'Unexpected connection test argument.'});

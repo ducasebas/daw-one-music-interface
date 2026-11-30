@@ -5,10 +5,13 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {bootId} from '../server/boot-rooms.js';
 
 test('the real backend automatically pauses its own amplifier and offers an authenticated connection test without room commands',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'tunebox-ma-recovery-')),socket=join(directory,'manager.sock'),calls=[];
  const manager=createServer(c=>{let raw='';c.on('data',chunk=>{raw+=chunk;if(!raw.includes('\n'))return;const request=JSON.parse(raw);calls.push(request);c.end(JSON.stringify({ok:true,result:request.command==='local-standby'?{muted:request.args.enabled}:{managed:true,configured:false,setupComplete:true}})+'\n');});});
+ // Same boot as before: the boot-time amplifier restore is covered in music-recovery.test.js.
+ writeFileSync(join(directory,'local-pause.json'),JSON.stringify({schema:1,bootId:bootId(),standby:false}));
  await new Promise(r=>manager.listen(socket,r));
  const portServer=createServer();await new Promise(r=>portServer.listen(0,'127.0.0.1',r));const port=portServer.address().port;await new Promise(r=>portServer.close(r));
  const preload=join(directory,'ma.mjs');
