@@ -2,7 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.19.2 MOTION (hotfix) — approved
+## GUI 3.19.2 MOTION (hotfix) — published
+
+Merged via PR #40 as `29fd28838c8c06156b5d140bbd9157fa49db115c` on 1 December 2026, after all six PR CI jobs passed on head `dfc1524`.
+
+The signed release was published, but the workflow's final step failed: "Verify public channel selects this signed release". This is the same symptom as 3.18.1, where GitHub's anonymous release listing lagged behind.
+
+Verified independently from this session:
+- with an authenticated listing, the selector chooses commit `29fd288` and release `2026.12.01-motion.3`, with no failed candidates;
+- the archive hash matches the signed manifest.
+
+Open: the lag in the anonymous listing, and a longer retry window in that check. Not observed: installation on the Pi.
+
+### Approval
 
 On 1 December 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-2.md](hotfix-3-19-2.md): powering off needs a 1.5 s hold. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
 
