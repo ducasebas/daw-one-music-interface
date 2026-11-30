@@ -8,7 +8,7 @@ const live={mode:'music-assistant',musicAssistant:{connected:true,players:[{id:'
 
 test('widget choice is bounded, known and unique',()=>{
  assert.deepEqual(widgetSelection(['power','power','nope','clock','wifi','rooms','party']),['power','clock','wifi','rooms']);
- assert.equal(widgetSelection('x').length>0,true);assert.equal(widgetLimit,4);assert.equal(widgetCatalog.length,10);
+ assert.equal(widgetSelection('x').length>0,true);assert.equal(widgetLimit,4);assert.equal(widgetCatalog.length,11,'3.18 adds the Telemetry widget');
 });
 test('the backdrop uses only local artwork and turns static in low-power mode',()=>{
  assert.deepEqual(backdropSource({snapshot:live}).src,'/api/artwork/'+'a'.repeat(64));

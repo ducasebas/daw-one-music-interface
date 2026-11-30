@@ -3,7 +3,7 @@ import {tr,translateFormat} from '../shared/i18n.js';
 import {Icon} from './Icon.jsx';
 import {widgetCatalog,nowPlayingWidget,widgetDemo,widgetText} from '../shared/now-playing.js';
 
-export const widgetNames={clock:'Clock',upnext:'Up next',source:'Source & quality',rooms:'Rooms',temperature:'Temperature',wifi:'Wi-Fi',power:'Power',party:'Party mode',light:'Ambient light',sunset:'Sunset'};
+export const widgetNames={clock:'Clock',upnext:'Up next',source:'Source & quality',rooms:'Rooms',temperature:'Temperature',wifi:'Wi-Fi',power:'Power',party:'Party mode',light:'Ambient light',sunset:'Sunset',telemetry:'Telemetry'};
 /** A tile as it would look now: the real reading, or an example value marked "Demo" when nothing is measured. */
 export function widgetPreview(id,snapshot){
  const live=nowPlayingWidget(id,snapshot||{},{now:Date.now(),powerNow:Date.now()});

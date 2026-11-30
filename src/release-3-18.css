@@ -1,0 +1,20 @@
+/* 3.18: Now Playing line in every rest view (optional, Display → "Show what is playing in every rest view"). */
+.sleep-surface>.sleep-now-playing{position:absolute!important;left:40px;right:40px;bottom:76px;display:flex;align-items:center;justify-content:center;gap:12px;min-width:0;font-size:22px;color:var(--text,#f2f0e9);text-shadow:0 1px 6px #000a;pointer-events:none}
+.sleep-now-playing>strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.sleep-now-playing>span{color:var(--muted,#aeb5ba);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:35%}
+.sleep-now-playing>span::before{content:"· ";}
+.sleep-now-playing .tb-icon{flex:none;color:var(--accent,#c5a466)}
+.sleep-now-playing[data-dim=true]{opacity:.35;font-size:18px}
+/* 3.18: the wide Telemetry widget takes two places in the Now Playing strip. */
+.np-widgets[data-count="5"]{--np-widget-count:5}
+.music2 .np-widgets .np-telemetry{grid-column:span 2;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));align-items:center;gap:14px;text-align:left}
+.np-telemetry-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+.np-telemetry-item>small{font-size:14px;color:var(--muted,#aeb5ba);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-telemetry-item>strong{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.np-telemetry-levels{display:block;height:34px;min-width:90px}
+.np-telemetry-levels .audio-plot,.np-telemetry-levels .audio-meter-pair{height:34px!important;min-height:0!important;margin:0!important;padding:0!important;gap:4px!important}
+.np-telemetry-levels :is(small,p,figcaption,[role=status]){display:none!important}
+.sleep-telemetry{display:grid;grid-template-columns:repeat(3,auto);gap:10px 22px}
+.sleep-telemetry>span{display:flex;flex-direction:column;gap:2px}.sleep-telemetry small{font-size:14px;color:var(--muted,#aeb5ba)}.sleep-telemetry strong{font-size:22px}
+.telemetry-choice{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 24px;border:0;padding:0;margin:8px 0}
+.telemetry-choice>legend{font-size:22px;margin-bottom:4px}.telemetry-choice>p{grid-column:1/-1;margin:0 0 6px}

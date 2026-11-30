@@ -1,5 +1,5 @@
 import {powerTelemetry,readPowerFile} from './power-telemetry.js';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync,statfsSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {cpus,loadavg,uptime,release as kernel,arch} from 'node:os';
 const read=p=>{if(p==='/run/daw-one-power/readings.json')return readPowerFile();try{return readFileSync(p,'utf8').slice(0,65536).trim();}catch{return '';}};
@@ -22,6 +22,20 @@ export function throttleTelemetry(text){
  const bits=offset=>({underVoltage:!!(v&1<<offset),frequencyCapped:!!(v&2<<offset),throttled:!!(v&4<<offset),softTemperatureLimit:!!(v&8<<offset)});
  return {raw:'0x'+v.toString(16),now:bits(0),sinceBoot:bits(16)};
 }
+/**
+ * 3.18: the SD card and the root filesystem, from sysfs and statfs (read-only). The owner's update failures pointed at
+ * an 8 GB card from 2018; this makes the card's make, age and fill level visible in Sensors.
+ */
+export const cardMakers=Object.freeze({'0x000003':'SanDisk','0x00001b':'Samsung','0x000002':'Toshiba / Kingston','0x000041':'Kingston','0x000027':'Phison','0x000028':'Lexar','0x000074':'Transcend','0x00009f':'Kingston','0x0000ad':'Longsys'});
+export function storageTelemetry(read,statfs=p=>statfsSync(p),now=Date.now()){
+ const dev='/sys/block/mmcblk0';const name=read(dev+'/device/name'),manfid=read(dev+'/device/manfid').toLowerCase(),date=read(dev+'/device/date'),sectors=Number(read(dev+'/size'));
+ const card=name||manfid?{name:/^[\x20-\x7e]{1,16}$/.test(name)?name:null,maker:cardMakers[manfid]||null,manfid:/^0x[0-9a-f]{6}$/.test(manfid)?manfid:null,
+  made:/^\d{2}\/\d{4}$/.test(date)?date:null,capacityBytes:Number.isFinite(sectors)&&sectors>0?sectors*512:null}:null;
+ if(card?.made){const [m,y]=card.made.split('/').map(Number);card.ageYears=Math.max(0,Math.floor((now-Date.UTC(y,m-1,1))/(365.25*86400000)));}
+ let filesystem=null;try{const s=statfs('/');const total=s.blocks*s.bsize,free=s.bavail*s.bsize;if(total>0)filesystem={totalBytes:total,freeBytes:free,usedPercent:Math.round(100*(1-free/total))};}catch{}
+ const warnings=[];if(card?.ageYears>=5)warnings.push('old');if(filesystem?.usedPercent>=85)warnings.push('full');if(card?.capacityBytes&&card.capacityBytes<16e9)warnings.push('small');
+ return card||filesystem?{card,filesystem,warnings}:null;
+}
 export class HostTelemetry{
  constructor({readFile=read,files=list,now=Date.now,execute=execFile}={}){this.read=readFile;this.files=files;this.now=now;this.execute=execute;this.previous=null;this.value={};this.version=null;this.lastVersion=0;this.sample();}
  sample(){
@@ -33,8 +47,9 @@ export class HostTelemetry{
   let backlight=null;try{const v=JSON.parse(this.read('/run/daw-one-display/status.json'));if(v.supported&&Number.isFinite(v.observedAt)&&now-v.observedAt<5000&&now>=v.observedAt-1000)backlight=v;}catch{}
   let power=null;try{const raw=this.read('/run/daw-one-power/readings.json');if(raw.length<=16384)power=powerTelemetry(JSON.parse(raw),now);}catch{}
   const temp=number('/sys/class/thermal/thermal_zone0/temp',1000);
+  if(!this.storageAt||now-this.storageAt>60000){this.storageAt=now;this.storage=storageTelemetry(this.read,undefined,now);}
   const throttle=throttlePaths.map(p=>throttleTelemetry(this.read(p))).find(Boolean)||null;
-  this.value={observedAt:now,throttle,cpu:{usagePercent:cpuPercent,load1:loadavg()[0],cores:cpus().length,temperatureC:temp},memory:memoryTelemetry(this.read('/proc/meminfo'),this.read('/proc/pressure/memory')),fanRpm:fan??null,interfaces,backlight,power,hardware:{model:this.read('/proc/device-tree/model').replace(/\0/g,'').slice(0,120)||'Unknown host',kernel:kernel(),architecture:arch(),uptimeSeconds:Math.round(uptime())},chromiumVersion:this.version};
+  this.value={observedAt:now,throttle,cpu:{usagePercent:cpuPercent,load1:loadavg()[0],cores:cpus().length,temperatureC:temp},memory:memoryTelemetry(this.read('/proc/meminfo'),this.read('/proc/pressure/memory')),storage:this.storage??null,fanRpm:fan??null,interfaces,backlight,power,hardware:{model:this.read('/proc/device-tree/model').replace(/\0/g,'').slice(0,120)||'Unknown host',kernel:kernel(),architecture:arch(),uptimeSeconds:Math.round(uptime())},chromiumVersion:this.version};
   if(now-this.lastVersion>3600000){this.lastVersion=now;this.execute('/usr/bin/chromium',['--version'],{timeout:3000,maxBuffer:1024},(error,out)=>{if(!error&&/^Chromium [\w .+~:-]{1,130}/.test(out))this.version=out.trim().slice(0,140);});}
   return this.value;
  }

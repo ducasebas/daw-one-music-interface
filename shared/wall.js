@@ -15,7 +15,7 @@ export function screenSettings(value = {}) {
     background: restBackgrounds.includes(value.background) ? value.background : 'black',
     latitude: Number.isFinite(value.latitude) && Math.abs(value.latitude)<=90 ? value.latitude : null,
     longitude: Number.isFinite(value.longitude) && Math.abs(value.longitude)<=180 ? value.longitude : null,
-    ...(extended?{extended:true,showDate:value.showDate!==false,showHint:value.showHint!==false,leftColor:/^#[a-f0-9]{6}$/i.test(value.leftColor||'')?value.leftColor:'#c8a56c',rightColor:/^#[a-f0-9]{6}$/i.test(value.rightColor||'')?value.rightColor:'#c8a56c',meterReference:[-24,-20,-18,-16,-14].includes(value.meterReference)?value.meterReference:-18}:{}),
+    ...(extended?{extended:true,showDate:value.showDate!==false,showHint:value.showHint!==false,showNowPlaying:value.showNowPlaying!==false,leftColor:/^#[a-f0-9]{6}$/i.test(value.leftColor||'')?value.leftColor:'#c8a56c',rightColor:/^#[a-f0-9]{6}$/i.test(value.rightColor||'')?value.rightColor:'#c8a56c',meterReference:[-24,-20,-18,-16,-14].includes(value.meterReference)?value.meterReference:-18}:{}),
   };
 }
 export function wifiReading(network, offline=false) {
@@ -57,8 +57,22 @@ export function wallNotifications(snapshot,updates,offline=false,now=Date.now(),
     updateNotification(updateMemory,updates,offline),
     {id:'hardware',icon:'alert',title:'Hardware alert',detail:faults.length?faults.join(', '):power.severity==='unknown'?'PD contract unavailable. Open Sensors to check power monitoring.':drop?(drop.capped3A?'The supply now offers {now} W; this TuneBox had {best} W before. Every profile is limited to 3 A: usually the charger does not recognise the cable as 5 A, or it shares power with another port. Use the 100 W port with nothing else connected, re-plug the cable at the charger, then run power setup again.':'The supply now offers {now} W; this TuneBox had {best} W before. Run power setup again, or check the charger and cable.'):power.title,...(drop&&!faults.length?{params:{now:drop.nowWatts,best:drop.bestWatts}}:{}),attention:faults.length>0||power.severity!=='ok',simulated,action:'sensors'},
     // After a reboot TuneBox left its multiroom group by itself; the owner regroups by hand.
+    !offline&&unexpectedRestartNotice(snapshot),
     !offline&&snapshot.roomsReset&&{id:'rooms-reset',icon:'rooms',title:'Multiroom switched off after restart',detail:'For stability this TuneBox left its room group and controls its own speaker again. Group the rooms again in Rooms if you want.',attention:true,action:'rooms'},
     {id:'whatsnew',icon:'discover',title:'What’s new',detail:`${releaseTitle(release)} · ${release.notes}`},
     {id:'tutorial',icon:'tutorial',title:'Tutorial',detail:'Choose a track to play. Settings are grouped by topic; scroll for related options. Screen rest keeps music playing. Tap once to wake.'},
   ].filter(Boolean);
+}
+/**
+ * 3.18: the previous run ended without a clean stop (power loss, or a hang that the watchdog reset). The tray keeps it
+ * until it is dismissed on this screen (`dismissedAt` matches the notice time) or the notice expires on the device.
+ */
+export function unexpectedRestartNotice(snapshot,dismissedAt=null){
+  const n=snapshot?.unexpectedRestart;if(!n||typeof n.at!=='string'||n.at===dismissedAt)return null;
+  const clock=snapshot.preferences?.clock||{};let time=null;
+  try{if(n.lastSeen)time=new Intl.DateTimeFormat('en-GB',{timeZone:clock.timeZone||'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short',hour12:clock.hour12===true}).format(new Date(n.lastSeen));}catch{}
+  const detail=n.reason==='watchdog'?(time?'TuneBox stopped responding and restarted itself. Last running around {time}. This can come from the SD card.':'TuneBox stopped responding and restarted itself. This can come from the SD card.')
+   :n.reason==='power'?(time?'The power was interrupted. Last running around {time}. Check the power supply and its connections.':'The power was interrupted. Check the power supply and its connections.')
+   :(time?'TuneBox did not shut down normally. Last running around {time}.':'TuneBox did not shut down normally.');
+  return {id:'unexpected-restart',icon:'alert',title:'TuneBox restarted unexpectedly',detail,...(time?{params:{time}}:{}),attention:true,dismissible:true,at:n.at};
 }

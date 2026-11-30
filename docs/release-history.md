@@ -2,7 +2,38 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.17.8 CALM — publication approved
+## GUI 3.18.0 INSIGHT — publication approved
+
+On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-18-0.md](update-3-18-0.md):
+- an unexpected-restart notice with its reason;
+- the SD card and storage in Sensors;
+- a fresh-install guide;
+- Now Playing in every rest view (optional);
+- device temperature icons;
+- the wide Telemetry widget.
+
+It includes 3.17.6–3.17.8. The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools` (`update.mjs`, `verify-tree.mjs`). Local results:
+- JavaScript: 576 tests pass;
+- Python: 139 tests pass;
+- Chromium: 286 tests passed in the full run, and 2 more pass after updating them for intended changes (the shelf now has 8 widgets; the black rest view shows the dimmed Now Playing line);
+- production/offline: 16 cases pass.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
+## GUI 3.17.8 CALM — published
+
+Merged via PR #35 as `ec8c39439505911a8ddad738f15a4d3d37e1b121` on 29 November 2026, after all six PR CI jobs passed on head `238f935`. The signed preview followed Verify on `main`.
+
+Verified independently from this session:
+- `checkChannel` selects commit `ec8c394` and release `2026.11.29-calm.1`, with the signature checked against the unchanged project key;
+- the archive hash matches the manifest;
+- `release-bundle verify` confirms 451 files;
+- the installed planner run on the published archive against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`).
+
+Not observed: installation on the Pi. The first install runs 3.17.5's updater; the owner applies a manual CPU cap for it.
+
+### Approval
+
 
 On 29 November 2026 the owner answered "Ja" to "Mag ik 3.17.8 pushen en publiceren?", after choosing the software measure ("Ja voer 4 door"). The scope is in [hotfix-3-17-8.md](hotfix-3-17-8.md): cap the CPU clock at 1.0 GHz from the preparing phase until after the kiosk restart, restoring it on any exit; it includes 3.17.6 and 3.17.7.
 

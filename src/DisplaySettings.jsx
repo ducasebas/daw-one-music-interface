@@ -16,14 +16,26 @@ export function ThrottleCard({throttle}){
   <strong>{!throttle?tr('Not reported'):now.length?now.map(tr).join(' · '):tr('OK')}</strong>
   <small>{!throttle?tr('The firmware does not report throttling here.'):past.length?tr('Since start')+': '+past.map(tr).join(' · '):tr('No throttling since start')} · {throttle?.raw||''}</small></article>;
 }
+/** 3.18: the SD card (make, age, size) and how full the system disk is, with plain warnings. */
+export function StorageCard({storage}){
+ const card=storage?.card,fs=storage?.filesystem,w=storage?.warnings||[];
+ const gb=b=>Number.isFinite(b)?(b/1e9).toFixed(b<1e10?1:0)+' GB':null;
+ const state=!storage?'unknown':w.includes('old')||w.includes('full')?'past':'ok';
+ const title=[card?.maker,card?.name,gb(card?.capacityBytes)].filter(Boolean).join(' · ');
+ const advice=w.includes('old')&&w.includes('full')?'An older, nearly full card. Replace it with a 32 GB+ A1/A2 card.':w.includes('old')?'An older card. Replace it with a 32 GB+ A1/A2 card if updates fail.':w.includes('full')?'The system disk is nearly full.':'Card and disk look fine.';
+ return <article className="throttle-card storage-card" data-state={state}><Icon name="storage" size={34}/><span>{tr('SD card & storage')}</span>
+  <strong>{storage?(title||tr('Card not identified')):tr('Not reported')}</strong>
+  <small>{storage?[card?.made?translateFormat('Made {date}',{date:card.made}):null,fs?translateFormat('{used}% in use · {free} free',{used:fs.usedPercent,free:gb(fs.freeBytes)}):null,tr(advice)].filter(Boolean).join(' · '):tr('Storage details are not available here.')}</small></article>;
+}
 export function SensorDashboard({snapshot,offline=false}) {
   const telemetry=snapshot.hardwareTelemetry;
   const temperature=useTemperatureDisplay(telemetry?.temperature,offline);
   const reading=(metric,digits,unit,value)=>!offline&&metric?.status==='ok'&&Number.isFinite(value??metric.value)?(value??metric.value).toFixed(digits)+' '+unit:'Unavailable';
   return <section className="sensor-dashboard" aria-label={tr("Sensors")}>
-    <article><Icon name="temperature" size={34}/><span>{tr("Ambient temperature")}</span><strong>{tr(reading(telemetry?.temperature,1,'°C',temperature))}</strong><small>{tr("PCT2075 · I²C")}</small></article>
+    <article><Icon name="case-temp" size={34}/><span>{tr("Case temperature")}</span><strong>{tr(reading(telemetry?.temperature,1,'°C',temperature))}</strong><small>{tr("PCT2075 · I²C")}</small></article>
     <article><Icon name="sun" size={34}/><span>{tr("Ambient light")}</span><strong>{tr(reading(telemetry?.light,0,'lux'))}</strong><small>{tr("TSL2591 · I²C")}</small></article>
     <ThrottleCard throttle={offline?null:snapshot.hostTelemetry?.throttle}/>
+    <StorageCard storage={offline?null:snapshot.hostTelemetry?.storage}/>
     <p role="status">{tr(offline?'Connection lost. Sensor readings are unavailable.':telemetry?.enabled?'Live sensor readings. Temperature changes are gently filtered.':'Sensor service is not connected. Run the sensor installer on the Pi.')}</p>
   </section>;
 }

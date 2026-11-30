@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.29-calm.1",
-  label: "GUI 3.17.8 · CALM",
+  id: "2026.11.30-insight.1",
+  label: "GUI 3.18.0 · INSIGHT",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Gentler updates: the processor runs slower while an update does its heavy work and the screen restarts, so the power supply sees smaller peaks. Unchanged software parts are reused instead of reinstalled. Includes everything from 3.17.6 and 3.17.7.",
+  notes: "TuneBox tells you after an unexpected restart, with the likely reason. Sensors show your SD card and how full it is. Every rest view can show what is playing. A new wide Telemetry widget shows the readings you choose, such as audio levels, power use and CPU or case temperature, and device temperatures get their own icons. Includes all 3.17.6–3.17.8 improvements.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
