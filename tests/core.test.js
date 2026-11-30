@@ -177,6 +177,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       restWidgets: ["temperature", "light", "sunset"],
       widgetPlacement: "bottom",
       nowPlayingLook: "clean",
+      telemetry: ["levels", "power", "cpu", "caseTemp"],
       headerAutoHide: true,
       headerClock: true,
       graphicsMode: "auto",

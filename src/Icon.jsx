@@ -8,6 +8,10 @@ const paths = {
   language: "M2 4h12M8 2v2M4 7q2 7 9 10M12 4q0 9-9 13M14 22l4-11 4 11M16 18h4",
   power: "M12 2v10M6 5a9 9 0 1 0 12 0",
   temperature: "M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0ZM12 8v9M10 19h4",
+  // 3.18: device temperatures, so they no longer look like an outdoor reading.
+  "case-temp": "M2 5h20v14H2ZM11 8a1 1 0 0 1 2 0v5.3a2 2 0 1 1-2 0ZM12 10v4.5M16 9h3M16 12h3",
+  chip: "M7 7h10v10H7ZM10 10h4v4h-4ZM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4",
+  storage: "M7 2h8l4 4v16H7ZM10 5v3M13 5v3M16 7v1",
   sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2",
   bell: "M5 17h14l-2-3V9a5 5 0 0 0-10 0v5ZM10 21h4",
   moon: "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z",

@@ -1,4 +1,5 @@
 import {updateRestart,restartBlocksControls} from './update-status.js';
+import {RestartWatch} from './restart-watch.js';
 import {PlaybackDiagnostics} from './playback-diagnostics.js';
 import {settingsAttention} from '../shared/interface.js';
 import {LocalAudio} from './local-audio.js';
@@ -90,6 +91,8 @@ music?.wantKeepPlaying(preferences.get().prefs?.keepPlaying!==false);
 const multiroom = new MultiroomService(music,{localId:localPlayerId});
 // Owner 22 Nov 2026: after a reboot leave multiroom and control the own player again; show a notice.
 const bootRooms=new BootRooms({multiroom,directory:stateDirectory});
+const restartWatch=new RestartWatch({directory:stateDirectory});
+const restartBeat=setInterval(()=>restartWatch.heartbeat(),60000);restartBeat.unref?.();
 music?.on('change',()=>{if(bootRooms.pending())bootRooms.check().then(r=>{if(r)broadcast();}).catch(()=>{});});
 const library = music ? new MusicLibrary(music) : null;
 const localAudio=new LocalAudio(music,multiroom,{onChange:()=>{automaticSound.schedule();broadcast();}});
@@ -122,6 +125,7 @@ const snapshot = () => {
     screenOff,
     restPhoto:restPhoto.status(),
     roomsReset:bootRooms.notice(),
+    unexpectedRestart:restartWatch.notice(),
     powerHistory:{highestWatts:powerHistory.highestWatts??null,highestAt:powerHistory.highestAt??null,drop:powerDrop(powerHistory,host.value.power)},
     build: release,
     automaticDsp:publicAutomaticDsp(),
@@ -799,6 +803,7 @@ const server = app.listen(
 );
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {
+    restartWatch.stopped();clearInterval(restartBeat);
     phoneServer?.close();
     for(const c of remoteClients)c.end();remoteServer?.close();
     playbackDiagnostics.close();musicRecovery.close();music?.stop();

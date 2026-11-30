@@ -1,9 +1,10 @@
 import {clockText} from './clock-format.js';
 import {powerIsFresh} from './power-status.js';
 import {sunsetAt as sunsetTime} from './wall.js';
+import {telemetryReadings,telemetryNames} from './telemetry.js';
 /** Now Playing presentation for GUI 3.11 LIVELY: the artwork backdrop and the widget tiles.
  * Every value comes from a real reading; anything unknown says so instead of guessing. */
-export const widgetCatalog = ['clock','upnext','source','rooms','temperature','wifi','power','party','light','sunset'];
+export const widgetCatalog = ['clock','upnext','source','rooms','temperature','wifi','power','party','light','sunset','telemetry'];
 export const widgetLimit = 4;
 export const widgetDefaults = ['clock','upnext','source'];
 export function widgetSelection(value) {
@@ -20,7 +21,7 @@ export function restWidgetSelection(value) {
   return value.filter((id) => widgetCatalog.includes(id) && !seen.has(id) && seen.add(id)).slice(0, restWidgetLimit);
 }
 /** Example values for the widget editor when a real reading is not available, clearly marked as a demo. */
-export const widgetDemo = {clock:{value:'20:42',detail:'2026-11-22'},upnext:{value:'Midnight City',detail:'M83'},source:{value:'FLAC · 96 kHz · 24-bit',detail:'Music Assistant'},rooms:{value:'{count} rooms',params:{count:3},detail:'Living room'},temperature:{value:'21.5 °C',detail:'Case'},wifi:{value:'78%',detail:'Home'},power:{value:'{used} W in use',params:{used:'14.2',watts:60},detail:'{watts} W contract'},party:{value:'{count} phones',params:{count:2},detail:'Code on screen'},light:{value:'120 lux',detail:'Room light'},sunset:{value:'16:41',detail:'Today'}};
+export const widgetDemo = {clock:{value:'20:42',detail:'2026-11-22'},upnext:{value:'Midnight City',detail:'M83'},source:{value:'FLAC · 96 kHz · 24-bit',detail:'Music Assistant'},rooms:{value:'{count} rooms',params:{count:3},detail:'Living room'},temperature:{value:'21.5 °C',detail:'Case'},wifi:{value:'78%',detail:'Home'},power:{value:'{used} W in use',params:{used:'14.2',watts:60},detail:'{watts} W contract'},party:{value:'{count} phones',params:{count:2},detail:'Code on screen'},light:{value:'120 lux',detail:'Room light'},sunset:{value:'16:41',detail:'Today'},telemetry:{value:'Levels · Power · CPU · Case',detail:'Live readings'}};
 export const backdropModes = ['art','off'];
 
 /** What the backdrop shows: the current artwork, a static fallback, or nothing. */
@@ -83,11 +84,12 @@ export function nowPlayingWidget(id, snapshot = {}, {now = Date.now(), powerNow 
       return {...base, available: true, value: rooms === 1 ? '{count} room' : '{count} rooms', params: {count: rooms}, detail: p.playerName || ''};
     }
     case 'temperature': {
-      const base = {id, icon: 'temperature', label: 'Temperature', action: 'sensors'};
+      const base = {id, icon: 'case-temp', label: 'Temperature', action: 'sensors'};
       if (offline) return unavailable(base, 'Offline');
       const t = snapshot.hardwareTelemetry?.temperature, cpu = snapshot.hostTelemetry?.cpu?.temperatureC;
-      if (t?.status === 'ok' && Number.isFinite(t.value)) return {...base, available: true, value: `${t.value.toFixed(1)} °C`, detail: 'Case'};
-      if (Number.isFinite(cpu)) return {...base, available: true, value: `${cpu.toFixed(1)} °C`, detail: 'Processor'};
+      // 3.18: a device icon (case or chip), so the tile no longer reads as an outdoor temperature.
+      if (t?.status === 'ok' && Number.isFinite(t.value)) return {...base, icon: 'case-temp', available: true, value: `${t.value.toFixed(1)} °C`, detail: 'Case'};
+      if (Number.isFinite(cpu)) return {...base, icon: 'chip', available: true, value: `${cpu.toFixed(1)} °C`, detail: 'Processor'};
       return unavailable(base, 'No sensor reading');
     }
     case 'wifi': {
@@ -132,6 +134,11 @@ export function nowPlayingWidget(id, snapshot = {}, {now = Date.now(), powerNow 
       const phones = Number.isInteger(snapshot.remoteControl?.phones) ? snapshot.remoteControl.phones : null;
       if (phones === null) return unavailable(base, 'Phone remote unavailable');
       return {...base, available: true, value: phones === 1 ? '{count} phone' : '{count} phones', params: {count: phones}, detail: snapshot.remoteControl?.pairing ? 'Code on screen' : 'Tap to pair a phone'};
+    }
+    case 'telemetry': {
+      // 3.18: a wider tile with the readings chosen under Display (prefs.telemetry).
+      const readings = telemetryReadings(snapshot.preferences?.prefs?.telemetry, snapshot, {now: powerNow, offline});
+      return {id, icon: 'chip', label: 'Telemetry', action: 'sensors', available: true, wide: true, readings, value: readings.map((r) => r.label).join(' · ') || 'No readings chosen', detail: ''};
     }
     default:
       return null;

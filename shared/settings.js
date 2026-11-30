@@ -2,6 +2,7 @@ import {presentationTiming} from './presentation-timing.js';
 import {referenceTiming} from './timing-reference.js';
 import { screenSettings } from "./wall.js";
 import {widgetSelection,widgetDefaults,restWidgetSelection} from "./now-playing.js";
+import {telemetrySelection,telemetryDefaults} from "./telemetry.js";
 import {soundSettings,soundDefaults} from "./dsp-settings.js";
 export const defaults = {
   // New TuneBoxes start from the measured reference, not from zero; a device's own measurement overrides it.
@@ -25,6 +26,7 @@ export const defaults = {
   widgets: [...widgetDefaults],
   // 3.17.6: the default Now Playing is clean; the widget strip is a look the owner can choose under Skins.
   nowPlayingLook: 'clean',
+  telemetry: [...telemetryDefaults],
   font: 'inter',
   keepPlaying: true,
   sound: {...soundDefaults},
@@ -46,6 +48,7 @@ export function settings(input = {}) {
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',
     nowPlayingLook: input.nowPlayingLook === 'widgets' ? 'widgets' : 'clean',
+    telemetry: telemetrySelection(input.telemetry),
     headerAutoHide: input.headerAutoHide !== false,
     headerClock: input.headerClock !== false,
     graphicsMode: ['auto','smooth','full'].includes(input.graphicsMode)?input.graphicsMode:'auto',

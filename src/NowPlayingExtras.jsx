@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {clockText} from '../shared/clock-format.js';
 import {tr} from '../shared/i18n.js';
 import {Icon} from './Icon.jsx';
+import {AudioVisualizer} from './AudioVisualizer.jsx';
 import {backdropSource,nowPlayingWidgets,widgetSelection,widgetText} from '../shared/now-playing.js';
 import {powerIsFresh} from '../shared/power-status.js';
 
@@ -54,10 +55,19 @@ export function NowPlayingWidgets({snapshot,prefs,offline,onOpen}){
  if(powerIsFresh(power,powerNow))lastPower.current=power;
  const tiles=nowPlayingWidgets(ids,snapshot,{now,powerNow,lastPower:lastPower.current,offline,network,hour12:snapshot.preferences?.clock?.hour12===true});
  if(!tiles.length)return null;
- return <section className="np-widgets" aria-label={tr('Now Playing widgets')} data-count={tiles.length} data-placement={prefs.widgetPlacement==='top'?'top':'bottom'}>
-  {tiles.map(tile=>{const body=<><Icon name={tile.icon} size={34}/><span className="np-widget-text"><strong>{widgetText(tile.value,tile.params,tr)}</strong>{tile.detail&&<em>{widgetText(tile.detail,tile.params,tr)}</em>}</span></>;
+ return <section className="np-widgets" aria-label={tr('Now Playing widgets')} data-count={tiles.length+(tiles.some(t=>t.wide)?1:0)} data-placement={prefs.widgetPlacement==='top'?'top':'bottom'}>
+  {tiles.map(tile=>{if(tile.wide)return <TelemetryTile key={tile.id} tile={tile} prefs={prefs} snapshot={snapshot} offline={offline} onOpen={onOpen}/>;const body=<><Icon name={tile.icon} size={34}/><span className="np-widget-text"><strong>{widgetText(tile.value,tile.params,tr)}</strong>{tile.detail&&<em>{widgetText(tile.detail,tile.params,tr)}</em>}</span></>;
    return tile.action?<button key={tile.id} className="np-widget" aria-label={tr(tile.label)+': '+widgetText(tile.value,tile.params,tr)} data-widget={tile.id} data-available={tile.available} onClick={()=>onOpen?.(tile.action)}>{body}</button>:<article key={tile.id} className="np-widget" aria-label={tr(tile.label)} data-widget={tile.id} data-available={tile.available}>{body}</article>;})}
  </section>;
+}
+/** 3.18: the wide Telemetry tile: the chosen readings side by side; audio levels are drawn live. */
+export function TelemetryTile({tile,prefs,snapshot,offline,onOpen}){
+ return <button className="np-widget np-telemetry" data-widget="telemetry" data-wide="true" aria-label={tr('Telemetry')} onClick={()=>onOpen?.(tile.action)}>
+  {tile.readings.length?tile.readings.map(r=><span key={r.id} className="np-telemetry-item" data-metric={r.id}><small>{tr(r.label)}</small>{r.live&&snapshot.preferences?.audioEnabled!==true
+   ?<strong aria-label={tr('Audio analysis is off')}>{tr('Off')}</strong>:r.live
+   ?<span className="np-telemetry-levels"><AudioVisualizer mode="bars" offline={offline} awake paused={!snapshot.playback?.playing} sensitivity={prefs.visualizerSensitivity} response={prefs.visualizerResponse} lowPower={prefs.lowPower} timing={prefs.timing} timeline={snapshot.playback}/></span>
+   :<strong aria-label={r.value?undefined:tr('Not available')}>{r.value??'—'}</strong>}</span>):<span className="np-telemetry-item"><strong>{tr('No readings chosen')}</strong></span>}
+ </button>;
 }
 /** Order of the chosen widgets: move a tile left or right; the Now Playing strip follows this order. */
 export function WidgetOrder({ids,names,onChange}){
