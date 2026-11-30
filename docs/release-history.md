@@ -12,7 +12,7 @@ Verified independently from this session:
 - with an authenticated listing, the selector chooses commit `29fd288` and release `2026.12.01-motion.3`, with no failed candidates;
 - the archive hash matches the signed manifest.
 
-Open: the lag in the anonymous listing, and a longer retry window in that check. Not observed: installation on the Pi.
+Open: the lag in the anonymous listing, and a longer retry window in that check. Installed on the owner's Pi on 1 December 2026 at 00:30 (old card), through the light path. The Pi saw the release about an hour after publication.
 
 ### Approval
 
