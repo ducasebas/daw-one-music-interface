@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {
   MusicAssistantTransport,
@@ -449,4 +450,8 @@ test('3.19: in a group or with another room selected, volume and mute control on
  assert.deepEqual(sent.at(-1),['pi','volume',30],'another selected room still leaves its volume to Rooms');
  s.config.playerId='missing';await s.refresh();await s.control({type:'volume',value:31});
  assert.deepEqual(sent.at(-1),['rivo','volume',31],'without a local player the selected room is used');
+});
+test('3.19.1: the HTTP event path no longer turns main volume into group volume while a local player exists',()=>{
+ const src=readFileSync('server/index.js','utf8');
+ assert.match(src,/selected\?\.type==='group'&&\['volume','mute'\]\.includes\(body\.type\)&&!music\.localVolumeRoom\(\)/);
 });

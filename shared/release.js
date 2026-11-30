@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.30-motion.1",
-  label: "GUI 3.19.0 · MOTION",
+  id: "2026.11.30-motion.2",
+  label: "GUI 3.19.1 · MOTION",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Share the song that is playing, or your own playlist, as a Spotify QR code with your own message. Screens now move with short animations, most of all when Now Playing returns from rest; switch them off under Display. Volume and mute always control this box, also in a group. The radio button stays lit while song radio plays, and the visualizer switch is a clean icon. After a restart the amplifier always returns from a local pause. Includes everything from 3.18.0.",
+  notes: "Volume and mute on TuneBox now control this box also while a group such as a sync group is selected, even when another member has no volume control. Group levels stay in Rooms. Includes everything from 3.19.0: Spotify sharing, animations, gentle installs and the amplifier restore.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
