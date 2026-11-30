@@ -2,7 +2,17 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.19.0 MOTION — approved
+## GUI 3.19.0 MOTION — published
+
+Merged via PR #38 as `6bace26e49237ef1fb77df28c03a16d335e7231c` on 30 November 2026. All six PR CI jobs passed on head `731f1ec`. The first CI round failed on dialog and page animations, and that commit fixed it. The publish workflow passed, including its public channel check.
+
+Verified independently from this session:
+- the selector chooses commit `6bace26` and release `2026.11.30-motion.1`, with no failed candidates;
+- the archive hash matches the signed manifest.
+
+Not observed: installation on the Pi.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-19-0.md](update-3-19-0.md):
 - volume and mute always control this box;
