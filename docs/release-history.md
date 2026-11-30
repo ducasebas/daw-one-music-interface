@@ -8,7 +8,7 @@ Merged via PR #39 as `75c31c845273b9f0cf28f9f8fb3942f1aac6d1fb` on 30 November 2
 - the selector chooses commit `75c31c8` and release `2026.11.30-motion.2`, with no failed candidates;
 - the archive hash matches the signed manifest.
 
-Not observed: installation on the Pi.
+Installed on the owner's Pi on 30 November 2026 at 23:59 (old card), through the light path with the updater's own gentle settings. An earlier attempt at 23:30, with group music playing, never started an install, and the Pi was then shut down cleanly; the source of that shutdown is not established.
 
 ### Approval
 
