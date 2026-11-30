@@ -10,7 +10,7 @@ Verified independently from this session:
 - the selector chooses commit `6bace26` and release `2026.11.30-motion.1`, with no failed candidates;
 - the archive hash matches the signed manifest.
 
-Not observed: installation on the Pi.
+Installed on the owner's Pi on 30 November 2026 at 17:27 (old card), through the light path in about 2.5 minutes.
 
 ### Approval
 
