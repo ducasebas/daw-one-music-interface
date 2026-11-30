@@ -2,7 +2,18 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.18.1 INSIGHT (hotfix) — approved
+## GUI 3.18.1 INSIGHT (hotfix) — published
+
+Merged via PR #37 as `d9cade67b6a70a4dbd9a23515d968c5c9399cc11` on 30 November 2026, after all six PR CI jobs passed on head `a71c81b`. Verify on `main` passed. The signed release `ota-preview-d9cade6…` was published, but the workflow's last step ("Verify public channel selects this signed release") failed, and failed again on its one re-run. That step reads the public channel without authentication from the runner. It hides which candidate failed, and every earlier publication passed it.
+
+Verified independently from this session:
+- the shared selector (`selectRelease`), with an authenticated listing, selects commit `d9cade6` and release `2026.11.30-insight.2`. The signature is checked against the unchanged project key, with no failed candidates;
+- the archive hash matches the signed manifest (`91822d4c…`);
+- there are no `deploy/` changes since 3.18.0, so the planner result (`update-tools` from 3.17.5) is unchanged.
+
+Open: the cause of the red channel-check step in CI. Not observed: installation on the Pi.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja werkt! ja push" (it works, yes push). The scope is in [hotfix-3-18-1.md](hotfix-3-18-1.md): after a new boot, the backend restores the local amplifier from a pause or lowered local volume left by the previous boot. It builds on the published, not yet installed 3.18.0. The approval covers the review branch, required CI, merge and signed preview publication; it authorizes no hardware experiment.
 
