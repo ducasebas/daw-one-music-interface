@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.19.2 MOTION (hotfix) — approved
+
+On 1 December 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-2.md](hotfix-3-19-2.md): powering off needs a 1.5 s hold. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
 ## GUI 3.19.1 MOTION (hotfix) — published
 
 Merged via PR #39 as `75c31c845273b9f0cf28f9f8fb3942f1aac6d1fb` on 30 November 2026, after all six PR CI jobs passed on head `650965a`. The publish workflow passed, including its channel check. Verified independently from this session:
