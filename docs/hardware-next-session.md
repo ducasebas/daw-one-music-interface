@@ -19,6 +19,12 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
   - **A:** power loss during normal use, with the red LED and a re-plug needed (power path; cause open);
   - **B:** update resets after `npm ci`, without the red LED (an SD-card hang is suspected).
   The peak logger (`/usr/local/bin/tb-power-peaks`, writing `~/power-peaks.log`) stays running during normal use to capture the last seconds before an A event. It must be restarted after each boot.
+- **30 November 09:01, I/O-throttled attempt.** The owner set, until reboot:
+  - `IOWriteBandwidthMax` 4 MB/s and `IOWriteIOPSMax` 200 on `daw-one-update.service`;
+  - `vm.dirty_bytes` 4 MB;
+  - a 1.0 GHz CPU cap.
+
+  The update reached `verifying` at 09:01:26. The peak logger's once-per-second fsync then took longer and longer to come through, with gaps of 13, 9, 10 and 21 s between 09:01:38 and 09:02:31. The Pi then reset during extraction, before `npm ci`, and booted again at about 09:03:40. Input power stayed flat at 7–8 W and 20.47 V throughout. This strongly supports an SD-card stall or hang under sustained writes as the update fault (B); throttling does not help. No further installs on this card.
 - Do not provoke either fault. Keep the PD rules unchanged: no live PD experiments; requests above 3 A only with a confirmed 5 A cable.
 
 ## Resume here when TuneBox is on
