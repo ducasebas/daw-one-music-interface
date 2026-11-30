@@ -11,6 +11,11 @@ export function PowerOffButton({offline=false,label=false}){
   const supported=updates?.info?.manager?.powerOffSupported===true;
   useEffect(()=>{if(!offActive)return;const app=document.getElementById('root'),wasInert=app?.inert;if(app)app.inert=true;offSurface.current?.focus();return()=>{if(app)app.inert=wasInert;trigger.current?.focus();};},[offActive]);
   useEffect(()=>{if(phase!=='shutting-down')return;const timer=setTimeout(()=>setPhase('dark'),3500);return()=>clearTimeout(timer);},[phase]);
+  // 3.19.2: powering off needs a 1.5 s hold, so a stray or misplaced tap (30 November 2026) cannot shut TuneBox down.
+  const hold=useRef(null),[holding,setHolding]=useState(false);
+  const startHold=()=>{if(hold.current||phase==='sending')return;setHolding(true);hold.current=setTimeout(()=>{hold.current=null;setHolding(false);powerOff();},1500);};
+  const stopHold=()=>{if(hold.current){clearTimeout(hold.current);hold.current=null;}setHolding(false);};
+  useEffect(()=>()=>{if(hold.current)clearTimeout(hold.current);},[]);
   async function powerOff(){
     setError('');setPhase('sending');
     try{
@@ -27,7 +32,7 @@ export function PowerOffButton({offline=false,label=false}){
       {updates?.info?.manager?.simulated&&<p>{tr('Simulation — no device will be shut down.')}</p>}
       {!supported&&<p role="status">{tr('Power off requires the updated device manager on the Pi.')}</p>}
       {error&&<p role="alert">{tr(error)}</p>}
-      <div className="power-actions"><button autoFocus disabled={phase==='sending'} onClick={()=>dialog.current.close()}>{tr('Cancel')}</button><button disabled={!supported||offline||updates?.info?.offline||updates?.pending||phase==='sending'} onClick={powerOff}>{tr(phase==='sending'?'Shutting down…':'Power off')}</button></div>
+      <div className="power-actions"><button autoFocus disabled={phase==='sending'} onClick={()=>dialog.current.close()}>{tr('Cancel')}</button><button disabled={!supported||offline||updates?.info?.offline||updates?.pending||phase==='sending'} className="power-hold" aria-label={tr('Power off')} data-holding={holding||undefined} onPointerDown={e=>{e.preventDefault();startHold();}} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();startHold();}}} onKeyUp={e=>{if(e.key==='Enter'||e.key===' ')stopHold();}} onClick={e=>e.preventDefault()}>{tr(phase==='sending'?'Shutting down…':holding?'Keep holding…':'Hold to power off')}</button></div>
     </dialog>
     {offActive&&createPortal(<div ref={offSurface} tabIndex={-1} className="power-off-surface" role="status" aria-label={tr('Power off in progress')}>
       {phase==='shutting-down'&&<><Icon name="power" size={48}/><p>{tr('Shutting down…')}</p></>}

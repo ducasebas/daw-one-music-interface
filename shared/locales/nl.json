@@ -2552,5 +2552,7 @@
   "This song in Spotify": "Dit nummer in Spotify",
   "{count} songs": "{count} nummers",
   "Animations": "Animaties",
-  "Volume and mute on TuneBox now control this box also while a group such as a sync group is selected, even when another member has no volume control. Group levels stay in Rooms. Includes everything from 3.19.0: Spotify sharing, animations, gentle installs and the amplifier restore.": "Volume en dempen op TuneBox regelen nu ook deze box als er een groep zoals een syncgroep is geselecteerd, ook als een ander lid geen volumebediening heeft. Groepsvolumes blijven in Kamers. Inclusief alles uit 3.19.0: delen via Spotify, animaties, rustige installaties en het herstel van de versterker."
+  "Hold to power off": "Ingedrukt houden om uit te schakelen",
+  "Keep holding…": "Blijf vasthouden…",
+  "Powering off now needs a 1.5-second hold on the button, so a stray or misplaced tap can no longer shut TuneBox down. Includes everything from 3.19.1: local volume in groups, Spotify sharing, animations and gentle installs.": "Uitschakelen vraagt nu dat je de knop 1,5 seconde ingedrukt houdt, zodat een verdwaalde of verkeerd geplaatste tik TuneBox niet meer kan uitzetten. Inclusief alles uit 3.19.1: lokaal volume in groepen, delen via Spotify, animaties en rustige installaties."
 }

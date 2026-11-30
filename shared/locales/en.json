@@ -2552,5 +2552,7 @@
   "This song in Spotify": "This song in Spotify",
   "{count} songs": "{count} songs",
   "Animations": "Animations",
-  "Volume and mute on TuneBox now control this box also while a group such as a sync group is selected, even when another member has no volume control. Group levels stay in Rooms. Includes everything from 3.19.0: Spotify sharing, animations, gentle installs and the amplifier restore.": "Volume and mute on TuneBox now control this box also while a group such as a sync group is selected, even when another member has no volume control. Group levels stay in Rooms. Includes everything from 3.19.0: Spotify sharing, animations, gentle installs and the amplifier restore."
+  "Hold to power off": "Hold to power off",
+  "Keep holding…": "Keep holding…",
+  "Powering off now needs a 1.5-second hold on the button, so a stray or misplaced tap can no longer shut TuneBox down. Includes everything from 3.19.1: local volume in groups, Spotify sharing, animations and gentle installs.": "Powering off now needs a 1.5-second hold on the button, so a stray or misplaced tap can no longer shut TuneBox down. Includes everything from 3.19.1: local volume in groups, Spotify sharing, animations and gentle installs."
 }

@@ -273,3 +273,8 @@ html[data-tunebox-kiosk="true"],html[data-tunebox-kiosk="true"] *{cursor:none!im
 .wake-hold .wake-hold-fill{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:wake-hold-fill var(--hold-ms,650ms) linear forwards}
 @keyframes wake-hold-fill{to{stroke-dashoffset:0}}
 .sleep-surface .wake-hint{color:var(--text)!important;opacity:.85}
+
+/* 3.19.2: hold-to-power-off; the fill shows the 1.5 s hold. */
+.power-dialog .power-hold{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.power-dialog .power-hold:before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--accent,#c6a06a) 35%,transparent);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.power-dialog .power-hold[data-holding]:before{transform:scaleX(1);transition:transform 1500ms linear}
