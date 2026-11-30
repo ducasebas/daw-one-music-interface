@@ -3,6 +3,7 @@ import { mediaImage } from "../shared/media.js";
 import { EventEmitter } from "node:events";
 import {createHash} from 'node:crypto';
 import {youtubeTrackVideoId} from '../shared/youtube.js';
+import {spotifyTrackUrl} from '../shared/share.js';
 import { MusicAssistantTransport } from "./ma-transport.js";
 import {normalizeRooms,roomLeader,roomOutputs,groupVolume} from '../shared/multiroom.js';
 const emptyTrack = {
@@ -44,6 +45,7 @@ export function normalizeMusic(
         ? item.duration
         : null,
     youtubeVideoId: youtubeTrackVideoId(item),
+    spotifyUrl: spotifyTrackUrl(item),
     genres: trackGenres(item?.media_item?.metadata?.genres||item?.media_item?.genres||item?.metadata?.genres||item?.genres),
   });
   const track = media ? convert(media) : emptyTrack;
@@ -77,6 +79,8 @@ export function normalizeMusic(
     queueId: activeQueue && typeof queue.queue_id === "string" ? queue.queue_id : null,
     // null: this Music Assistant version does not report "Don't stop the music".
     keepPlaying: typeof queue?.dont_stop_the_music_enabled === "boolean" ? queue.dont_stop_the_music_enabled : null,
+    // 3.19: radio mode is on while Music Assistant keeps a radio source for this queue (null: not reported).
+    radio: activeQueue && Array.isArray(queue.radio_source) ? queue.radio_source.length > 0 : null,
     source: "music-assistant",
     sourceFormat,
   };
@@ -273,8 +277,19 @@ export class LiveMusicService extends EventEmitter {
             this.queueActive = !!data.queue && data.queue.active !== false;
             this.queueIds = Array.isArray(data.queueIds) ? data.queueIds : data.queue ? [data.queue.queue_id] : [];
             this.playback = normalizeMusic(data);
-            const rooms=normalizeRooms(players,this.config.playerId),selectedRoom=rooms.find(p=>p.id===selected);
-            if(selectedRoom?.type==='group'){
+            const rooms=normalizeRooms(players,this.config.playerId),selectedRoom=rooms.find(p=>p.id===selected),local=this.localVolumeRoom(rooms);
+            // 3.19: volume and mute always belong to this TuneBox's own player, also in a group or with
+            // another room selected. Group and other-room levels stay in Rooms.
+            if(local&&local.id!==selected){
+              this.playback.volume=local.volume;
+              this.playback.muted=local.muted===true;
+              const capabilities=new Set(this.playback.capabilities);
+              if(local.canVolume&&local.volume!==null)capabilities.add('volume_set');else capabilities.delete('volume_set');
+              if(local.canMute)capabilities.add('volume_mute');else capabilities.delete('volume_mute');
+              capabilities.delete('volume_mute_soft');
+              this.playback.capabilities=[...capabilities];
+              this.applySoftMute(local.id);
+            }else if(selectedRoom?.type==='group'){
               const outputs=roomOutputs(rooms,selected),volume=groupVolume(rooms,selected);
               this.playback.volume=volume;
               this.playback.muted=outputs.length>0&&outputs.every(p=>p.muted===true);
@@ -391,7 +406,7 @@ export class LiveMusicService extends EventEmitter {
     try {
       if (action === "seek" && !this.playback.capabilities.includes("seek"))
         await this.transport.queueSeek(this.playback.queueId, value);
-      else await this.transport.control(this.playerId, action, value);
+      else await this.transport.control(action==="volume"||action==="mute"?this.volumeTarget():this.playerId, action, value);
       await this.refresh();
     } catch {
       throw Error("Music Assistant command failed; command was not retried");
@@ -440,6 +455,14 @@ export class LiveMusicService extends EventEmitter {
   }
   /** A player with volume but no native mute (e.g. Squeezelite in Music Assistant) gets a
    * soft mute: volume 0 while muted, then exactly the previous level back. Never louder. */
+  /** This TuneBox's own room, when Music Assistant reports it as available. */
+  localVolumeRoom(rooms=normalizeRooms(this.players,this.config.playerId)) {
+    const local=this.config.playerId&&rooms.find(p=>p.id===this.config.playerId);
+    return local&&local.available?local:null;
+  }
+  volumeTarget() {
+    return this.localVolumeRoom()?.id||this.playerId;
+  }
   applySoftMute(selected) {
     const caps = this.playback.capabilities;
     if (caps.includes("volume_mute") || !caps.includes("volume_set") || !Number.isFinite(this.playback.volume)) {
@@ -453,7 +476,7 @@ export class LiveMusicService extends EventEmitter {
     this.playback.muted = !!this.softMute;
   }
   async softMuteControl(muted) {
-    const playerId = this.playerId;
+    const playerId = this.volumeTarget();
     try {
       if (muted) {
         if (this.softMute) return;

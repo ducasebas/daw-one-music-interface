@@ -435,3 +435,18 @@ test('switching keep-playing on asks Music Assistant which sources suggest simil
  s.playback.keepPlaying=null;assert.equal((await s.checkKeepPlaying()).reason,'unsupported-version');
  s.status='disconnected';assert.equal((await s.checkKeepPlaying()).reason,'disconnected');
 });
+test('3.19: in a group or with another room selected, volume and mute control only this TuneBox',async()=>{
+ const players=[{...player,type:'player',synced_to:'grp',volume_level:18},{...player,player_id:'rivo',name:'Rivo',synced_to:'grp',volume_level:60,supported_features:['volume_set']},{...player,player_id:'grp',name:'Group',type:'group',group_members:['pi','rivo'],volume_level:39,supported_features:['volume_set']}];
+ const sent=[];
+ const fake={subscribe:()=>()=>{},close(){},command:async c=>c==='players/all'?players:null,snapshot:async id=>({player:players.find(p=>p.player_id===id),queue:{...queue,queue_id:id},items:[],queueIds:[id]}),control:async(id,a,v)=>{sent.push([id,a,v]);}};
+ const s=new LiveMusicService({...configuration,controlEnabled:true},{transport:fake,initialPlayerId:'grp'});s.status='connected';
+ await s.refresh();
+ assert.equal(s.playback.volume,18,'the screen shows the local level, not the group level');
+ assert.ok(s.playback.capabilities.includes('volume_mute'),'mute works although Rivo cannot mute');
+ await s.control({type:'mute',value:true});await s.control({type:'volume',value:25});
+ assert.deepEqual(sent,[['pi','mute',true],['pi','volume',25]]);
+ s.playerId='rivo';await s.refresh();await s.control({type:'volume',value:30});
+ assert.deepEqual(sent.at(-1),['pi','volume',30],'another selected room still leaves its volume to Rooms');
+ s.config.playerId='missing';await s.refresh();await s.control({type:'volume',value:31});
+ assert.deepEqual(sent.at(-1),['rivo','volume',31],'without a local player the selected room is used');
+});

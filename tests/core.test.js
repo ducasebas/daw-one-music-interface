@@ -171,6 +171,8 @@ test("settings whitelist, clamp and safe defaults", () => {
       timing: {screenDelayMs:0,visualizerTrimMs:0},
       syncAutomatic: false,
       seekEnabled: true,
+      share: { message: "", playlistUrl: "" },
+      animations: "on",
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       widgets: ["clock", "upnext", "source"],

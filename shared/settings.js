@@ -1,3 +1,4 @@
+import {shareDefaults,shareSettings} from './share.js';
 import {presentationTiming} from './presentation-timing.js';
 import {referenceTiming} from './timing-reference.js';
 import { screenSettings } from "./wall.js";
@@ -30,6 +31,8 @@ export const defaults = {
   font: 'inter',
   keepPlaying: true,
   sound: {...soundDefaults},
+  share: {...shareDefaults},
+  animations: 'on',
 };
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
@@ -44,6 +47,8 @@ export function settings(input = {}) {
     font: ['inter','manrope-heavy','skin'].includes(input.font) ? input.font : 'inter',
     keepPlaying: input.keepPlaying !== false,
     sound: soundSettings(input.sound),
+    share: shareSettings(input.share),
+    animations: input.animations === 'off' ? 'off' : 'on',
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',

@@ -49,6 +49,7 @@ import "./press-feedback.css";
 import "./scroll-calm.css";
 import "./skins.css";
 import "./release-3-18.css";
+import "./motion.css";
 import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {

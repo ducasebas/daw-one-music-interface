@@ -36,6 +36,7 @@ import {BluetoothPairing} from './BluetoothReceiver.jsx';
 import {NowPlayingBackdrop,NowPlayingWidgets,HeaderClock} from './NowPlayingExtras.jsx';
 import {PartySheet} from './PartySheet.jsx';
 import {LocalControl} from './LocalControl.jsx';
+import {ShareSong} from './ShareSong.jsx';
 
 const duration = (n) =>
   Number.isFinite(n)
@@ -99,6 +100,9 @@ export function MusicShell({
   },[snapshot.device.displayAwake,offline]);
   const sleeping = wall && (sleepPreview || (canSleep && !offline && snapshot.device.displayAwake === false));
   const [waking,setWaking]=useState(false);
+  // 3.19: after rest, Now Playing plays a short entrance once (data-entering); CSS skips it when motion is off.
+  const [entering,setEntering]=useState(false),wasSleeping=useRef(sleeping);
+  useEffect(()=>{if(wasSleeping.current&&!sleeping){setEntering(true);const t=setTimeout(()=>setEntering(false),1100);wasSleeping.current=sleeping;return()=>clearTimeout(t);}wasSleeping.current=sleeping;},[sleeping]);
   const wake = async () => {
     if(waking)return;
     setWaking(true);
@@ -328,6 +332,8 @@ export function MusicShell({
       data-header-mode={autoHideHeader?"auto":"fixed"}
       data-header-layout={overlayHeader?"overlay":"flow"}
       data-performance={prefs.presentationProfile||(prefs.lowPower?"pi3":"standard")}
+      data-animations={prefs.animations==="off"||prefs.presentationProfile==="pi3"?"off":"on"}
+      data-entering={entering||undefined}
       data-skin={
         presets.some((p) => p.id === theme.id) ? theme.id : "reference-dark"
       }
@@ -734,7 +740,7 @@ export function MusicShell({
                 <Icon name="film" size={16} />{tr(" ")}
                 {tr(prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork")}
               </button>}
-              <button className={prefs.visualizer==="off"?"visualizer-invite":""} aria-label={tr("Switch visualizer")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={26} className={visualizerPending?"is-spinning":""}/>{tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")}</button></div>
+              <button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>

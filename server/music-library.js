@@ -1,12 +1,33 @@
 import {normalizeRooms,roomLeader,roomOutputs} from '../shared/multiroom.js';
 import { createHash } from "node:crypto";
-import { mediaKinds, publicMedia,mediaSources,musicSources } from "../shared/media.js";
+import { mediaKinds, publicMedia,mediaSources,musicSources,mediaImage } from "../shared/media.js";
+import {validPlaylistUrl} from "../shared/share.js";
+import {trackGenres} from "../shared/automatic-dsp.js";
 export const searchPage = 12;
 export class MusicLibrary {
   constructor(service) {
     this.service = service;
     this.items = new Map();
     this.pages = new Map();
+  }
+  /** 3.19: a short preview of the owner's Spotify playlist for the share dialog: name, cover,
+   * the most frequent artists, the first songs and genres. Read-only; cached for ten minutes. */
+  async sharePlaylist(url) {
+    const clean=validPlaylistUrl(url);if(!clean)return null;
+    const id=clean.split('/').pop(),cached=this.sharePreview;
+    if(cached&&cached.id===id&&Date.now()-cached.at<600000)return cached.value;
+    const playlist=await this.service.transport.command('music/item_by_uri',{uri:'spotify://playlist/'+id});
+    if(!playlist||typeof playlist!=='object')throw Error('Playlist unavailable');
+    let tracks=[];
+    try{const list=await this.service.transport.command('music/playlists/playlist_tracks',{item_id:playlist.item_id,provider_instance_id_or_domain:playlist.provider},{maxItems:500});tracks=Array.isArray(list)?list:Array.isArray(list?.items)?list.items:[];}catch{}
+    const count=new Map(),genres=new Map();
+    for(const t of tracks){for(const a of (t.artists||[]).slice(0,2))if(a?.name)count.set(a.name,(count.get(a.name)||0)+1);for(const g of trackGenres(t.metadata?.genres||t.genres))genres.set(g,(genres.get(g)||0)+1);}
+    const top=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([k])=>String(k).slice(0,60));
+    const value={name:String(playlist.name||'Playlist').slice(0,120),owner:String(playlist.owner||'').slice(0,80),artwork:mediaImage(playlist)?'/api/artwork/'+mediaImage(playlist):null,
+      tracks:tracks.length||null,artists:top(count).slice(0,4),genres:top(genres).slice(0,3),
+      songs:tracks.slice(0,3).map(t=>({title:String(t.name||'').slice(0,120),artist:(t.artists||[]).map(a=>a?.name).filter(Boolean).join(', ').slice(0,120)})).filter(t=>t.title)};
+    this.sharePreview={id,at:Date.now(),value};
+    return value;
   }
   remember(item) {
     if (
