@@ -485,6 +485,12 @@ app.post("/api/boot/settings", (q, r) => {
     r.status(400).json({ error: "Startup settings could not be saved" });
   }
 });
+app.get('/api/share/playlist',async(q,r)=>{
+ const url=preferences.get().prefs?.share?.playlistUrl;
+ if(!url)return r.json({playlist:null});
+ if(!library)return r.json({playlist:null,url});
+ try{r.set('Cache-Control','no-store').json({playlist:await library.sharePlaylist(url),url});}catch{r.json({playlist:null,url});}
+});
 app.get("/api/library", async (q, r) => {
   if (!library)
     return r

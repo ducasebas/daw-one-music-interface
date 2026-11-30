@@ -39,3 +39,13 @@ amixer -c LouderRaspberry cget name='Channel Right Gain'
 The reported current curve needs no positive-boost headroom. Review saved local attenuation and the existing gain controls at low playback volume before a deliberate gain restoration; the owner has not reported changing either gain. The current Warm preset uses cuts; an earlier positive EQ can have left reserved channel headroom. Identify the drivers and their impedance, confirm the meter and whether the observation is an average or peak, and inspect the complete volume chain: Music Assistant/Squeezelite, mute/volume ceiling, local-control attenuation, digital amplifier volume and current fault flags. Inspect the actual supply contract/voltage and temperature separately. Compare readings during ordinary listening; do not provoke the unresolved power interruption or increase gain simply to reach a wattage target.
 
 The present DSP reserves digital headroom for positive EQ. Local fallback volume can also retain channel attenuation. These are paths to inspect, not established causes. Average power drawn from the supply is not the peak output power into the speakers, and a volume percentage is not a calibrated wattage.
+
+## 30 November 2026, afternoon: 3.18.0 installed on the old card
+
+Owner's observations and logs, in order:
+- 15:45: the first attempt stopped abruptly 0.3 s after the 20 MB download reached 100 %. The INA228 log stayed steady at 20.43 V or more, with a last value of 9.7 W average and 11.0 W peak. The red LED flashed and the owner had to power the Pi on manually. The next boot logged `Undervoltage detected!` 21 s after start, normalised 2 s later (`throttled=0x50000`). No undervoltage appears in the kernel logs of the five boots before it.
+- 16:01: the next attempt reused `node_modules`, then stopped abruptly about 8 s later, during the file check and `sync` before activation. The Pi restarted by itself and `throttled=0x0`.
+- The failed attempts left eight release slots, which blocks installs ("Release storage full"). The owner removed six, keeping the active slot and the previous one.
+- 16:09–16:11: the install succeeded. It ran with `vm.dirty_background_bytes=1048576 vm.dirty_bytes=4194304` (small, continuous writeback until the next reboot), a 1.0 GHz CPU cap, minimum screen brightness and no music. Runtime reuse took 9 s, and the update-tools refresh and health check passed.
+
+Reading: the abrupt stops coincide with large bursts of card writes, and small writeback avoided them. That supports a card that hangs on large writes. The 5 V supply is the Louder HAT's on-board regulator through the GPIO header. One undervoltage event at boot remains unexplained, and no multimeter measurement of 5 V at the Pi exists yet.

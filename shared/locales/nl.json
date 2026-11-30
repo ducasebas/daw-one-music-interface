@@ -2539,5 +2539,18 @@
   "Live readings": "Live metingen",
   "Telemetry widget readings": "Metingen in de telemetrie-widget",
   "Choose up to four readings for the Telemetry widget.": "Kies maximaal vier metingen voor de telemetrie-widget.",
-  "After a restart, TuneBox now always brings its amplifier back from a local pause, so the sound no longer stays muted without a Resume button. TuneBox also tells you after an unexpected restart, with the likely reason. Sensors show your SD card and how full it is. Every rest view can show what is playing. A new wide Telemetry widget shows the readings you choose, such as audio levels, power use and CPU or case temperature, and device temperatures get their own icons. Includes all 3.17.6–3.17.8 improvements.": "Na een herstart haalt TuneBox de versterker nu altijd uit een lokale pauze, zodat het geluid niet meer gedempt blijft zonder knop om te hervatten. TuneBox meldt ook een onverwachte herstart, met de waarschijnlijke oorzaak. Sensoren tonen je SD-kaart en hoe vol die is. Elke schermrust kan tonen wat er speelt. Een nieuwe brede Telemetrie-widget toont de metingen die je kiest, zoals audioniveaus, stroomverbruik en processor- of kasttemperatuur, en apparaattemperaturen krijgen een eigen icoon. Inclusief alle verbeteringen uit 3.17.6–3.17.8."
+  "Song radio is on": "Songradio staat aan",
+  "Share": "Delen",
+  "What to share": "Wat wil je delen",
+  "This song": "Dit nummer",
+  "Sharing": "Delen",
+  "The share button shows a Spotify QR code for the current song, or for your playlist, with your own message.": "De deelknop toont een Spotify-QR-code van het huidige nummer of van je playlist, met je eigen boodschap.",
+  "Share message": "Boodschap bij delen",
+  "Spotify playlist link (optional)": "Spotify-playlistlink (optioneel)",
+  "This is not a Spotify playlist link. Copy it from Spotify: Share → Copy link to playlist.": "Dit is geen Spotify-playlistlink. Kopieer hem in Spotify: Delen → Link naar playlist kopiëren.",
+  "Playlist in Spotify": "Playlist in Spotify",
+  "This song in Spotify": "Dit nummer in Spotify",
+  "{count} songs": "{count} nummers",
+  "Animations": "Animaties",
+  "Share the song that is playing, or your own playlist, as a Spotify QR code with your own message. Screens now move with short animations, most of all when Now Playing returns from rest; switch them off under Display. Volume and mute always control this box, also in a group. The radio button stays lit while song radio plays, and the visualizer switch is a clean icon. After a restart the amplifier always returns from a local pause. Includes everything from 3.18.0.": "Deel het nummer dat speelt, of je eigen playlist, als Spotify-QR-code met je eigen boodschap. Schermen bewegen nu met korte animaties, vooral wanneer Now Playing terugkomt uit schermrust; uitzetten kan onder Scherm. Volume en dempen regelen altijd deze box, ook in een groep. De radioknop blijft oplichten zolang songradio speelt, en de visualizerknop is een strak icoon. Na een herstart komt de versterker altijd terug uit een lokale pauze. Inclusief alles uit 3.18.0."
 }

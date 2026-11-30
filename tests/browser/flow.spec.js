@@ -18,7 +18,7 @@ test('floating widgets, larger track text and default clock fit the wall without
  for(const cls of ['.np-widgets','.m2-track','.m2-header']){const b=await page.locator(cls).boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(1281);}
  const footer=await page.locator('.m2-player').boundingBox(),widgets=await page.locator('.np-widgets').boundingBox();expect(widgets.y+widgets.height).toBeLessThanOrEqual(footer.y+1);
  expect(await page.locator('.np-widget').first().evaluate(n=>getComputedStyle(n).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
- await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toContainText('Turn on visualizer');
+ await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toHaveAttribute('aria-pressed','false');await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toHaveAttribute('data-mode','off');
  await page.screenshot({path:'test-results/flow-now-playing.png'});
 });
 test('display choices save and restore without resetting speaker gain or playback volume',async({page})=>{

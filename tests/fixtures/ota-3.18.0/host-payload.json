@@ -1,5 +1,5 @@
 {
- "release": "2026.11.29-restart-fix.1",
+ "release": "2026.11.30-insight.1",
  "files": [
   [
    "deploy/audio/pcm-reader.c",
@@ -311,11 +311,11 @@
   ],
   [
    "deploy/ota/update.mjs",
-   "abbcc0420fd7d33862f365605b36c1063455f50b6bfe54e0fbfd245a48d7f3c0"
+   "24eec6f5a109b50ec34ed8fdca1b699a31b6782bc5fbc7f25ceb34286b9fd8a6"
   ],
   [
    "deploy/ota/verify-tree.mjs",
-   "cfc196c6a851014d312f79ed65e0a887e95eb4127f798a6975774f393f664774"
+   "3bc325574d2a1520e5675b74aa9b5a662bb0841bea87b712b3a7a68e8940b576"
   ],
   [
    "deploy/pi-audit.sh",

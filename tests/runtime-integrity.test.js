@@ -50,16 +50,16 @@ test('a failed repair without an intact previous release leaves the slot as it i
 test('the updater flushes before activation and after install, and checks the active release at every run',()=>{
  const update=readFileSync('deploy/ota/update.mjs','utf8');
  const sync=update.indexOf("run('sync',[]);"),activate=update.indexOf('await activate(host,manifest,report);');
- assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);restoreCpu\(\);recordDuration\(\);report\('installed'\);/);
+ assert.ok(sync>0&&sync<activate,'sync before activation');assert.match(update,/run\('sync',\[\]\);restoreCpu\(\);restoreWrites\(\);recordDuration\(\);report\('installed'\);/);
  const recover=update.indexOf("if(process.argv.includes('--recover'))process.exit(0);"),repair=update.indexOf('repairRuntime({app,'),maintenance=update.indexOf('const interrupted=interruptedMaintenance();');
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
- assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu\} from '\.\/verify-tree\.mjs';/);
+ assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites\} from '\.\/verify-tree\.mjs';/);
 });
-test('the candidate reaches the release installed on the owner\'s Pi (3.17.5) through the light update-tools refresh, never full system maintenance',()=>{
+test('the candidate reaches the release installed on the owner\'s Pi (3.18.0) through the light update-tools refresh, never full system maintenance',()=>{
  // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
  // Pi reset (28 November 2026). The installed planner decides, so compare against the published payload of the
- // release that is actually installed (3.17.5 since 29 November 2026).
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.17.5/host-payload.json','utf8'));
+ // release that is actually installed (3.18.0 since 30 November 2026).
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.18.0/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
@@ -128,6 +128,17 @@ test('3.17.8: installs cap the CPU clock until after the screen restart, and alw
  restore();restore();assert.equal(files.get('/c/policy0/scaling_max_freq'),'1800000');
  assert.doesNotThrow(()=>calmCpu({root:'/missing',list:()=>{throw Error('no cpufreq');}})(),'no cpufreq: nothing happens');
  const update=readFileSync('deploy/ota/update.mjs','utf8');
- const cap=update.indexOf('const restoreCpu=calmCpu();process.on(\'exit\',restoreCpu);'),prep=update.indexOf("report('preparing')"),kiosk=update.indexOf("run('systemctl',['restart','daw-one-kiosk.service'])"),back=update.indexOf('restoreCpu();recordDuration()');
- assert.ok(cap>0&&cap<prep&&kiosk<back,'capped before the heavy step, restored after the screen restart');
+ const cap=update.indexOf("const restoreWrites=calmWrites(),restoreCpu=calmCpu();process.on('exit',restoreCpu);process.on('exit',restoreWrites);"),prep=update.indexOf("report('downloading',{percent:0})"),kiosk=update.indexOf("run('systemctl',['restart','daw-one-kiosk.service'])"),back=update.indexOf('restoreCpu();restoreWrites();recordDuration()');
+ assert.ok(cap>0&&cap<prep&&kiosk<back,'3.19: capped before the download, restored after the screen restart');
+});
+test('3.19: installs use small writeback and restore the previous mode; stale slots cannot block an install',async()=>{
+ const {calmWrites}=await import('../deploy/ota/verify-tree.mjs');
+ const files=new Map([['/vm/dirty_background_bytes','0'],['/vm/dirty_bytes','0'],['/vm/dirty_background_ratio','10'],['/vm/dirty_ratio','20']]);
+ const restore=calmWrites({root:'/vm',read:p=>files.get(p),write:(p,v)=>files.set(p,v)});
+ assert.equal(files.get('/vm/dirty_bytes'),'4194304');assert.equal(files.get('/vm/dirty_background_bytes'),'1048576');
+ restore();restore();assert.equal(files.get('/vm/dirty_ratio'),'20');assert.equal(files.get('/vm/dirty_background_ratio'),'10');
+ assert.doesNotThrow(()=>calmWrites({root:'/missing',read:()=>{throw Error('no proc');}})());
+ const update=readFileSync('deploy/ota/update.mjs','utf8'),prune=update.indexOf('slots left by interrupted attempts'),full=update.indexOf("throw Error('Release storage full");
+ assert.ok(prune>0&&prune<full,'stale slots are removed before the storage check');
+ assert.match(update,/name!==active&&name!==previous&&name!==manifest\.commit/);
 });

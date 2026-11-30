@@ -57,6 +57,7 @@ const paths = {
     "M6 2h12v20H6ZM15 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0M13 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
   phone: "M7 2h10v20H7ZM11 18h2",
   hardware: "M13 2 4 14h7l-1 8 9-12h-7Z",
+  share: "M18 8a3 3 0 1 0-3-3M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM15 5a3 3 0 1 0 3 3M8.6 10.5l6.8-4M8.6 13.5l6.8 4",
 };
 export function Icon({ name, size = 20, className='' }) {
   return (

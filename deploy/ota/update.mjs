@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
-import {verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu} from './verify-tree.mjs';
+import {verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites} from './verify-tree.mjs';
 import {prepareRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
@@ -114,13 +114,16 @@ try{
  const decision=installationDecision(policy,request.action,needsIdle?await idleNow():false);
  if(decision!=='install'){report(decision);process.exit(0);}
  const disk=statfsSync(slots);if(disk.bavail*disk.bsize<268435456)throw Error('At least 256 MiB free staging space required');
+ // 3.19: gentle from the download on (the old card stopped right after it): small writeback and a CPU cap.
+ const restoreWrites=calmWrites(),restoreCpu=calmCpu();process.on('exit',restoreCpu);process.on('exit',restoreWrites);
  report('downloading',{percent:0});
  const bytes=await download(url+'tunebox-release.tar.gz',33554432,size=>report('downloading',{percent:Math.min(100,100*size/manifest.bytes),downloadedBytes:size,totalBytes:manifest.bytes}));
  report('verifying');verifyArchive(bytes,manifest);
- const dest=slots+'/'+manifest.commit;if(realpathSync(app)===dest)throw Error('Candidate is already active');if(readdirSync(slots).length>=8)throw Error('Release storage full; remove unused slots through SSH');if(existsSync(dest))rmSync(dest,{recursive:true});mkdirSync(dest,{mode:0o755});
+ const dest=slots+'/'+manifest.commit;if(realpathSync(app)===dest)throw Error('Candidate is already active');{const previous=current.previous?.split('/').pop(),active=realpathSync(app).split('/').pop();
+  // 3.19: slots left by interrupted attempts are removed first, so they cannot block this install.
+  for(const name of readdirSync(slots))if(/^(?:[a-f0-9]{40}|legacy-[0-9]+)$/.test(name)&&name!==active&&name!==previous&&name!==manifest.commit&&lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink())rmSync(slots+'/'+name,{recursive:true});}
+ if(readdirSync(slots).length>=8)throw Error('Release storage full; remove unused slots through SSH');if(existsSync(dest))rmSync(dest,{recursive:true});mkdirSync(dest,{mode:0o755});
  const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
- // 3.17.8: slower but gentler on the 5 V rail from here until the screen has restarted (restored on any exit).
- const restoreCpu=calmCpu();process.on('exit',restoreCpu);
  report('preparing');prepareSlotRuntime({activeSlot:realpathSync(app),dest,run,prepare:prepareRuntime,log:value=>console.log(JSON.stringify({component:'tunebox-update',...value}))});verifyTree(dest,manifest.release);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
  kioskGpu(dest+'/kiosk.sh');
@@ -136,7 +139,7 @@ try{
  const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true);
  await activate(host,manifest,report);
  if(applianceChanged&&kiosk)run('systemctl',['restart','daw-one-kiosk.service']);
- run('sync',[]);restoreCpu();recordDuration();report('installed');
+ run('sync',[]);restoreCpu();restoreWrites();recordDuration();report('installed');
  const previous=current.previous?.split('/').pop();const entries=readdirSync(slots).filter(name=>lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink()).map(name=>({name,modified:lstatSync(slots+'/'+name).mtimeMs}));
  // 3.17.6: keep only the running release and the one to roll back to; older spares only filled the small card.
  const spares=new Set(prunableSlots(entries,manifest.commit,previous));for(const e of entries)if(/^(?:[a-f0-9]{40}|legacy-[0-9]+)$/.test(e.name)&&e.name!==manifest.commit&&e.name!==previous)spares.add(e.name);

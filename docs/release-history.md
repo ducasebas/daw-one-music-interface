@@ -2,7 +2,30 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.18.1 INSIGHT (hotfix) — approved
+## GUI 3.19.0 MOTION — approved
+
+On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-19-0.md](update-3-19-0.md):
+- volume and mute always control this box;
+- a song radio highlight;
+- an icon-only visualizer switch;
+- Spotify sharing with a QR code, a preview and the owner's message;
+- animations, which can be switched off;
+- gentle installs by default (small writeback, an early CPU cap and stale-slot cleanup).
+
+It includes 3.18.1. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.18.1 INSIGHT (hotfix) — published
+
+Merged via PR #37 as `d9cade67b6a70a4dbd9a23515d968c5c9399cc11` on 30 November 2026, after all six PR CI jobs passed on head `a71c81b`. Verify on `main` passed. The signed release `ota-preview-d9cade6…` was published, but the workflow's last step ("Verify public channel selects this signed release") failed, and failed again on its one re-run. That step reads the public channel without authentication from the runner. It hides which candidate failed, and every earlier publication passed it.
+
+Verified independently from this session:
+- the shared selector (`selectRelease`), with an authenticated listing, selects commit `d9cade6` and release `2026.11.30-insight.2`. The signature is checked against the unchanged project key, with no failed candidates;
+- the archive hash matches the signed manifest (`91822d4c…`);
+- there are no `deploy/` changes since 3.18.0, so the planner result (`update-tools` from 3.17.5) is unchanged.
+
+Open: the cause of the red channel-check step in CI. Not observed: installation on the Pi.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja werkt! ja push" (it works, yes push). The scope is in [hotfix-3-18-1.md](hotfix-3-18-1.md): after a new boot, the backend restores the local amplifier from a pause or lowered local volume left by the previous boot. It builds on the published, not yet installed 3.18.0. The approval covers the review branch, required CI, merge and signed preview publication; it authorizes no hardware experiment.
 
@@ -16,7 +39,7 @@ Verified independently from this session:
 - `release-bundle verify` confirms 455 files;
 - the installed planner run on the published archive against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`).
 
-Not observed: installation on the Pi. It is planned after the move to the new SD card.
+Installed on the owner's Pi on 30 November 2026 at 16:11 (old card), through the light path; see the hardware notes.
 
 ### Approval
 

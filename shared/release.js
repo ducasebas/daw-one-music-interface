@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.30-insight.2",
-  label: "GUI 3.18.1 · INSIGHT",
+  id: "2026.11.30-motion.1",
+  label: "GUI 3.19.0 · MOTION",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "After a restart, TuneBox now always brings its amplifier back from a local pause, so the sound no longer stays muted without a Resume button. TuneBox also tells you after an unexpected restart, with the likely reason. Sensors show your SD card and how full it is. Every rest view can show what is playing. A new wide Telemetry widget shows the readings you choose, such as audio levels, power use and CPU or case temperature, and device temperatures get their own icons. Includes all 3.17.6–3.17.8 improvements.",
+  notes: "Share the song that is playing, or your own playlist, as a Spotify QR code with your own message. Screens now move with short animations, most of all when Now Playing returns from rest; switch them off under Display. Volume and mute always control this box, also in a group. The radio button stays lit while song radio plays, and the visualizer switch is a clean icon. After a restart the amplifier always returns from a local pause. Includes everything from 3.18.0.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
