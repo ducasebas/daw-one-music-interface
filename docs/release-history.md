@@ -27,7 +27,7 @@ Verified independently from this session:
 - `release-bundle verify` confirms 455 files;
 - the installed planner run on the published archive against the published 3.17.5 gives `update-tools` (`update.mjs`, `verify-tree.mjs`).
 
-Not observed: installation on the Pi. It is planned after the move to the new SD card.
+Installed on the owner's Pi on 30 November 2026 at 16:11 (old card), through the light path; see the hardware notes.
 
 ### Approval
 
