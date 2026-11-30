@@ -2,6 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.18.0 INSIGHT — publication approved
+
+On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-18-0.md](update-3-18-0.md):
+- an unexpected-restart notice with its reason;
+- the SD card and storage in Sensors;
+- a fresh-install guide;
+- Now Playing in every rest view (optional);
+- device temperature icons;
+- the wide Telemetry widget.
+
+It includes 3.17.6–3.17.8. The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools` (`update.mjs`, `verify-tree.mjs`). JavaScript: 576 tests pass; Python: 139 tests pass. The full browser run is pending at approval time.
+
+The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
+
 ## GUI 3.17.8 CALM — published
 
 Merged via PR #35 as `ec8c39439505911a8ddad738f15a4d3d37e1b121` on 29 November 2026, after all six PR CI jobs passed on head `238f935`. The signed preview followed Verify on `main`.
