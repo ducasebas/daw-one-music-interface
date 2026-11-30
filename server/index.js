@@ -637,7 +637,9 @@ async function playbackEvent(body){
       runtime.dispatch(body);
     } else if (music) {
       const selected=multiroom.status().rooms.find(p=>p.id===music.playerId);
-      if(selected?.type==='group'&&['volume','mute'].includes(body.type)){
+      // 3.19.1: while this TuneBox's own player is available, volume and mute are local (music.control targets it),
+      // also with a group selected. A group level is set in Rooms; a member without volume control must not block it.
+      if(selected?.type==='group'&&['volume','mute'].includes(body.type)&&!music.localVolumeRoom()){
         const value=body.type==='volume'&&Number.isFinite(body.value)?Math.max(0,Math.min(music.config.volumeLimit,Math.round(body.value))):body.value;
         await multiroom.act({action:body.type==='volume'?'group-volume':'group-mute',playerId:selected.id,value,revision:multiroom.status().revision});
       }else await musicControl(()=>music.control(body));

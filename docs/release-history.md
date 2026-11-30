@@ -2,7 +2,21 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.19.0 MOTION — approved
+## GUI 3.19.1 MOTION (hotfix) — approved
+
+On 30 November 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-1.md](hotfix-3-19-1.md): main volume and mute stay local with a sync group selected. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.19.0 MOTION — published
+
+Merged via PR #38 as `6bace26e49237ef1fb77df28c03a16d335e7231c` on 30 November 2026. All six PR CI jobs passed on head `731f1ec`. The first CI round failed on dialog and page animations, and that commit fixed it. The publish workflow passed, including its public channel check.
+
+Verified independently from this session:
+- the selector chooses commit `6bace26` and release `2026.11.30-motion.1`, with no failed candidates;
+- the archive hash matches the signed manifest.
+
+Installed on the owner's Pi on 30 November 2026 at 17:27 (old card), through the light path in about 2.5 minutes.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja push maar als de tests klaar zijn" (push once the tests are done). The scope is in [update-3-19-0.md](update-3-19-0.md):
 - volume and mute always control this box;
