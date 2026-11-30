@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.18.1 INSIGHT (hotfix) — approved
+
+On 30 November 2026 the owner approved with "ja werkt! ja push" (it works, yes push). The scope is in [hotfix-3-18-1.md](hotfix-3-18-1.md): after a new boot, the backend restores the local amplifier from a pause or lowered local volume left by the previous boot. It builds on the published, not yet installed 3.18.0. The approval covers the review branch, required CI, merge and signed preview publication; it authorizes no hardware experiment.
+
 ## GUI 3.18.0 INSIGHT — published
 
 Merged via PR #36 as `53a7d21e240cecc7ec8746f1505c48fc92c0f43d` on 30 November 2026, after all six PR CI jobs passed on head `45b13af`. The signed preview followed Verify on `main`.
