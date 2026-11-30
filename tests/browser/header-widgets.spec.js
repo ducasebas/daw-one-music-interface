@@ -68,7 +68,7 @@ test('3.16.2: widgets are dragged from the shelf onto a place, and rest widgets 
  await chooseSettingsSection(page,'Display',{open:true});
  await page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true}).click();const editor=page.locator('.widget-editor');
  // Every unused widget shows a preview; unavailable ones are marked as a demo.
- await expect(editor.locator('.we-shelf-item')).toHaveCount(7);await expect(editor.locator('.we-shelf-item .we-demo').first()).toBeVisible();
+ await expect(editor.locator('.we-shelf-item')).toHaveCount(8);await expect(editor.locator('.we-shelf-item .we-demo').first()).toBeVisible();
  const from=await editor.getByRole('button',{name:'Drag widget: Wi-Fi',exact:true}).boundingBox(),to=await editor.locator('.we-slots>li').nth(3).boundingBox();
  await page.mouse.move(from.x+30,from.y+20);await page.mouse.down();await page.mouse.move(from.x+50,from.y+10,{steps:3});await page.mouse.move(to.x+40,to.y+40,{steps:8});
  await expect(editor.locator('.we-slots>li').nth(3)).toHaveAttribute('data-over','true');await page.mouse.up();

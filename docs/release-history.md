@@ -12,7 +12,11 @@ On 30 November 2026 the owner approved with "ja push maar als de tests klaar zij
 - device temperature icons;
 - the wide Telemetry widget.
 
-It includes 3.17.6–3.17.8. The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools` (`update.mjs`, `verify-tree.mjs`). JavaScript: 576 tests pass; Python: 139 tests pass. The full browser run is pending at approval time.
+It includes 3.17.6–3.17.8. The installed planner, run on a built bundle against the published 3.17.5, gives `update-tools` (`update.mjs`, `verify-tree.mjs`). Local results:
+- JavaScript: 576 tests pass;
+- Python: 139 tests pass;
+- Chromium: 286 tests passed in the full run, and 2 more pass after updating them for intended changes (the shelf now has 8 widgets; the black rest view shows the dimmed Now Playing line);
+- production/offline: 16 cases pass.
 
 The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication after the full CI passes. It authorizes no live hardware experiment or physical confirmation.
 
