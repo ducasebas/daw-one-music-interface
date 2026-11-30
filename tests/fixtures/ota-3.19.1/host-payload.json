@@ -1,5 +1,5 @@
 {
- "release": "2026.11.30-motion.1",
+ "release": "2026.11.30-motion.2",
  "files": [
   [
    "deploy/audio/pcm-reader.c",

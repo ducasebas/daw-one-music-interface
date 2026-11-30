@@ -2,7 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.19.1 MOTION (hotfix) — approved
+## GUI 3.19.2 MOTION (hotfix) — approved
+
+On 1 December 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-2.md](hotfix-3-19-2.md): powering off needs a 1.5 s hold. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.19.1 MOTION (hotfix) — published
+
+Merged via PR #39 as `75c31c845273b9f0cf28f9f8fb3942f1aac6d1fb` on 30 November 2026, after all six PR CI jobs passed on head `650965a`. The publish workflow passed, including its channel check. Verified independently from this session:
+- the selector chooses commit `75c31c8` and release `2026.11.30-motion.2`, with no failed candidates;
+- the archive hash matches the signed manifest.
+
+Installed on the owner's Pi on 30 November 2026 at 23:59 (old card), through the light path with the updater's own gentle settings. An earlier attempt at 23:30, with group music playing, never started an install, and the Pi was then shut down cleanly; the source of that shutdown is not established.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-1.md](hotfix-3-19-1.md): main volume and mute stay local with a sync group selected. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
 

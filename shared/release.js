@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.11.30-motion.2",
-  label: "GUI 3.19.1 · MOTION",
+  id: "2026.12.01-motion.3",
+  label: "GUI 3.19.2 · MOTION",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Volume and mute on TuneBox now control this box also while a group such as a sync group is selected, even when another member has no volume control. Group levels stay in Rooms. Includes everything from 3.19.0: Spotify sharing, animations, gentle installs and the amplifier restore.",
+  notes: "Powering off now needs a 1.5-second hold on the button, so a stray or misplaced tap can no longer shut TuneBox down. Includes everything from 3.19.1: local volume in groups, Spotify sharing, animations and gentle installs.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
