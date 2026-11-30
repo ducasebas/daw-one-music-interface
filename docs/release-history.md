@@ -2,7 +2,15 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.19.1 MOTION (hotfix) — approved
+## GUI 3.19.1 MOTION (hotfix) — published
+
+Merged via PR #39 as `75c31c845273b9f0cf28f9f8fb3942f1aac6d1fb` on 30 November 2026, after all six PR CI jobs passed on head `650965a`. The publish workflow passed, including its channel check. Verified independently from this session:
+- the selector chooses commit `75c31c8` and release `2026.11.30-motion.2`, with no failed candidates;
+- the archive hash matches the signed manifest.
+
+Not observed: installation on the Pi.
+
+### Approval
 
 On 30 November 2026 the owner approved with "ja push maar" (go ahead and push). The scope is in [hotfix-3-19-1.md](hotfix-3-19-1.md): main volume and mute stay local with a sync group selected. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
 
