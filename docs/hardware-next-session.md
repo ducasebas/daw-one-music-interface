@@ -18,6 +18,12 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
   - **Settings and state now:** `audio-analysis.json` says `enabled:true`. `get_throttled` shows `0x0` for the 11 minutes since the restart, at 52 °C. There is no `pmic_read_adc` output, which fits a Pi 4 (BCM2711 addresses in the log).
   - **The LED:** the owner saw the red LED flashing. On a Pi 4 that LED blinks when the 5 V input drops below its threshold.
 - **Reading.** A power-on reset with a flashing red LED points to the 5 V supply dipping, not to the PCM software crashing. The PCM reader and FFT worker cannot cause a power-on reset themselves. They add some CPU load, and so some current, during playback, which can tip a marginal supply.
+- **Owner's answers (1 December 2026):**
+  - The supply was the GaN charger, with the same cable as before.
+  - With that charger it had run all night and day without the PCM measurement, and without problems.
+  - At the reset, the volume was low with hardly any bass.
+
+  So the amplifier load was small. The added load was the measurement's CPU work, on the charger that was also in use during the resets of 29 November. The Apple 90 W supply ran for hours then.
 - **Not established.**
   - Why the supply dipped: the charger in use, the PD contract, the cable, or an amplifier peak.
   - Whether the measurement was the deciding load: the runtime's PCM events go to TuneBox's own runtime log, not the journal.
