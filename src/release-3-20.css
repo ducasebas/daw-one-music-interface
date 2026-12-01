@@ -141,3 +141,7 @@
 .power-dialog .power-alternatives>button small{flex-basis:100%;font-size:13px;color:var(--muted,#aeb5ba);margin-top:-6px}
 .power-dialog .power-alternatives>button{background:var(--surface,#232a30);border:1px solid var(--divider,#3b464d);border-radius:12px;color:var(--text,#f3f0e9)}
 .power-dialog .power-alternatives>button:active{border-color:var(--accent,#c5a466)}
+
+/* 3.22 · PIN: say why Save PIN is not available yet. */
+.pin-hint{flex-basis:100%;margin:4px 0 0;font-size:15px;color:var(--muted,#aeb5ba)}
+.pin-hint[data-ready]{color:var(--accent,#c5a466)}
