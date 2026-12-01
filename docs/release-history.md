@@ -2,7 +2,13 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.20.0 ONE — approved
+## GUI 3.20.0 ONE — published
+
+Merged via PR #41 as `e6bb20fb5cc4e6297778b5f40a59d0bd2dbcd412` on 1 December 2026, after all six PR CI jobs passed on head `cb17b84`.
+
+The publish workflow passed, including its channel check. That check now runs with the authenticated list as a hard check, and it raised no warning about the anonymous list lagging.
+
+Verified independently from this session: the selector chooses commit `e6bb20f` and release `2026.12.01-one.1`, with no failed candidates. Not yet installed on the owner's Pi.
 
 ### Approval
 
