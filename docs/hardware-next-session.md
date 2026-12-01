@@ -54,6 +54,13 @@ The owner did not say which charger was in use.
   - Switch the PCM measurement off by hand, because 3.21.0 is not installed and `audio-analysis.json` is still `true`.
   - Move to the new card, and run a read-only `dumpe2fs -h` check for filesystem errors.
 
+## 1 December 2026, evening: new card, 3.21.0 installed
+
+- **Clone.** The owner cloned the old card with `dd` and the Raspberry Pi Imager to a new 128 GB card. After `do_expand_rootfs` the root has 117 GB, with 6.4 GB used. `forcefsck` ran at boot. `dpkg --verify` lists only intentionally edited configuration files, plus `g_ether.conf`.
+- **Install.** On the new card the 3.21.0 install passed `verifying` in 5 s and completed in about 20 s (18:01:00–18:01:20, `"runtime":"reused"`). The same step had hung twice on the old card that afternoon. The 1 s `get_throttled` logger was running.
+- **Charger.** The owner did not report which charger was used for this install.
+- **Reading.** The install hangs belong to the old card. The power-on reset during playback at 15:52, on the GaN charger with the PCM measurement on, is a separate question. The measurement is suspended in 3.21.0, and the Apple 90 W supply remains the recommended one.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.

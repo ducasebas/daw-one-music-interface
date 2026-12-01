@@ -6,7 +6,11 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 Merged via PR #42 as `ccb419a72208e1fc82c2abaef873b776e663ca51` on 1 December 2026, after all six PR CI jobs passed on head `97f6133`. The publish workflow passed, including its channel check, with no warning about the anonymous list lagging.
 
-Verified independently from this session: the selector chooses commit `ccb419a` and release `2026.12.01-radio.1`, with no failed candidates. Not yet installed on the owner's Pi.
+Verified independently from this session: the selector chooses commit `ccb419a` and release `2026.12.01-radio.1`, with no failed candidates.
+
+**Installs.**
+- Two attempts on the old 8 GB card (16:41 and 16:53) hung in `verifying`, and the watchdog reset the Pi; it stayed on 3.20.0.
+- After the owner cloned the system to a new 128 GB card, the install at 18:01 succeeded: `verifying` 5 s, `"runtime":"reused"`, tools `unchanged`, `installed` at 18:01:20.
 
 ### Approval
 
