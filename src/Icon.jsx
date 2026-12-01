@@ -57,6 +57,8 @@ const paths = {
     "M6 2h12v20H6ZM15 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0M13 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
   phone: "M7 2h10v20H7ZM11 18h2",
   hardware: "M13 2 4 14h7l-1 8 9-12h-7Z",
+  // 3.21: track radio, a song sending out waves.
+  "track-radio": "M12 13.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8.2 15.3a5.3 5.3 0 0 1 0-7.6M15.8 7.7a5.3 5.3 0 0 1 0 7.6M5.3 18.2a9.3 9.3 0 0 1 0-13.4M18.7 4.8a9.3 9.3 0 0 1 0 13.4M12 13.5V21",
   share: "M18 8a3 3 0 1 0-3-3M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM15 5a3 3 0 1 0 3 3M8.6 10.5l6.8-4M8.6 13.5l6.8 4",
 };
 export function Icon({ name, size = 20, className='' }) {

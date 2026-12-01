@@ -8,12 +8,14 @@ const queueIds=playback=>(Array.isArray(playback?.queue)?playback.queue:[]).map(
 export const radioArmMs=20000;
 export function radioMemory(memory,playback,now=Date.now()){
   const queueId=playback?.queueId||null,ids=queueIds(playback);
-  if(playback?.radio===true)return {on:true,memory:queueId&&ids.length?{queueId,ids,armedUntil:0}:memory};
+  if(playback?.radio===true)return {on:true,memory:queueId&&ids.length?{...(memory?.queueId===queueId?memory:{}),queueId,ids,armedUntil:0}:memory};
   if(!memory)return {on:false,memory:null};
   if(!queueId||!ids.length)return {on:false,memory};
   if(memory.queueId!==queueId)return {on:false,memory:null};
-  if(ids.some(id=>memory.ids.includes(id)))return {on:true,memory:{...memory,ids}};
-  if(now<(memory.armedUntil||0))return {on:true,memory:{queueId,ids,armedUntil:0}};
+  // Once the queue has changed while sharing items (the radio filled it after the current song), the arming
+  // window closes: a later replacement is someone else's.
+  if(ids.some(id=>memory.ids.includes(id))){const same=ids.length===memory.ids.length&&ids.every((id,i)=>id===memory.ids[i]);return {on:true,memory:{...memory,ids,armedUntil:same?memory.armedUntil||0:0}};}
+  if(now<(memory.armedUntil||0))return {on:true,memory:{...memory,ids,armedUntil:0}};
   return {on:false,memory:null};
 }
 /** The memory right after this TuneBox started radio. The snapshot may still show the old queue, so the

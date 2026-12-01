@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.01-one.1",
-  label: "GUI 3.20.0 · ONE",
+  id: "2026.12.01-radio.1",
+  label: "GUI 3.21.0 · RADIO",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Tap the cover on Now Playing to turn it over: album and artist facts on the back. The search keyboard lies over the blurred cover in your skin's colours, the video switch is an icon like its neighbours, animations stand out a little more, and song radio stays lit until the queue is replaced.",
+  notes: "Stability: the live audio measurement is switched off for now, after a reset during playback; the visualizer is hidden meanwhile. Track radio is now a mode: one tap keeps the current song playing and fills the queue with similar songs, the switch lights up and Now Playing shows which song it started from. The back of the cover tells the story of well-known albums from Wikipedia.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

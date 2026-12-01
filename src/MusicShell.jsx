@@ -1,4 +1,4 @@
-import {SongRadio} from './SongRadio.jsx';
+import {SongRadio,TrackRadioBadge} from './SongRadio.jsx';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
 import { panelProfile } from "../shared/display.js";
@@ -193,6 +193,8 @@ export function MusicShell({
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
   // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
+  // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
+  const visualizerOn=prefs.visualizer!=="off"&&!snapshot.audioSuspended;
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
@@ -728,7 +730,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<div className="bluetooth-playing"><Icon name="bluetooth" size={90}/><div><h2>{playback.queue[0].title}</h2><p>{playback.queue[0].artist}</p><p>{tr('Choose music on your phone. TuneBox controls the local amplifier volume.')}</p><button onClick={()=>{setSettingsPage(13);go('settings');}}>{tr('Bluetooth settings')}</button></div></div>:<div className="m2-playing" data-visualizer={!video&&prefs.visualizer!=="off"}>
+          bluetoothActive?<div className="bluetooth-playing"><Icon name="bluetooth" size={90}/><div><h2>{playback.queue[0].title}</h2><p>{playback.queue[0].artist}</p><p>{tr('Choose music on your phone. TuneBox controls the local amplifier volume.')}</p><button onClick={()=>{setSettingsPage(13);go('settings');}}>{tr('Bluetooth settings')}</button></div></div>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
@@ -739,6 +741,7 @@ export function MusicShell({
                 {tr(simulated ? "SIMULATIE" : "MUSIC ASSISTANT")} /{tr(" ")}
                 {tr(playback.playerName || "TuneBox")}
               </small>
+              {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
               <TrackText as="h2" text={shown.title} kind="title"/>
               <TrackText text={shown.artist} kind="artist"/>
               <TrackText text={shown.album} kind="album"/>
@@ -755,12 +758,12 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              <button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
                 </div>
-              ) : prefs.visualizer!=="off" ? (
+              ) : visualizerOn ? (
                 <AudioVisualizer sensitivity={prefs.visualizerSensitivity} response={prefs.visualizerResponse} lowPower={prefs.lowPower} timing={prefs.timing} timeline={playback} mode={prefs.visualizer} bands={prefs.visualizerBands} offline={offline} awake={startupReady&&device.displayAwake!==false&&!sleeping} paused={!playback.playing||playback.muted===true}/>
               ) : wall ? null : (
                 <SkinPanel

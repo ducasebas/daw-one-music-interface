@@ -2564,5 +2564,18 @@
   "Compilation": "Compilation",
   "Live album": "Live album",
   "Soundtrack": "Soundtrack",
-  "Tap the cover on Now Playing to turn it over: album and artist facts on the back. The search keyboard lies over the blurred cover in your skin's colours, the video switch is an icon like its neighbours, animations stand out a little more, and song radio stays lit until the queue is replaced.": "Tap the cover on Now Playing to turn it over: album and artist facts on the back. The search keyboard lies over the blurred cover in your skin's colours, the video switch is an icon like its neighbours, animations stand out a little more, and song radio stays lit until the queue is replaced."
+  "Album stories from Wikipedia": "Album stories from Wikipedia",
+  "Track radio": "Track radio",
+  "Start track radio": "Start track radio",
+  "Track radio is on": "Track radio is on",
+  "from {song}": "from {song}",
+  "Based on {song}": "Based on {song}",
+  "Similar songs keep being added after the one that plays. Playing an album or playlist ends track radio.": "Similar songs keep being added after the one that plays. Playing an album or playlist ends track radio.",
+  "Songs are waiting in the queue. Track radio replaces them; the current song keeps playing.": "Songs are waiting in the queue. Track radio replaces them; the current song keeps playing.",
+  "Starting track radio…": "Starting track radio…",
+  "Replace and start track radio": "Replace and start track radio",
+  "Restart from this song": "Restart from this song",
+  "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.": "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.",
+  "Audio analysis is paused for stability in this version.": "Audio analysis is paused for stability in this version.",
+  "Stability: the live audio measurement is switched off for now, after a reset during playback; the visualizer is hidden meanwhile. Track radio is now a mode: one tap keeps the current song playing and fills the queue with similar songs, the switch lights up and Now Playing shows which song it started from. The back of the cover tells the story of well-known albums from Wikipedia.": "Stability: the live audio measurement is switched off for now, after a reset during playback; the visualizer is hidden meanwhile. Track radio is now a mode: one tap keeps the current song playing and fills the queue with similar songs, the switch lights up and Now Playing shows which song it started from. The back of the cover tells the story of well-known albums from Wikipedia."
 }

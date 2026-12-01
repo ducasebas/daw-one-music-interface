@@ -32,15 +32,16 @@ test('display choices save and restore without resetting speaker gain or playbac
  await page.getByRole('button',{name:'Reset visualizer appearance',exact:true}).click();await page.getByRole('button',{name:'Save',exact:true}).click();saved=await(await page.request.get('/api/preferences')).json();expect(saved.prefs.visualizerSensitivity).toBe(0);expect(saved.prefs.graphicsMode).toBe('smooth');
  await page.getByRole('button',{name:'All settings',exact:true}).click();await page.getByRole('button',{name:'Now Playing',exact:true}).first().click();await expect(page.locator('.music2')).toHaveAttribute('data-performance','smooth');await expect(page.locator('.header-clock')).toHaveCount(0);
 });
-test('radio shows immediate pending feedback, binds the song, and asks before replacing queued music',async({page})=>{
+test('track radio starts in one tap with pending feedback, binds the song, and asks only when songs are waiting',async({page})=>{
  await configure(page);const state=await(await page.request.get('/api/state')).json(),key='a'.repeat(64);
  state.mode='music-assistant';state.musicAssistant={connected:true,status:'connected',controlEnabled:true};state.playback.queue[0].mediaKey=key;
  await page.route('**/api/state',r=>r.fulfill({json:state}));await page.route('**/api/events',r=>r.fulfill({contentType:'text/event-stream',body:'data: '+JSON.stringify(state)+'\n\n'}));
  const calls=[];let release;
  await page.route('**/api/library/radio',async r=>{calls.push(r.request().postDataJSON());if(calls.length===1){await new Promise(resolve=>release=resolve);return r.fulfill({status:409,json:{code:'queue-not-empty',upcoming:2}});}return r.fulfill({json:state});});
- await page.goto(url);const radio=page.getByRole('button',{name:'Start song radio',exact:true});await expect(radio).toHaveCount(1);expect(await radio.evaluate(n=>!!n.closest('.m2-player'))).toBe(true);await radio.click();const dialog=page.getByRole('dialog',{name:'Start song radio',exact:true});
- await dialog.getByRole('button',{name:'Start radio',exact:true}).click();await expect(dialog.getByRole('button',{name:'Starting radio…'})).toBeDisabled();await expect.poll(()=>calls.length).toBe(1);release();
- await expect(dialog).toContainText('Starting radio will replace it.');expect(calls[0]).toEqual({mediaKey:key,confirmReplace:false});await dialog.getByRole('button',{name:'Replace queue and start radio',exact:true}).click();await expect(dialog).toHaveCount(0);expect(calls[1]).toEqual({mediaKey:key,confirmReplace:true});
+ await page.goto(url);const radio=page.getByRole('button',{name:'Start track radio',exact:true});await expect(radio).toHaveCount(1);expect(await radio.evaluate(n=>!!n.closest('.m2-player'))).toBe(true);
+ await radio.click();await expect(radio).toHaveAttribute('aria-busy','true');await expect.poll(()=>calls.length).toBe(1);release();
+ const dialog=page.getByRole('dialog',{name:'Track radio',exact:true});
+ await expect(dialog).toContainText('the current song keeps playing');expect(calls[0]).toEqual({mediaKey:key,confirmReplace:false});await dialog.getByRole('button',{name:'Replace and start track radio',exact:true}).click();await expect(dialog).toHaveCount(0);expect(calls[1]).toEqual({mediaKey:key,confirmReplace:true});
 });
 test('the installed-build restart warning is painted before acknowledgement, and required restart can return to settings',async({page})=>{
  await configure(page);const info=await(await page.request.get('/api/updates')).json(),commit='b'.repeat(40);let phase='await-screen',acks=0;

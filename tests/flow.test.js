@@ -64,7 +64,8 @@ function radioFixture(){
 }
 test('song radio binds to the current server song, asks before replacing queued music and sends one guarded command',async()=>{
  const f=radioFixture();f.s.playback.queue.push({id:'next'});await assert.rejects(()=>f.library.startRadio(f.key),e=>e.code==='queue-not-empty');assert.equal(f.calls.filter(([c])=>c==='player_queues/play_media').length,0);
- await f.library.startRadio(f.key,{confirmReplace:true});assert.deepEqual(f.calls.at(-1),['player_queues/play_media',{queue_id:'pi',media:f.item.uri,option:'replace',radio_mode:true}]);
+ await f.library.startRadio(f.key,{confirmReplace:true});assert.deepEqual(f.calls.find(([c])=>c==='player_queues/play_media'),['player_queues/play_media',{queue_id:'pi',media:f.item.uri,option:'replace_next',radio_mode:true}]);
+ assert.equal(f.calls.filter(([c])=>c==='player_queues/play_media').length,1);
 });
 test('song radio refuses a changed song, room, high/unknown volume, read-only player or unavailable source',async()=>{
  for(const edit of [f=>f.s.playback.volume=90,f=>f.s.playback.volume=null,f=>f.s.config.controlEnabled=false,f=>f.item.available=false,f=>f.item.uri='library://track/other',f=>f.s.transport.command=async()=>{f.s.playerId='other';return {current_item:{media_item:f.item}};}]){
@@ -91,4 +92,17 @@ test('interrupted restart progress expires visibly, a later boot finishes it, an
  const save=(phase,updatedUptime)=>writeFileSync(file,JSON.stringify({...job,bootId,phase,updatedUptime}));
  save('await-screen',uptime()-500);assert.equal(updateRestart(file,bootId).phase,'required');
  save('countdown',uptime());const status=updateRestart(file,bootId);assert.equal(status.phase,'countdown');assert.equal(restartBlocksControls(status,commit),true);assert.equal(restartBlocksControls(status,'b'.repeat(40)),false);assert.equal(restartBlocksControls({...status,phase:'required'},commit),false);assert.equal(updateRestart(file,'another-boot').phase,'complete');
+});
+
+// 3.21
+test('track radio keeps the current song playing and drops a repeated seed song right after it',async()=>{
+ const f=radioFixture();
+ f.s.transport.command=async(c,a)=>{f.calls.push([c,a]);if(c==='player_queues/get')return {current_index:4,current_item:{media_item:f.item}};if(c==='player_queues/items')return [{queue_item_id:'dup',media_item:{uri:f.item.uri}}];return {};};
+ await f.library.startRadio(f.key);
+ const play=f.calls.find(([c])=>c==='player_queues/play_media');assert.equal(play[1].option,'replace_next');
+ assert.deepEqual(f.calls.find(([c])=>c==='player_queues/items')[1],{queue_id:'pi',limit:1,offset:5});
+ assert.deepEqual(f.calls.at(-1),['player_queues/delete_item',{queue_id:'pi',item_id_or_index:'dup'}]);
+ const g=radioFixture();
+ g.s.transport.command=async(c,a)=>{g.calls.push([c,a]);if(c==='player_queues/get')return {current_index:0,current_item:{media_item:g.item}};if(c==='player_queues/items')return {items:[{queue_item_id:'other',media_item:{uri:'library://track/2'}}]};return {};};
+ await g.library.startRadio(g.key);assert.equal(g.calls.some(([c])=>c==='player_queues/delete_item'),false);
 });
