@@ -1,27 +1,30 @@
-/* 3.19 MOTION: short entrances between the screens people use most. Only opacity and transform, so the
+/* 3.19 MOTION (3.20: a little more pronounced): short entrances between the screens people use most. Only opacity and transform, so the
  * GPU composites them; "Animations" in Display settings (or the Pi 3 profile) switches all of it off. */
-@keyframes tb-page-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes tb-rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-@keyframes tb-art-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes tb-page-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes tb-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes tb-art-in{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
 @keyframes tb-fade{from{opacity:0}to{opacity:1}}
-@keyframes tb-drop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-@keyframes tb-pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
-@keyframes tb-rest-in{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes tb-drop{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:none}}
+@keyframes tb-pop{from{opacity:0;transform:scale(.9) translateY(12px)}to{opacity:1;transform:none}}
+@keyframes tb-art-swap{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+/* Tiles and list rows only scale in, so they never stick out of their list and add a scrollbar. */
+@keyframes tb-tile-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes tb-rest-in{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){
  /* Page changes: the content area remounts per page. */
- .music2[data-animations="on"][data-navigated][data-performance] .m2-content{animation:tb-page-in 280ms cubic-bezier(.2,.8,.2,1) both!important}
+ .music2[data-animations="on"][data-navigated][data-performance] .m2-content{animation:tb-page-in 340ms cubic-bezier(.2,.8,.2,1) both!important}
  .music2[data-animations="on"][data-navigated][data-performance][data-motion="forward"] .m2-content{animation-name:m2-forward!important}
  .music2[data-animations="on"][data-navigated][data-performance][data-motion="back"] .m2-content{animation-name:m2-back!important}
  /* Lists and tiles arrive in a short cascade. */
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(-n+12){animation:tb-page-in 320ms cubic-bezier(.2,.8,.2,1) both}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(2){animation-delay:30ms}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(3){animation-delay:60ms}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(4){animation-delay:90ms}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(5){animation-delay:120ms}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(6){animation-delay:150ms}
- .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(n+7){animation-delay:180ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(-n+12){animation:tb-tile-in 380ms cubic-bezier(.2,.8,.2,1) both}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(2){animation-delay:40ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(3){animation-delay:80ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(4){animation-delay:160ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(5){animation-delay:160ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(6){animation-delay:200ms}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(n+7){animation-delay:240ms}
  /* Waking from rest into Now Playing: the cover grows in, the title rises, the controls follow. */
- .music2[data-animations="on"][data-entering] .m2-playing .real-artwork,.music2[data-animations="on"][data-entering] .m2-playing .m2-cover{animation:tb-art-in 620ms cubic-bezier(.16,1,.3,1) both}
+ .music2[data-animations="on"][data-entering] .m2-playing .real-artwork,.music2[data-animations="on"][data-entering] .m2-playing .m2-cover{animation:tb-art-in 720ms cubic-bezier(.16,1,.3,1) both}
  .music2[data-animations="on"][data-entering] .m2-track{animation:tb-rise 560ms cubic-bezier(.16,1,.3,1) 120ms both}
  .music2[data-animations="on"][data-entering] .m2-artwork-controls,.music2[data-animations="on"][data-entering] .np-widgets{animation:tb-rise 560ms cubic-bezier(.16,1,.3,1) 220ms both}
  .music2[data-animations="on"][data-entering] .m2-player{animation:tb-rise 600ms cubic-bezier(.16,1,.3,1) 260ms both}
@@ -32,10 +35,18 @@
  .music2[data-animations="on"] .sleep-surface :is(.sleep-clock,.sleep-now-playing){animation:tb-rise 800ms cubic-bezier(.16,1,.3,1) 150ms both}
  /* Dialogs and sheets open with a small pop over a fading backdrop. */
  /* Only dialogs that open once per tap: the touch keyboard and wizards re-render their dialogs while typing. */
- .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]{animation:tb-pop 220ms cubic-bezier(.2,.8,.2,1)}
- .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]::backdrop{animation:tb-fade 220ms ease-out}
+ .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]{animation:tb-pop 280ms cubic-bezier(.2,.8,.2,1)}
+ .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]::backdrop{animation:tb-fade 280ms ease-out}
  /* Now Playing widgets and the share and radio buttons. */
- .music2[data-animations="on"] .np-widget{animation:tb-page-in 360ms cubic-bezier(.2,.8,.2,1) both}
+ .music2[data-animations="on"] .np-widget{animation:tb-fade 520ms ease-out both}
+ /* 3.20: the cover turns over to show album facts; a new cover settles in after a track change. */
+ .music2[data-animations="on"] .artwork-flipper{transition:transform 680ms cubic-bezier(.3,1.25,.4,1)}
+ .music2[data-animations="on"] .real-artwork img.artwork-fade-in{animation:tb-art-swap 520ms cubic-bezier(.16,1,.3,1) both}
+ .music2[data-animations="on"] .album-back>*{animation:tb-tile-in 420ms cubic-bezier(.2,.8,.2,1) both}
+ .music2[data-animations="on"] .real-artwork[data-flipped] .album-back>:nth-child(2){animation-delay:60ms}
+ .music2[data-animations="on"] .real-artwork[data-flipped] .album-back>:nth-child(n+3){animation-delay:120ms}
+ .music2[data-animations="on"] .real-artwork:not([data-flipped]) .album-back>*{animation:none}
  .music2[data-animations="on"] :is(.m2-radio,.m2-keep-playing,.m2-visualizer-toggle,.m2-share){transition:color 200ms,border-color 200ms,background-color 200ms}
 }
+.music2[data-animations="off"] .artwork-flipper{transition:none}
 .music2[data-animations="off"] .m2-content,.music2[data-animations="off"] .sleep-surface,.music2[data-animations="off"] dialog[open]{animation:none!important}

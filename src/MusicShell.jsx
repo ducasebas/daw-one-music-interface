@@ -37,6 +37,7 @@ import {NowPlayingBackdrop,NowPlayingWidgets,HeaderClock} from './NowPlayingExtr
 import {PartySheet} from './PartySheet.jsx';
 import {LocalControl} from './LocalControl.jsx';
 import {ShareSong} from './ShareSong.jsx';
+import {AlbumBack} from './AlbumBack.jsx';
 
 const duration = (n) =>
   Number.isFinite(n)
@@ -190,6 +191,12 @@ export function MusicShell({
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
   const skipView=observeSkip(skipHold,current,Date.now()),shown=skipView.display||current,skipLoading=skipView.loading;
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
+  // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
+  // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
+  const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
+  const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
+  useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
+  useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(bluetoothActive?{...event,sourceId:bluetooth.sessionId}:event));
   const canVolume =
@@ -345,6 +352,8 @@ export function MusicShell({
       style={{
         ...themeVariables(theme),
         "--brightness": wall ? 1 : prefs.brightness / 100,
+        // 3.20: the current cover, for backgrounds that lie over the screen (the touch keyboard).
+        ...(typeof shown.artwork==='string'&&/^\/api\/artwork\/[a-f0-9]{64}$/.test(shown.artwork)?{"--now-art":`url("${shown.artwork}")`}:{}),
       }}
       data-motion={direction}
     >
@@ -723,7 +732,7 @@ export function MusicShell({
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
-              <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} />
+              <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} back={snapshot.mode==='music-assistant'&&shown.id!=='none'?<AlbumBack track={shown} open={coverFlipped}/>:null} flipped={coverFlipped} onFlip={setCoverFlipped}/>
             )}
             <div className="m2-track">
               <small>
@@ -737,12 +746,14 @@ export function MusicShell({
             </div>
             <aside>
               <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{(video||snapshot.videoConfigured!==false)&&<button
+                className="m2-video-toggle"
                 disabled={prefs.lowPower}
                 aria-pressed={video}
+                aria-label={tr(videoLabel)}
+                title={tr(videoLabel)}
                 onClick={() => update('artwork',video?'cover':'video')}
               >
-                <Icon name="film" size={16} />{tr(" ")}
-                {tr(prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork")}
+                <Icon name="film" size={30} />
               </button>}
               <button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (

@@ -55,11 +55,11 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
  assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites\} from '\.\/verify-tree\.mjs';/);
 });
-test('the candidate reaches the release installed on the owner\'s Pi (3.19.1) through the light update-tools refresh, never full system maintenance',()=>{
+test('the candidate reaches the release installed on the owner\'s Pi (3.19.2) through the light update-tools refresh, never full system maintenance',()=>{
  // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
  // Pi reset (28 November 2026). The installed planner decides, so compare against the published payload of the
- // release that is actually installed (3.19.1 since 30 November 2026).
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.19.1/host-payload.json','utf8'));
+ // release that is actually installed (3.19.2 since 1 December 2026).
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.19.2/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));

@@ -1,0 +1,39 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {tr} from '../shared/i18n.js';
+
+const types={album:'Album',single:'Single',ep:'EP',compilation:'Compilation',live:'Live album',soundtrack:'Soundtrack'};
+const fmt=s=>Number.isFinite(s)&&s>0?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:null;
+
+/** 3.20: the back of the cover on Now Playing. Facts come from Music Assistant's metadata (album year, type,
+ * label, description; artist biography). It reads them only once the cover is turned over, and shows what the
+ * song itself tells when Music Assistant has nothing more. */
+export function AlbumBack({track,open}){
+ const key=track?.mediaKey,[about,setAbout]=useState(null),[state,setState]=useState('idle'),current=useRef(key);current.current=key;
+ useEffect(()=>{setAbout(null);setState('idle');},[key]);
+ useEffect(()=>{
+  if(!open||!key||state!=='idle')return;setState('loading');
+  fetch('/api/library/about?key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(v=>{if(current.current===key){setAbout(v?.about||null);setState('done');}}).catch(()=>{if(current.current===key)setState('done');});
+ },[open,key,state]);
+ const album=about?.album||{},artist=about?.artist||{},genres=about?.genres?.length?about.genres:(track?.genres||[]).slice(0,4);
+ const line=[album.year,types[album.type]&&tr(types[album.type]),album.label].filter(Boolean).join(' · ');
+ const facts=[fmt(track?.duration)&&[tr('Length'),fmt(track.duration)],about?.popularity!=null&&[tr('Popularity'),about.popularity+'%']].filter(Boolean);
+ const empty=state==='done'&&!album.text&&!artist.text;
+ const art=typeof track?.artwork==='string'&&/^\/api\/artwork\/[a-f0-9]{64}$/.test(track.artwork)?track.artwork:null;
+ return <div className="album-back" style={art?{'--album-art':`url("${art}")`}:undefined} data-art={art?true:undefined}>
+  <section>
+   <small>{tr('Album')}</small>
+   <h3>{album.name||track?.album||track?.title}</h3>
+   {line&&<p className="album-back-line">{line}</p>}
+   {album.text&&<p className="album-back-text">{album.text}</p>}
+  </section>
+  {(artist.name||track?.artist)&&<section>
+   <small>{tr('Artist')}</small>
+   <h4>{artist.name||track?.artist}</h4>
+   {artist.text&&<p className="album-back-text">{artist.text}</p>}
+  </section>}
+  {genres.length>0&&<ul className="album-back-chips">{genres.map(g=><li key={g}>{g}</li>)}</ul>}
+  {facts.length>0&&<dl className="album-back-facts">{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+  {state==='loading'&&<p className="album-back-note" role="status"><span className="busy-spinner" aria-hidden="true"/>{tr('Looking up album facts…')}</p>}
+  {empty&&<p className="album-back-note">{tr('Music Assistant has no story about this album yet.')}</p>}
+ </div>;
+}

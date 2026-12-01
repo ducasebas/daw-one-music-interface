@@ -5,7 +5,7 @@ const safeSrc=src=>typeof src === "string" && /^\/api\/artwork\/[a-f0-9]{64}$/.t
 /** Only same-origin opaque IDs emitted by the backend; fallback is never fake cover art.
  * A new cover replaces the old one only once it has loaded (short fade), so a track change never shows a blank square.
  * `loading` overlays a calm progress ring while a skip is being confirmed. */
-export function Artwork({ src, alt = "", className = "", loading = false }) {
+export function Artwork({ src, alt = "", className = "", loading = false, back = null, flipped = false, onFlip = null }) {
   const [failed, setFailed] = useState(false),[shownSrc,setShownSrc]=useState(safeSrc(src)?src:null),[fresh,setFresh]=useState(false),pending=useRef(null);
   useEffect(() => {
     setFailed(false);
@@ -19,8 +19,7 @@ export function Artwork({ src, alt = "", className = "", loading = false }) {
     return()=>{img.onload=null;img.onerror=null;};
   }, [src]);
   const waiting=loading||(safeSrc(src)&&src!==shownSrc&&!failed);
-  return (
-    <div className={`real-artwork ${className}`} data-loading={waiting||undefined} aria-busy={waiting||undefined}>
+  const front=<>
       {shownSrc && !failed ? (
         <img
           key={shownSrc}
@@ -38,6 +37,21 @@ export function Artwork({ src, alt = "", className = "", loading = false }) {
         </span>
       )}
       {waiting&&<i className="artwork-loading" role="status" aria-label={tr("Loading the next track…")}/>}
+  </>;
+  // 3.20: on Now Playing a tap turns the cover over; the back holds facts about the album and artist.
+  if(back)return (
+    <div className={`real-artwork artwork-flippable ${className}`} data-flipped={flipped||undefined} data-loading={waiting||undefined} aria-busy={waiting||undefined}
+      tabIndex={0} title={tr(flipped?"Show cover":"About this album")}
+      onClick={e=>{if(!e.target.closest?.('a'))onFlip?.(!flipped);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onFlip?.(!flipped);}}}>
+      <div className="artwork-flipper">
+        <div className="artwork-face artwork-front" aria-hidden={flipped||undefined}>{front}</div>
+        <div className="artwork-face artwork-back" aria-hidden={!flipped||undefined}>{back}</div>
+      </div>
+    </div>
+  );
+  return (
+    <div className={`real-artwork ${className}`} data-loading={waiting||undefined} aria-busy={waiting||undefined}>
+      {front}
     </div>
   );
 }

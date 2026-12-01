@@ -58,6 +58,9 @@ jobs:
           gh release edit "$tag" --draft=false
       - if: steps.ready.outputs.publish == 'true'
         name: Verify public channel selects this signed release
+        # 3.20: the anonymous release list can lag for hours; see confirmChannel in check-channel.mjs.
+        timeout-minutes: 150
         env:
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node deploy/ota/check-channel.mjs "$TESTED_SHA"

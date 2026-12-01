@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.01-motion.3",
-  label: "GUI 3.19.2 · MOTION",
+  id: "2026.12.01-one.1",
+  label: "GUI 3.20.0 · ONE",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Powering off now needs a 1.5-second hold on the button, so a stray or misplaced tap can no longer shut TuneBox down. Includes everything from 3.19.1: local volume in groups, Spotify sharing, animations and gentle installs.",
+  notes: "Tap the cover on Now Playing to turn it over: album and artist facts on the back. The search keyboard lies over the blurred cover in your skin's colours, the video switch is an icon like its neighbours, animations stand out a little more, and song radio stays lit until the queue is replaced.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

@@ -4,6 +4,21 @@ import { mediaKinds, publicMedia,mediaSources,musicSources,mediaImage } from "..
 import {validPlaylistUrl} from "../shared/share.js";
 import {trackGenres} from "../shared/automatic-dsp.js";
 export const searchPage = 12;
+const plain=(v,max)=>typeof v==='string'?v.replace(/<[^>]*>/g,' ').replace(/&(amp|quot|#39|lt|gt);/g,m=>({'&amp;':'&','&quot;':'"','&#39;':"'",'&lt;':'<','&gt;':'>'})[m]).replace(/\s+/g,' ').trim().slice(0,max):'';
+const sentences=(v,max)=>{const t=plain(v,4000);if(t.length<=max)return t;const cut=t.slice(0,max),end=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '));return end>max*.4?cut.slice(0,end+1):cut.replace(/\s+\S*$/,'')+'…';};
+/** 3.20: the facts shown on the back of the cover, from Music Assistant items (track, album, artist). */
+export function aboutFacts(track,album,artist){
+  const year=[album?.year,track?.album?.year,track?.year].find(y=>Number.isInteger(y)&&y>1800&&y<3000)||null;
+  const type=['album','single','ep','compilation','live','soundtrack'].includes(album?.album_type)?album.album_type:null;
+  const genres=trackGenres(album?.metadata?.genres||track?.metadata?.genres||artist?.metadata?.genres).slice(0,4);
+  return {
+    album:{name:plain(album?.name||track?.album?.name,120),year,type,label:plain(album?.metadata?.label,80)||null,
+      text:sentences(album?.metadata?.description||album?.metadata?.review,420)},
+    artist:{name:plain(artist?.name||track?.artists?.[0]?.name,120),text:sentences(artist?.metadata?.description,420)},
+    genres,
+    popularity:Number.isFinite(track?.metadata?.popularity)?Math.max(0,Math.min(100,Math.round(track.metadata.popularity))):null,
+  };
+}
 export class MusicLibrary {
   constructor(service) {
     this.service = service;
@@ -27,6 +42,25 @@ export class MusicLibrary {
       tracks:tracks.length||null,artists:top(count).slice(0,4),genres:top(genres).slice(0,3),
       songs:tracks.slice(0,3).map(t=>({title:String(t.name||'').slice(0,120),artist:(t.artists||[]).map(a=>a?.name).filter(Boolean).join(', ').slice(0,120)})).filter(t=>t.title)};
     this.sharePreview={id,at:Date.now(),value};
+    return value;
+  }
+  /** 3.20: facts for the back of the album cover: album year, type, label, genres and description,
+   * and a short artist biography, read from Music Assistant's metadata for the current song.
+   * Read-only; cached per song for ten minutes. Missing metadata simply leaves fields empty. */
+  async about(mediaKey) {
+    const s=this.service,current=s.playback?.queue?.[s.playback?.index||0];
+    if(typeof mediaKey!=='string'||!/^[a-f0-9]{64}$/.test(mediaKey)||mediaKey!==current?.mediaKey)throw Error('The song changed.');
+    this.aboutCache??=new Map();
+    const hit=this.aboutCache.get(mediaKey);if(hit&&Date.now()-hit.at<600000)return hit.value;
+    if(s.status!=='connected'||!s.queueId)throw Error('Music Assistant is unavailable');
+    const queue=await s.transport.command('player_queues/get',{queue_id:s.queueId});
+    const item=queue?.current_item?.media_item;
+    if(!item||typeof item.uri!=='string'||createHash('sha256').update(item.uri).digest('hex')!==mediaKey)throw Error('The song changed.');
+    const full=async uri=>{if(typeof uri!=='string'||uri.length>2048)return null;try{const v=await s.transport.command('music/item_by_uri',{uri});return v&&typeof v==='object'?v:null;}catch{return null;}};
+    const [album,artist]=await Promise.all([full(item.album?.uri),full(item.artists?.[0]?.uri)]);
+    const value=aboutFacts(item,album,artist);
+    this.aboutCache.set(mediaKey,{at:Date.now(),value});
+    if(this.aboutCache.size>40)this.aboutCache.delete(this.aboutCache.keys().next().value);
     return value;
   }
   remember(item) {

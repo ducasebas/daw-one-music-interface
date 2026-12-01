@@ -3,20 +3,24 @@ import {Modal} from './Modal.jsx';
 import {Icon} from './Icon.jsx';
 import {tr} from '../shared/i18n.js';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
+import {radioMemory,radioStarted} from '../shared/radio.js';
+// 3.20: one memory for every radio button, kept across page changes and reloads.
+const storeKey='tunebox.radio';
+let remembered=(()=>{try{const v=JSON.parse(localStorage.getItem(storeKey)||'null');return v&&typeof v.queueId==='string'&&Array.isArray(v.ids)?v:null;}catch{return null;}})();
+function remember(memory){if(memory===remembered)return;remembered=memory;try{memory?localStorage.setItem(storeKey,JSON.stringify(memory)):localStorage.removeItem(storeKey);}catch{}}
 export function SongRadio({snapshot,offline,onSnapshot,variant}){
  const [open,setOpen]=useState(false),[pending,setPending]=useState(false),[error,setError]=useState(''),[replace,setReplace]=useState(false),seed=useRef(null),busy=useRef(false),updates=useDeviceUpdates();
  const track=snapshot.playback?.queue?.[snapshot.playback?.index||0];
  const available=!offline&&snapshot.mode==='music-assistant'&&snapshot.musicAssistant?.connected&&track?.mediaKey;
- // 3.19: the footer icon stays highlighted while radio mode is on. Music Assistant reports it through the
- // queue's radio source; older versions report nothing, so then a radio started here counts until the queue changes.
- const queueId=snapshot.playback?.queueId||null,[started,setStarted]=useState(null);
- useEffect(()=>{if(started&&started!==queueId)setStarted(null);},[queueId,started]);
- const radioOn=snapshot.playback?.radio===true||snapshot.playback?.radio==null&&!!started&&started===queueId;
+ // 3.20: the footer icon stays highlighted while radio mode is on: when Music Assistant reports it, or from the
+ // moment radio was started here until the queue is replaced (see shared/radio.js).
+ const [,setStarted]=useState(0),state=radioMemory(remembered,snapshot.playback);remember(state.memory);
+ const radioOn=state.on;
  async function start(){
   if(busy.current)return;busy.current=true;setPending(true);setError('');
   try{const r=await fetch('/api/library/radio',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':updates.info?.controlToken||''},body:JSON.stringify({mediaKey:seed.current?.key,confirmReplace:replace}),signal:AbortSignal.timeout(15000)});const v=await r.json();
    if(!r.ok){if(v.code==='queue-not-empty'){setReplace(true);return;}throw Error(v.error||'Radio could not start.');}
-   onSnapshot?.(v);setStarted(v?.playback?.queueId||queueId);setOpen(false);
+   remember(radioStarted(v?.playback?.queueId?v.playback:snapshot.playback));setStarted(n=>n+1);onSnapshot?.(v);setOpen(false);
   }catch(e){setError(e.name==='TimeoutError'?'The request timed out. Check the queue before trying again.':e.message);}finally{setPending(false);busy.current=false;}
  }
  const openDialog=()=>{seed.current={key:track.mediaKey,title:track.title};setReplace(false);setError('');setOpen(true);};
