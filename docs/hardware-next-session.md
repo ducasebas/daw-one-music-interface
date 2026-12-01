@@ -41,6 +41,19 @@ The supply was the GaN charger, with music paused.
 - **Reading.** The same pattern as 30 November: a hang during the large card writes right after the download. Whether the card or a supply dip behind it is the cause is not established. Both resets that day were on the GaN charger.
 - **Advice given.** Shut down cleanly, switch to the Apple 90 W supply, start the 1 s `get_throttled` logger, and install again. If it hangs again on the Apple supply without undervoltage, the card is the next step.
 
+## 1 December 2026, 16:53: second 3.21.0 attempt, again reset by the watchdog
+
+The owner did not say which charger was in use.
+- **The run.** The download finished in two seconds (16:53:20–22), then `verifying`. The journal stops at 16:54:01.
+- **Reset reason.** The restart watch recorded `"reason":"watchdog"`; its last heartbeat was at 16:53:47.
+- **The 1 s `get_throttled` logger.** It logged `0x0` at 16:53:12, at 16:53:42 and at 16:54:20, a minute into `verifying`. The sticky bits show no undervoltage since boot up to that moment. The logger syncs each line, which explains why its last line is later than the journal's.
+- **Pattern.** Three hangs at the same step: right after the download, during extraction and verification (heavy card writes). One was on 30 November, two on 1 December. None had a kernel error or undervoltage record.
+- **Reading.** This points to the 8 GB 2018 card hanging under sustained writes, rather than a supply dip. A dip in the last second cannot be excluded.
+- **Advice.**
+  - Stop installing on this card and stay on 3.20.0.
+  - Switch the PCM measurement off by hand, because 3.21.0 is not installed and `audio-analysis.json` is still `true`.
+  - Move to the new card, and run a read-only `dumpe2fs -h` check for filesystem errors.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.
