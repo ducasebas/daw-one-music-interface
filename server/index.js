@@ -491,6 +491,11 @@ app.get('/api/share/playlist',async(q,r)=>{
  if(!library)return r.json({playlist:null,url});
  try{r.set('Cache-Control','no-store').json({playlist:await library.sharePlaylist(url),url});}catch{r.json({playlist:null,url});}
 });
+app.get('/api/library/about',async(q,r)=>{
+ r.set('Cache-Control','no-store');
+ if(!library)return r.json({about:null});
+ try{r.json({about:await library.about(typeof q.query.key==='string'?q.query.key:'')});}catch{r.json({about:null});}
+});
 app.get("/api/library", async (q, r) => {
   if (!library)
     return r
