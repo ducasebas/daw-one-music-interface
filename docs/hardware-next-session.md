@@ -65,6 +65,22 @@ The owner did not say which charger was in use.
   - short, at low volume, with the `get_throttled` logger running and the INA228 logger if available;
   - with the owner present, so it can be reverted at once.
 
+## 1 December 2026, ~18:25: PCM test on the Apple supply ends in power-on resets
+
+The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the Apple 90 W supply and the new card, with the 1 s `get_throttled` logger running.
+- **The test boot.** The logger showed `0x0` up to its last line, 18:24:50, at 58–66 °C. Then the Pi switched off, with the red LED. The flag never changed in time to be logged before the reset, so the drop was abrupt.
+- **The next boot (−1, 27 s).**
+  - "Undervoltage detected" 3 s after boot, "Voltage normalised" 2 s later.
+  - The owner removed `DAW_PCM_ANALYSIS=on` and restarted TuneBox.
+  - Seconds later the Pi reset again: restart watch `"reason":"power"`.
+  - The timestamps of these boots overlap, because the Pi has no clock until NTP syncs.
+- **The current boot.** `get_throttled` is `0x50000`: undervoltage and throttling have occurred since boot, with the measurement already locked again.
+- **Reading.** On both chargers, the Pi's 5 V input collapses under load bursts: the measurement, a boot, a service restart. That is no longer a charger-only or measurement-only question. The measurement adds enough steady load to trigger it within half an hour; without it, the box had run a night and a day on the GaN charger.
+- **Next, read-only.** Run the 275 Hz INA228 peak logger (`tb-power-peaks`) next to the `get_throttled` logger. It tells two cases apart:
+  - **The 20 V input sags:** the source or the PD side is at fault.
+  - **The input holds while the Pi reports undervoltage:** the HAT's 5 V regulator or the 5 V path into the Pi is at fault.
+- **Not allowed.** No PD experiments, no forced currents and no attempts to provoke a reset.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.
