@@ -2577,7 +2577,6 @@
   "Restart from this song": "Restart from this song",
   "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.": "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.",
   "Audio analysis is paused for stability in this version.": "Audio analysis is paused for stability in this version.",
-  "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.": "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.",
   "Screen off": "Screen off",
   "Music keeps playing": "Music keeps playing",
   "Restart TuneBox": "Restart TuneBox",
@@ -2589,5 +2588,6 @@
   "Now set by the light sensor. Moving the slider switches to manual.": "Now set by the light sensor. Moving the slider switches to manual.",
   "{count} songs waiting": "{count} songs waiting",
   "Finding songs": "Finding songs",
-  "Finding similar songs": "Finding similar songs"
+  "Finding similar songs": "Finding similar songs",
+  "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.": "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut."
 }
