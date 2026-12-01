@@ -7,10 +7,21 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
 - **Observed by the owner.** On 3.20.0 the TuneBox switched off during playback, and the red LED flashed. The only recent difference the owner names is that the PCM measurement (audio analysis) was on. They suspect it causes the crash.
 - **Not yet established.** The cause. The PCM measurement runs a native reader plus an FFT worker, so it adds steady CPU load during playback. That fits both the earlier 5 V margin question and the card question, but nothing has been measured yet.
 - **Response.** 3.21.0 suspends the PCM measurement on the device (see [update-3-21-0.md](update-3-21-0.md)), so the test is whether resets during playback stop.
-- **Read-only checks requested after the restart:**
-  - `journalctl -b -1`;
-  - `vcgencmd get_throttled`;
-  - the kernel log of the previous boot for undervoltage, mmc and watchdog lines.
+- **Read-only output after the restart (owner, 16:07):**
+  - **Reset reason:** TuneBox's restart watch recorded `"reason":"power"` (bootloader `rsts` power-on reset), not `watchdog`. So the Pi lost or browned out its supply; it was not a software hang, which the 3-minute hardware watchdog would have reset.
+  - **Previous boot (09:41–15:52), last logged second 15:52:08:**
+    - no kernel panic, oom, segfault, mmc or v3d error;
+    - no "Undervoltage detected" line in the saved journal;
+    - the log simply stops during normal activity: the health probe OK at 15:51:54, avahi at 15:52:08.
+    - At 15:51:26–27 a stream stopped and restarted. The amplifier reported its usual "Clock fault" at clock start, cleared it and unmuted at −9 dB.
+    - The manager answered `measurement-status` at 15:50:05 and 15:50:21.
+  - **Settings and state now:** `audio-analysis.json` says `enabled:true`. `get_throttled` shows `0x0` for the 11 minutes since the restart, at 52 °C. There is no `pmic_read_adc` output, which fits a Pi 4 (BCM2711 addresses in the log).
+  - **The LED:** the owner saw the red LED flashing. On a Pi 4 that LED blinks when the 5 V input drops below its threshold.
+- **Reading.** A power-on reset with a flashing red LED points to the 5 V supply dipping, not to the PCM software crashing. The PCM reader and FFT worker cannot cause a power-on reset themselves. They add some CPU load, and so some current, during playback, which can tip a marginal supply.
+- **Not established.**
+  - Why the supply dipped: the charger in use, the PD contract, the cable, or an amplifier peak.
+  - Whether the measurement was the deciding load: the runtime's PCM events go to TuneBox's own runtime log, not the journal.
+  - The missing undervoltage journal line is not conclusive, because the last seconds before a power loss may not reach the card.
 
 ## Retained observations
 

@@ -23,7 +23,7 @@ The owner asked for radio to start more smoothly, be called "Track radio", get a
 
 ## Hotfix: PCM measurement suspended
 
-**Observed.** On 1 December 2026 the owner's TuneBox switched off during playback, with a flashing red LED. The PCM measurement was on, and the owner names it as the only recent difference. The cause is not established, and the hardware notes list the requested read-only checks.
+**Observed.** On 1 December 2026 the owner's TuneBox switched off during playback, with a flashing red LED. The PCM measurement was on, and the owner names it as the only recent difference. The owner's read-only output points to a power-on reset: the 5 V supply dipped, which the flashing red LED of a Pi 4 also signals. It was not a software hang. The measurement adds CPU load during playback, so suspending it lowers the load on a marginal supply; it does not fix the supply. Details are in the [hardware notes](hardware-next-session.md).
 
 The owner asked to switch the measurement off entirely in 3.21.0, in case that is the problem.
 
