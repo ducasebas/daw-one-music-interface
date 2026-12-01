@@ -2,7 +2,11 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.21.0 RADIO — approved
+## GUI 3.21.0 RADIO — published
+
+Merged via PR #42 as `ccb419a72208e1fc82c2abaef873b776e663ca51` on 1 December 2026, after all six PR CI jobs passed on head `97f6133`. The publish workflow passed, including its channel check, with no warning about the anonymous list lagging.
+
+Verified independently from this session: the selector chooses commit `ccb419a` and release `2026.12.01-radio.1`, with no failed candidates. Not yet installed on the owner's Pi.
 
 ### Approval
 
