@@ -86,7 +86,7 @@ test('3.20.1 wikipedia: Spotify suffixes are ignored, other artists\' albums and
   assert.equal(await wikipediaStory({kind:'artist',name:'Adele',fetch:disamb.fetch}),null);
   assert.equal(await wikipediaStory({kind:'artist',name:'Adele',fetch:async()=>{throw Error('offline');}}),null);
 });
-test('3.20.1 about: Wikipedia fills only missing stories, and not when switched off',async()=>{
+test('3.20.1 about: Wikipedia fills only a missing album story, never the artist, and nothing when switched off',async()=>{
   const uri='spotify://track/9',key=createHash('sha256').update(uri).digest('hex');
   const transport={command:async(cmd,args)=>cmd==='player_queues/get'?{current_item:{media_item:{uri,album:{uri:'spotify://album/2',name:'Rumours'},artists:[{uri:'spotify://artist/3',name:'Fleetwood Mac'}]}}}
     :args.uri.includes('album')?{name:'Rumours',year:1977,metadata:{}}:{name:'Fleetwood Mac',metadata:{description:'From Music Assistant.'}}};
@@ -97,7 +97,10 @@ test('3.20.1 about: Wikipedia fills only missing stories, and not when switched 
   const lib=new MusicLibrary(service,{fetch});
   const on=await lib.about(key,{lang:'en'});
   assert.match(on.album.text,/eleventh/);assert.equal(on.album.source,'Wikipedia');assert.equal(on.artist.text,'From Music Assistant.');assert.equal(on.artist.source,undefined);
-  assert.ok(urls.every(u=>!u.includes('Fleetwood%20Mac&')||u.includes('album')),'no artist lookup when Music Assistant had a biography');
+  assert.ok(urls.every(u=>u.includes('summary')||u.includes('album')),'no artist lookup');
+  // Without a Music Assistant biography the artist stays empty: no Wikipedia artist text.
+  const bare={...service,transport:{command:async(cmd,args)=>cmd==='player_queues/get'?await transport.command(cmd,args):args.uri.includes('album')?{name:'Rumours',metadata:{}}:{name:'Fleetwood Mac',metadata:{}}}};
+  const v=await new MusicLibrary(bare,{fetch}).about(key,{lang:'en'});assert.equal(v.artist.text,'');assert.match(v.album.text,/eleventh/);
   const n=urls.length;const off=await lib.about(key,{lang:'en',online:false});
   assert.equal(off.album.text,'');assert.equal(urls.length,n);
 });

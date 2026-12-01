@@ -19,7 +19,8 @@ export function aboutFacts(track,album,artist){
     popularity:Number.isFinite(track?.metadata?.popularity)?Math.max(0,Math.min(100,Math.round(track.metadata.popularity))):null,
   };
 }
-/** 3.20.1: short stories from Wikipedia when Music Assistant has no album or artist description.
+/** 3.20.1: a short album story from Wikipedia when Music Assistant has no album description (artists stay with
+ * Music Assistant; the artist branch is kept for matching tests and possible later use).
  * Only the album and artist names are sent; a page counts only when its title matches and its description says
  * it is an album or a music artist. The interface language comes first, English second. */
 const fold=v=>String(v||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s*[([].*?[)\]]\s*/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
@@ -89,14 +90,11 @@ export class MusicLibrary {
     const full=async uri=>{if(typeof uri!=='string'||uri.length>2048)return null;try{const v=await s.transport.command('music/item_by_uri',{uri});return v&&typeof v==='object'?v:null;}catch{return null;}};
     const [album,artist]=await Promise.all([full(item.album?.uri),full(item.artists?.[0]?.uri)]);
     const value=aboutFacts(item,album,artist);
-    // 3.20.1: Music Assistant often has no descriptions; then ask Wikipedia (Display → Album stories from Wikipedia).
-    if(online){
-      const [a,b]=await Promise.all([
-        value.album.text||!value.album.name?null:wikipediaStory({kind:'album',name:value.album.name,artist:value.artist.name,lang,fetch:this.fetch}),
-        value.artist.text||!value.artist.name?null:wikipediaStory({kind:'artist',name:value.artist.name,lang,fetch:this.fetch}),
-      ]);
+    // 3.20.1: Music Assistant often has no album description; then ask Wikipedia (Display → Album stories from Wikipedia).
+    // The artist always comes from Music Assistant's own metadata (owner's choice, 1 December 2026).
+    if(online&&!value.album.text&&value.album.name){
+      const a=await wikipediaStory({kind:'album',name:value.album.name,artist:value.artist.name,lang,fetch:this.fetch});
       if(a)Object.assign(value.album,{text:a.text,source:a.source,url:a.url});
-      if(b)Object.assign(value.artist,{text:b.text,source:b.source,url:b.url});
     }
     this.aboutCache.set(cacheKey,{at:Date.now(),value});
     if(this.aboutCache.size>40)this.aboutCache.delete(this.aboutCache.keys().next().value);

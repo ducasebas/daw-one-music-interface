@@ -3,7 +3,7 @@ export const release = Object.freeze({
   id: "2026.12.01-one.2",
   label: "GUI 3.20.1 · ONE",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "The back of the cover now tells the story of well-known albums and artists from Wikipedia when Music Assistant has none, in Dutch when available. Display → Now Playing has a switch to turn this off.",
+  notes: "The back of the cover now tells the story of well-known albums from Wikipedia when Music Assistant has none, in Dutch when available; the artist still comes from Music Assistant. Display → Now Playing has a switch to turn this off.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

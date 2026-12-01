@@ -13,11 +13,10 @@ The Spotify Web API offers no album descriptions or artist biographies, only nam
 ## Change
 
 `wikipediaStory` in `server/music-library.js`:
-1. **When it runs.** Only for a story Music Assistant does not have. Music Assistant's own description still comes first.
-2. **What it sends.** Only the album name, the artist name and the word "album", to `https://<lang>.wikipedia.org`: the search API (`/w/rest.php/v1/search/page`) and then the page summary (`/api/rest_v1/page/summary`). The interface language comes first (Dutch), English second.
+1. **When it runs.** Only for the album, and only when Music Assistant has no album description. The artist always comes from Music Assistant's own metadata, which already has biographies for many artists (the owner's choice, 1 December 2026).
+2. **What it sends.** Only the album name, the artist name (to find the right album) and the word "album", to `https://<lang>.wikipedia.org`: the search API (`/w/rest.php/v1/search/page`) and then the page summary (`/api/rest_v1/page/summary`). The interface language comes first (Dutch), English second.
 3. **Strict matching.** A page counts only when all of these hold:
    - **Album:** the title matches the album name, after Spotify suffixes such as "- Remastered" or "(Deluxe)" are cut off; its short description, or else its excerpt, says it is an album; and it names the artist.
-   - **Artist:** the title matches the artist name, ignoring a qualifier such as "(band)"; and the description says it is a band, singer, musician or similar.
    - **Never used:** disambiguation pages.
 4. **Limits.** The text is cut at a sentence boundary, at most 420 characters. Each request has a 6-second timeout. Offline or failing requests simply leave the story empty. Results are cached per song and language for ten minutes.
 5. **Attribution.** The back names the source ("Source: Wikipedia"), as the CC BY-SA licence asks.
@@ -33,8 +32,8 @@ No `deploy/` changes, so the update takes the light path. The light-path fixture
   - title, album-word and artist checks;
   - Spotify suffixes;
   - another artist's album rejected;
-  - non-music pages skipped;
+  - the matcher also skips non-music pages for artists (kept for later use; no artist lookup is made);
   - disambiguation and offline give nothing;
-  - `about()` fills only missing stories and sends nothing when switched off.
+  - `about()` fills only a missing album story, never the artist, and sends nothing when switched off.
 - **Browser test:** the source line on the back, the language parameter, and the setting's default.
 - **Not verified:** live Wikipedia. Wikipedia is not reachable from the build environment, so the response formats are the documented ones, not observed here. The real check is on the owner's TuneBox.
