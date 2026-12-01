@@ -29,6 +29,18 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
   - Whether the measurement was the deciding load: the runtime's PCM events go to TuneBox's own runtime log, not the journal.
   - The missing undervoltage journal line is not conclusive, because the last seconds before a power loss may not reach the card.
 
+## 1 December 2026, 16:41: 3.21.0 install attempt reset by the watchdog
+
+The supply was the GaN charger, with music paused.
+- **The run.** The 3.20.0 updater downloaded 3.21.0 in two seconds (16:41:29–31), reported `verifying`, and nothing more was logged. The Pi restarted at about 16:41:40.
+- **Reset reason.** TuneBox's restart watch recorded `"reason":"watchdog"`. That is a hang reset by the hardware watchdog, unlike the power-on reset at 15:52.
+- **State after the reset.**
+  - Still on 3.20.0 (`installed.json` `e6bb20f`).
+  - The next check reported 3.21.0 `available`.
+  - `get_throttled` was `0x0`, 8 minutes after the boot.
+- **Reading.** The same pattern as 30 November: a hang during the large card writes right after the download. Whether the card or a supply dip behind it is the cause is not established. Both resets that day were on the GaN charger.
+- **Advice given.** Shut down cleanly, switch to the Apple 90 W supply, start the 1 s `get_throttled` logger, and install again. If it hangs again on the Apple supply without undervoltage, the card is the next step.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.
