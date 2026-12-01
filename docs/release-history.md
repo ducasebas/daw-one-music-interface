@@ -10,7 +10,7 @@ Verified independently from this session: the selector chooses commit `ccb419a` 
 
 **Installs.**
 - Two attempts on the old 8 GB card (16:41 and 16:53) hung in `verifying`, and the watchdog reset the Pi; it stayed on 3.20.0.
-- After the owner cloned the system to a new 128 GB card, the install at 18:01 succeeded: `verifying` 5 s, `"runtime":"reused"`, tools `unchanged`, `installed` at 18:01:20.
+- After the owner cloned the system to a new 128 GB card, the install at 18:01 succeeded: `verifying` 5 s, `"runtime":"reused"`, tools `unchanged`, `installed` at 18:01:20, on the Apple 90 W supply. The owner confirmed that track radio works.
 
 ### Approval
 
