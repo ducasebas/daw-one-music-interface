@@ -80,6 +80,7 @@ The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the App
   - **The 20 V input sags:** the source or the PD side is at fault.
   - **The input holds while the Pi reports undervoltage:** the HAT's 5 V regulator or the 5 V path into the Pi is at fault.
 - **Not allowed.** No PD experiments, no forced currents and no attempts to provoke a reset.
+- **18:32, not a crash.** A later "crash" was a normal shutdown: the journal shows `systemd-poweroff` at 18:32:27, the red LED was steady rather than fast-blinking, and the restart watch recorded no new notice.
 
 ## Retained observations
 
