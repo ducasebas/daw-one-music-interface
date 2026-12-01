@@ -33,6 +33,7 @@ export const defaults = {
   sound: {...soundDefaults},
   share: {...shareDefaults},
   animations: 'on',
+  albumStories: 'on',
 };
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
@@ -49,6 +50,7 @@ export function settings(input = {}) {
     sound: soundSettings(input.sound),
     share: shareSettings(input.share),
     animations: input.animations === 'off' ? 'off' : 'on',
+    albumStories: input.albumStories === 'off' ? 'off' : 'on',
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',

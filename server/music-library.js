@@ -19,9 +19,37 @@ export function aboutFacts(track,album,artist){
     popularity:Number.isFinite(track?.metadata?.popularity)?Math.max(0,Math.min(100,Math.round(track.metadata.popularity))):null,
   };
 }
+/** 3.20.1: short stories from Wikipedia when Music Assistant has no album or artist description.
+ * Only the album and artist names are sent; a page counts only when its title matches and its description says
+ * it is an album or a music artist. The interface language comes first, English second. */
+const fold=v=>String(v||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s*[([].*?[)\]]\s*/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const albumWords=/\b(album|ep|soundtrack|compilation|mixtape|live album|studioalbum|verzamelalbum|compilatie|livealbum)\b/i;
+const artistWords=/\b(band|singer|musician|rapper|songwriter|group|duo|trio|dj|composer|producer|orchestra|ensemble|zanger|zangeres|muzikant|groep|componist|artiest|orkest|producent|singer-songwriter|popgroep|rockband)\b/i;
+export async function wikipediaStory({kind,name,artist,lang='en',fetch=globalThis.fetch,timeoutMs=6000}){
+  name=String(name||'').replace(/\s+-\s+.*$/,'').trim();const want=fold(name);if(!want||typeof fetch!=='function')return null;
+  const get=async url=>{const r=await fetch(url,{headers:{'User-Agent':'TuneBox (open-source music player)','Accept':'application/json'},signal:AbortSignal.timeout(timeoutMs)});if(!r.ok)throw Error('Wikipedia HTTP '+r.status);return r.json();};
+  for(const l of [...new Set([lang,'en'])]){
+    try{
+      const q=kind==='album'?`${name} ${artist||''} album`:`${name}`;
+      const found=await get(`https://${l}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q.trim())}&limit=10`);
+      const pages=Array.isArray(found?.pages)?found.pages:[];
+      const fits=p=>{const title=fold(p?.title),excerpt=String(p?.excerpt||'').replace(/<[^>]*>/g,' '),about=String(p?.description||'')||excerpt;
+        if(kind==='artist')return title===want&&artistWords.test(about);
+        return (title===want||title.startsWith(want+' '))&&albumWords.test(about)&&(!artist||fold(about+' '+excerpt).includes(fold(artist)));};
+      const page=pages.find(fits);
+      if(!page||typeof page.key!=='string')continue;
+      const sum=await get(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`);
+      if(!sum||sum.type==='disambiguation'||typeof sum.extract!=='string'||!sum.extract.trim())continue;
+      const url=sum.content_urls?.desktop?.page;
+      return {text:sentences(sum.extract,420),source:'Wikipedia',lang:l,url:typeof url==='string'&&/^https:\/\/[a-z-]+\.wikipedia\.org\//.test(url)?url:null};
+    }catch{}
+  }
+  return null;
+}
 export class MusicLibrary {
-  constructor(service) {
+  constructor(service,{fetch=globalThis.fetch}={}) {
     this.service = service;
+    this.fetch = fetch;
     this.items = new Map();
     this.pages = new Map();
   }
@@ -47,11 +75,13 @@ export class MusicLibrary {
   /** 3.20: facts for the back of the album cover: album year, type, label, genres and description,
    * and a short artist biography, read from Music Assistant's metadata for the current song.
    * Read-only; cached per song for ten minutes. Missing metadata simply leaves fields empty. */
-  async about(mediaKey) {
+  async about(mediaKey,{lang='en',online=true}={}) {
     const s=this.service,current=s.playback?.queue?.[s.playback?.index||0];
     if(typeof mediaKey!=='string'||!/^[a-f0-9]{64}$/.test(mediaKey)||mediaKey!==current?.mediaKey)throw Error('The song changed.');
+    lang=['en','nl'].includes(lang)?lang:'en';
+    const cacheKey=mediaKey+':'+lang+':'+(online?1:0);
     this.aboutCache??=new Map();
-    const hit=this.aboutCache.get(mediaKey);if(hit&&Date.now()-hit.at<600000)return hit.value;
+    const hit=this.aboutCache.get(cacheKey);if(hit&&Date.now()-hit.at<600000)return hit.value;
     if(s.status!=='connected'||!s.queueId)throw Error('Music Assistant is unavailable');
     const queue=await s.transport.command('player_queues/get',{queue_id:s.queueId});
     const item=queue?.current_item?.media_item;
@@ -59,7 +89,16 @@ export class MusicLibrary {
     const full=async uri=>{if(typeof uri!=='string'||uri.length>2048)return null;try{const v=await s.transport.command('music/item_by_uri',{uri});return v&&typeof v==='object'?v:null;}catch{return null;}};
     const [album,artist]=await Promise.all([full(item.album?.uri),full(item.artists?.[0]?.uri)]);
     const value=aboutFacts(item,album,artist);
-    this.aboutCache.set(mediaKey,{at:Date.now(),value});
+    // 3.20.1: Music Assistant often has no descriptions; then ask Wikipedia (Display → Album stories from Wikipedia).
+    if(online){
+      const [a,b]=await Promise.all([
+        value.album.text||!value.album.name?null:wikipediaStory({kind:'album',name:value.album.name,artist:value.artist.name,lang,fetch:this.fetch}),
+        value.artist.text||!value.artist.name?null:wikipediaStory({kind:'artist',name:value.artist.name,lang,fetch:this.fetch}),
+      ]);
+      if(a)Object.assign(value.album,{text:a.text,source:a.source,url:a.url});
+      if(b)Object.assign(value.artist,{text:b.text,source:b.source,url:b.url});
+    }
+    this.aboutCache.set(cacheKey,{at:Date.now(),value});
     if(this.aboutCache.size>40)this.aboutCache.delete(this.aboutCache.keys().next().value);
     return value;
   }

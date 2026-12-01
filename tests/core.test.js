@@ -173,6 +173,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       seekEnabled: true,
       share: { message: "", playlistUrl: "" },
       animations: "on",
+      albumStories: "on",
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       widgets: ["clock", "upnext", "source"],

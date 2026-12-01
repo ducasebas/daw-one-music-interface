@@ -8,7 +8,7 @@ Merged via PR #41 as `e6bb20fb5cc4e6297778b5f40a59d0bd2dbcd412` on 1 December 20
 
 The publish workflow passed, including its channel check. That check now runs with the authenticated list as a hard check, and it raised no warning about the anonymous list lagging.
 
-Verified independently from this session: the selector chooses commit `e6bb20f` and release `2026.12.01-one.1`, with no failed candidates. Not yet installed on the owner's Pi.
+Verified independently from this session: the selector chooses commit `e6bb20f` and release `2026.12.01-one.1`, with no failed candidates. Installed on the owner's Pi on 1 December 2026; the owner reported a clean install. On the real Music Assistant the cover's back showed no stories for well-known albums: Music Assistant had no album or artist descriptions.
 
 ### Approval
 

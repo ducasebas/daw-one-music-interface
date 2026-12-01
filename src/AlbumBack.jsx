@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {tr} from '../shared/i18n.js';
+import {tr,getLanguage} from '../shared/i18n.js';
 
 const types={album:'Album',single:'Single',ep:'EP',compilation:'Compilation',live:'Live album',soundtrack:'Soundtrack'};
 const fmt=s=>Number.isFinite(s)&&s>0?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:null;
@@ -12,7 +12,7 @@ export function AlbumBack({track,open}){
  useEffect(()=>{setAbout(null);setState('idle');},[key]);
  useEffect(()=>{
   if(!open||!key||state!=='idle')return;setState('loading');
-  fetch('/api/library/about?key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(v=>{if(current.current===key){setAbout(v?.about||null);setState('done');}}).catch(()=>{if(current.current===key)setState('done');});
+  fetch('/api/library/about?key='+encodeURIComponent(key)+'&lang='+(getLanguage()==='nl'?'nl':'en'),{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(v=>{if(current.current===key){setAbout(v?.about||null);setState('done');}}).catch(()=>{if(current.current===key)setState('done');});
  },[open,key,state]);
  const album=about?.album||{},artist=about?.artist||{},genres=about?.genres?.length?about.genres:(track?.genres||[]).slice(0,4);
  const line=[album.year,types[album.type]&&tr(types[album.type]),album.label].filter(Boolean).join(' · ');
@@ -25,11 +25,13 @@ export function AlbumBack({track,open}){
    <h3>{album.name||track?.album||track?.title}</h3>
    {line&&<p className="album-back-line">{line}</p>}
    {album.text&&<p className="album-back-text">{album.text}</p>}
+   {album.source&&<p className="album-back-source">{tr('Source')}: {album.source}</p>}
   </section>
   {(artist.name||track?.artist)&&<section>
    <small>{tr('Artist')}</small>
    <h4>{artist.name||track?.artist}</h4>
    {artist.text&&<p className="album-back-text">{artist.text}</p>}
+   {artist.source&&<p className="album-back-source">{tr('Source')}: {artist.source}</p>}
   </section>}
   {genres.length>0&&<ul className="album-back-chips">{genres.map(g=><li key={g}>{g}</li>)}</ul>}
   {facts.length>0&&<dl className="album-back-facts">{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}

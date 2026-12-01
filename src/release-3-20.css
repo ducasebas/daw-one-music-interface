@@ -73,3 +73,6 @@
 /* The group pause confirmation before an install is a popup in the shared sheet style. */
 .update-group-rooms{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0;margin:14px 0}
 .update-group-rooms li{padding:10px 16px;border:1px solid var(--accent,#c5a466);border-radius:12px;font-size:22px;overflow-wrap:anywhere;max-width:100%}
+
+/* 3.20.1: stories from Wikipedia name their source (CC BY-SA). */
+.music2 .m2-playing .artwork-back .album-back .album-back-source,.album-back-source{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#aeb5ba)}

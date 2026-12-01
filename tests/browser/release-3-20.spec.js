@@ -15,13 +15,18 @@ async function live(page,first){
 // 3.20
 test('tapping the cover turns it over to album and artist facts',async({page})=>{
  await prefs(page);await live(page,[song('q1','Skinny Love')]);
- await page.route('**/api/library/about?*',r=>r.fulfill({json:{about:{album:{name:'For Emma, Forever Ago',year:2008,type:'album',label:'Jagjaguwar',text:'Recorded over three winter months in a remote cabin in northwestern Wisconsin.'},artist:{name:'Bon Iver',text:'Bon Iver is the project of singer-songwriter Justin Vernon.'},genres:['indie folk','chamber folk'],popularity:71}}}));
+ let asked='';await page.route('**/api/library/about?*',r=>{asked=r.request().url();return r.fulfill({json:{about:{album:{name:'For Emma, Forever Ago',year:2008,type:'album',label:'Jagjaguwar',text:'Recorded over three winter months in a remote cabin in northwestern Wisconsin.',source:'Wikipedia'},artist:{name:'Bon Iver',text:'Bon Iver is the project of singer-songwriter Justin Vernon.'},genres:['indie folk','chamber folk'],popularity:71}}});});
  await page.goto(url);
  const cover=page.locator('.m2-playing>.real-artwork');await expect(cover).toHaveClass(/artwork-flippable/);
  await cover.click();await expect(cover).toHaveAttribute('data-flipped','true');
- const back=cover.locator('.album-back');await expect(back).toContainText('2008 · Album · Jagjaguwar');await expect(back).toContainText('remote cabin');await expect(back).toContainText('Justin Vernon');await expect(back).toContainText('chamber folk');
+ const back=cover.locator('.album-back');await expect(back).toContainText('2008 · Album · Jagjaguwar');await expect(back).toContainText('remote cabin');await expect(back).toContainText('Justin Vernon');await expect(back).toContainText('chamber folk');await expect(back.locator('.album-back-source')).toHaveText(['Source: Wikipedia']);
+ expect(new URL(asked).searchParams.get('lang')).toBe('en');
  await page.waitForTimeout(900);await page.screenshot({path:test.info().outputPath('album-back.png')});
  await cover.click();await expect(cover).not.toHaveAttribute('data-flipped','true');
+});
+test('Display has a switch for album stories from Wikipedia, on by default',async({page})=>{
+ await prefs(page);await page.goto(url);
+ expect((await(await page.request.get('/api/preferences')).json()).prefs.albumStories).toBe('on');
 });
 test('the cover back degrades to what the song tells when Music Assistant has no facts',async({page})=>{
  await prefs(page);await live(page,[song('q1','Skinny Love')]);
