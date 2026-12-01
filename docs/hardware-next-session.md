@@ -2,6 +2,16 @@
 
 Deferred at the owner's request on 23 November 2026 because TuneBox is off. Continue the interface work without changing amplifier gain, volume ceilings, DSP headroom or power negotiation.
 
+## 1 December 2026: reset during playback with PCM measurement on
+
+- **Observed by the owner.** On 3.20.0 the TuneBox switched off during playback, and the red LED flashed. The only recent difference the owner names is that the PCM measurement (audio analysis) was on. They suspect it causes the crash.
+- **Not yet established.** The cause. The PCM measurement runs a native reader plus an FFT worker, so it adds steady CPU load during playback. That fits both the earlier 5 V margin question and the card question, but nothing has been measured yet.
+- **Response.** 3.21.0 suspends the PCM measurement on the device (see [update-3-21-0.md](update-3-21-0.md)), so the test is whether resets during playback stop.
+- **Read-only checks requested after the restart:**
+  - `journalctl -b -1`;
+  - `vcgencmd get_throttled`;
+  - the kernel log of the previous boot for undervoltage, mmc and watchdog lines.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.

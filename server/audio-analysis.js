@@ -18,20 +18,24 @@ export class PcmPackets{
 }
 const statuses=['source-missing','idle','pcm','stale','busy','incompatible'];
 export class AudioAnalysis{
- constructor({reader=process.env.DAW_AUDIO_READER,directory=process.env.DAW_AUDIO_SHM_DIR,playerId=process.env.DAW_AUDIO_PLAYER_ID,stateDir=process.env.DAW_STATE_DIR||'.tunebox-state',onStatus=()=>{}}={}){
+ constructor({suspended=false,reader=process.env.DAW_AUDIO_READER,directory=process.env.DAW_AUDIO_SHM_DIR,playerId=process.env.DAW_AUDIO_PLAYER_ID,stateDir=process.env.DAW_STATE_DIR||'.tunebox-state',onStatus=()=>{}}={}){
   this.reader=reader;this.directory=directory;this.playerId=playerId?.toLowerCase();this.stateDir=stateDir;this.onStatus=onStatus;this.analysis=null;this.analysisEpoch=0;this.enabled=false;this.child=null;this.latest=null;this.status='disabled';this.demandUntil=0;this.spectrumUntil=0;this.lastPacket=0;this.retryAt=0;
   try{const raw=readFileSync(join(stateDir,'audio-analysis.json'),'utf8');if(raw.length<1024)this.enabled=JSON.parse(raw).enabled===true;}catch{}
+  // 3.21.0 hotfix: the owner's TuneBox reset during playback with only the PCM measurement added (1 December 2026).
+  // While suspended, the native reader and the analysis worker never start, whatever the saved setting says.
+  this.suspended=suspended===true;if(this.suspended)this.enabled=false;
   this.clock=setInterval(()=>{if(this.child&&(Date.now()>this.demandUntil||!this.enabled))this.stop('inactive');},500);this.clock.unref();
  }
  get configured(){return !!(this.reader&&this.directory&&/^[a-f0-9]{2}(?::[a-f0-9]{2}){5}$/.test(this.playerId)&&existsSync(this.reader));}
  change(status){if(status!==this.status){this.status=status;this.onStatus(status);}}
  setEnabled(enabled){
-  if(typeof enabled!=='boolean')throw Error('A boolean measurement setting is required');if(enabled&&!this.configured)throw Error('Install the native Squeezelite PCM reader first');
+  if(typeof enabled!=='boolean')throw Error('A boolean measurement setting is required');
+  if(this.suspended){this.enabled=false;this.stop('disabled');return;}if(enabled&&!this.configured)throw Error('Install the native Squeezelite PCM reader first');
   mkdirSync(this.stateDir,{recursive:true,mode:0o700});const path=join(this.stateDir,'audio-analysis.json');writeFileSync(path+'.tmp',JSON.stringify({enabled})+'\n',{mode:0o600});renameSync(path+'.tmp',path);this.enabled=enabled;
   if(!enabled)this.stop('disabled');else this.change('inactive');
  }
  start(){
-  if(this.child||Date.now()<this.retryAt||!this.enabled||!this.configured)return;
+  if(this.suspended||this.child||Date.now()<this.retryAt||!this.enabled||!this.configured)return;
   this.retryAt=Date.now()+2000;const child=spawn(this.reader,[this.directory,this.playerId],{stdio:['ignore','pipe','ignore']});this.child=child;this.startedAt=Date.now();this.lastPacket=0;const packets=new PcmPackets();this.latest=null;this.change('starting');
   child.stdout.on('data',chunk=>{if(this.child!==child)return;const packet=packets.push(chunk);if(!packet)return;this.lastPacket=Date.now();
    if(packet.status!==2){this.analysisEpoch++;this.latest=null;this.change(statuses[packet.status]);return;}
@@ -52,6 +56,7 @@ export class AudioAnalysis{
   const fresh=this.child&&Date.now()-this.lastPacket<750;
   const measurementFresh=this.latest&&Number(process.hrtime.bigint())/1e6-this.latest.capturedMonotonicMs<750;
   const status=!this.configured?'not-configured':!this.enabled?'disabled':!awake?'sleeping':this.child&&(!fresh||['pcm','silence'].includes(this.status)&&!measurementFresh)&&Date.now()-this.startedAt>750?'stale':this.status;
+  if(this.suspended&&this.configured)return {enabled:false,configured:this.configured,status:'disabled',suspended:true,source:'squeezelite-pcm',simulated:false,playerId:this.playerId||null,matchesSelected:!!selectedId&&selectedId.toLowerCase()===this.playerId,sampleRate:null,measurement:null};
   return {enabled:this.enabled,configured:this.configured,status,source:'squeezelite-pcm',simulated:false,playerId:this.playerId||null,matchesSelected:!!selectedId&&selectedId.toLowerCase()===this.playerId,sampleRate:this.lastSampleRate||null,precisionBits:16,unit:'dBFS',measurement:['pcm','silence'].includes(status)&&fresh&&measurementFresh?this.latest:null};
  }
  close(){clearInterval(this.clock);this.stop();}

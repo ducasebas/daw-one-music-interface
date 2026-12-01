@@ -21,6 +21,35 @@ The owner asked for radio to start more smoothly, be called "Track radio", get a
 
 **Memory** (`shared/radio.js`). The memory keeps the seed. Because the current song now stays in the queue, the window after starting closes as soon as the radio has filled the queue, so an album started right after it is not mistaken for the radio.
 
+## Hotfix: PCM measurement suspended
+
+**Observed.** On 1 December 2026 the owner's TuneBox switched off during playback, with a flashing red LED. The PCM measurement was on, and the owner names it as the only recent difference. The cause is not established, and the hardware notes list the requested read-only checks.
+
+The owner asked to switch the measurement off entirely in 3.21.0, in case that is the problem.
+
+**Change.**
+- **`server/audio-analysis.js`.** `AudioAnalysis` takes `suspended`. While suspended:
+  - the native reader (`spawn`, the only place a PCM process starts) and the analysis worker never start, whatever the saved setting says;
+  - `setEnabled(true)` keeps it off;
+  - `get()` reports `status:'disabled'` with `suspended:true` and no measurement.
+- **`server/index.js`.**
+  - Turns the suspension on unless `DAW_PCM_ANALYSIS=on`.
+  - `POST /api/audio/settings` answers 409 to switching it on, after the usual token and input checks.
+  - The snapshot carries `audioSuspended`, only where the real reader is installed, so the simulator and CI keep their simulated visualizer.
+- **Screen.**
+  - Now Playing hides the visualizer switch and treats the visualizer as off.
+  - Settings → Audio greys out "Enable audio analysis", with a short note.
+- **Reversible.** The saved choice in `audio-analysis.json` is kept, so the measurement can return in a later version.
+- **Not affected.** The PCM reader binary stays installed. No `deploy/` files change, so the update takes the light path.
+- **Side effect.** The rest-screen modes that draw live audio (VU, bars, spectrum) have no data while the measurement is suspended.
+
+**Validation.**
+- `tests/audio-analysis.test.js`:
+  - with the real native reader and the setting saved as on, a suspended engine never starts a process;
+  - over HTTP, switching it on gets 409 after the 403 and 400 checks, and the snapshot reports `audioSuspended`;
+  - the existing pipeline test runs with `DAW_PCM_ANALYSIS=on`.
+- `release-3-20.spec.js`: no visualizer switch or visualizer with `audioSuspended`.
+
 ## Album stories from Wikipedia
 
 ### Observed (1 December 2026)

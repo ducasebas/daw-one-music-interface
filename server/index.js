@@ -79,7 +79,8 @@ const config = musicConfig(),
   runtime = new DeviceRuntime(Date.now(), startupStore.load()),
   clients = new Set();
 runtime.displayTimeoutMs = displayConfiguration.timeoutSeconds === 0 ? Infinity : displayConfiguration.timeoutSeconds * 1000;
-const audioAnalysis=new AudioAnalysis({onStatus:status=>{runtime.record(Date.now(),"audio-analysis",runtime.device.mode,"Local PCM measurement: "+status);broadcast();}});
+// 3.21.0 hotfix: PCM measurement is suspended unless DAW_PCM_ANALYSIS=on (see docs/update-3-21-0.md).
+const audioAnalysis=new AudioAnalysis({suspended:process.env.DAW_PCM_ANALYSIS!=='on',onStatus:status=>{runtime.record(Date.now(),"audio-analysis",runtime.device.mode,"Local PCM measurement: "+status);broadcast();}});
 const localPlayerId=audioAnalysis.playerId||config.playerId;
 const roomSelection=new RoomSelection({directory:stateDirectory});
 const selectionContext=()=>({serverUrl:config.url,localId:localPlayerId,fallbackId:config.playerId});
@@ -145,6 +146,8 @@ const snapshot = () => {
     displaySettings: displayConfiguration,
     preferences:preferences.get(),
     setupStatus:{roomProfile:existsSync(join(stateDirectory,'room-profile.json')),audioConfigured:audioAnalysis.configured},
+    // Only where the real reader is installed (the TuneBox itself); the simulator keeps its simulated visualizer.
+    audioSuspended:audioAnalysis.suspended===true&&audioAnalysis.configured,
     presenceTelemetry:presence.value,
     onboardingRequired:existsSync(join(stateDirectory,'first-start'))&&!preferences.get().setupCompleted,
   };
@@ -383,7 +386,7 @@ app.get('/api/audio/events',(q,r)=>audioFrames.add(q,r));
 app.get('/api/audio',(q,r)=>r.set('Cache-Control','no-store').json(audioSnapshot(q.query.watch==='1',q.query.spectrum!=='0')));
 app.post("/api/audio/settings",(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:"Reload TuneBox before changing measurement settings"});
- try{if(!q.body||Object.keys(q.body).length!==1||!Object.hasOwn(q.body,"enabled"))throw Error("Only enabled can be changed");audioAnalysis.setEnabled(q.body.enabled);preferences.save(preferences.get().revision,{audioEnabled:q.body.enabled});r.json(audioAnalysis.get());}catch(error){r.status(400).json({error:error.message});}
+ try{if(!q.body||Object.keys(q.body).length!==1||!Object.hasOwn(q.body,"enabled"))throw Error("Only enabled can be changed");if(audioAnalysis.suspended&&q.body.enabled===true)return r.status(409).json({error:"Audio analysis is paused for stability in this version."});audioAnalysis.setEnabled(q.body.enabled);preferences.save(preferences.get().revision,{audioEnabled:q.body.enabled});r.json(audioAnalysis.get());}catch(error){r.status(400).json({error:error.message});}
 });
 app.get('/api/power',(_q,r)=>r.set('Cache-Control','no-store').json({power:host.value.power||null}));
 app.get("/api/health", (_q, r) =>

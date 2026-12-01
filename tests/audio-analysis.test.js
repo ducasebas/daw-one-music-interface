@@ -56,7 +56,7 @@ test('capture helper exits when the visible-client lease expires, without changi
 
 test('HTTP audio API uses the real native pipe, requires its nonce, rejects source overrides and leaves amplifier inhibited',async()=>{
  const listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
- const child=spawn(process.execPath,['server/index.js'],{env:{...process.env,NODE_ENV:'production',HOST:'127.0.0.1',PORT:String(port),DAW_PLAYBACK_MODE:'simulation',DAW_STATE_DIR:join(nativeDir,'http-state'),DAW_AUDIO_READER:reader,DAW_AUDIO_SHM_DIR:nativeDir,DAW_AUDIO_PLAYER_ID:mac},stdio:'ignore'});
+ const child=spawn(process.execPath,['server/index.js'],{env:{...process.env,NODE_ENV:'production',HOST:'127.0.0.1',PORT:String(port),DAW_PLAYBACK_MODE:'simulation',DAW_STATE_DIR:join(nativeDir,'http-state'),DAW_AUDIO_READER:reader,DAW_AUDIO_SHM_DIR:nativeDir,DAW_AUDIO_PLAYER_ID:mac,DAW_PCM_ANALYSIS:'on'},stdio:'ignore'});
  const origin='http://127.0.0.1:'+port;
  try{
   let ready=false;for(let i=0;i<70;i++){try{ready=(await fetch(origin+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,50));}assert.ok(ready);
@@ -88,4 +88,32 @@ test('narrow bass bands retain fractional FFT-bin power instead of leaving the s
   assert.equal(result.bandsDb.length,32);
   assert.ok(result.bandsDb.every(Number.isFinite),String(rate));
  }
+});
+// 3.21.0 hotfix: PCM measurement suspended after a reset during playback (1 December 2026).
+test('a suspended measurement never starts the native reader, even with the setting saved as on',async()=>{
+ make('running');const stateDir=join(nativeDir,'suspended-state');
+ const on=new AudioAnalysis({reader,directory:nativeDir,playerId:mac,stateDir});on.setEnabled(true);on.close();
+ const engine=new AudioAnalysis({suspended:true,reader,directory:nativeDir,playerId:mac,stateDir});
+ try{
+  assert.equal(engine.enabled,false);
+  for(let i=0;i<5;i++){engine.get({watch:true});await new Promise(r=>setTimeout(r,20));}
+  assert.equal(engine.child,null);
+  engine.setEnabled(true);engine.get({watch:true});assert.equal(engine.child,null);assert.equal(engine.enabled,false);
+  const v=engine.get({watch:true});assert.equal(v.status,'disabled');assert.equal(v.suspended,true);assert.equal(v.enabled,false);assert.equal(v.measurement,null);
+  assert.equal(JSON.parse(readFileSync(join(stateDir,'audio-analysis.json'),'utf8')).enabled,true,'the saved choice is kept for when the suspension is lifted');
+ }finally{engine.close();}
+});
+test('the HTTP API refuses to switch a suspended measurement on, after the usual checks',async()=>{
+ const listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
+ const env={...process.env,NODE_ENV:'production',HOST:'127.0.0.1',PORT:String(port),DAW_PLAYBACK_MODE:'simulation',DAW_STATE_DIR:join(nativeDir,'http-suspended'),DAW_AUDIO_READER:reader,DAW_AUDIO_SHM_DIR:nativeDir,DAW_AUDIO_PLAYER_ID:mac};delete env.DAW_PCM_ANALYSIS;
+ const child=spawn(process.execPath,['server/index.js'],{env,stdio:'ignore'}),origin='http://127.0.0.1:'+port;
+ try{
+  let ready=false;for(let i=0;i<70;i++){try{ready=(await fetch(origin+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,50));}assert.ok(ready);
+  const token=(await(await fetch(origin+'/api/updates')).json()).controlToken;
+  const post=(body,t)=>fetch(origin+'/api/audio/settings',{method:'POST',headers:{'Content-Type':'application/json',...(t?{'X-TuneBox-Control':t}:{})},body:JSON.stringify(body)});
+  assert.equal((await post({enabled:true})).status,403);assert.equal((await post({enabled:true,reader:'/evil'},token)).status,400);
+  const refused=await post({enabled:true},token);assert.equal(refused.status,409);assert.match((await refused.json()).error,/paused for stability/);
+  assert.equal((await post({enabled:false},token)).status,200);
+  const state=await(await fetch(origin+'/api/state')).json();assert.equal(state.audioSuspended,true);
+ }finally{child.kill();}
 });

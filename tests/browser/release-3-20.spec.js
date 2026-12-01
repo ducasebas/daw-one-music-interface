@@ -66,3 +66,13 @@ test('the search keyboard lies over the blurred current screen in the skin colou
  expect(style.filter).toContain('blur');expect(style.bg).toMatch(/rgba?\(.*,\s*0?\.\d+\)|color\(srgb .* \/ 0?\.\d+\)/);
  await page.waitForTimeout(500);await page.screenshot({path:test.info().outputPath('search-keyboard.png')});
 });
+// 3.21.0 hotfix
+test('with PCM measurement suspended, Now Playing has no visualizer even when one was chosen',async({page})=>{
+ await prefs(page,{visualizer:'spectrum'});const state=await(await page.request.get('/api/state')).json();
+ await page.route('**/api/events',r=>r.abort());
+ await page.route('**/api/state',r=>r.fulfill({json:{...state,audioSuspended:true}}));
+ await page.goto(url);await expect(page.locator('.m2-playing')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toHaveCount(0);
+ await expect(page.locator('.m2-playing')).toHaveAttribute('data-visualizer','false');
+ await expect(page.locator('.real-audio,.audio-visualizer')).toHaveCount(0);
+});
