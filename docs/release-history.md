@@ -2,7 +2,29 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.21.0 RADIO — approved
+## GUI 3.21.1 RADIO (hotfix) — approved
+
+### Approval
+
+On 1 December 2026 the owner approved with "oke push daarna maar" (okay, push it afterwards).
+
+The scope is in [hotfix-3-21-1.md](hotfix-3-21-1.md): TuneBox lifts its own automatic local pause once Music Assistant is back.
+
+The push also carries notes that were waiting:
+- the physical button plan ([physical-button-plan.md](physical-button-plan.md));
+- the hardware notes on the 1 December resets.
+
+The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.21.0 RADIO — published
+
+Merged via PR #42 as `ccb419a72208e1fc82c2abaef873b776e663ca51` on 1 December 2026, after all six PR CI jobs passed on head `97f6133`. The publish workflow passed, including its channel check, with no warning about the anonymous list lagging.
+
+Verified independently from this session: the selector chooses commit `ccb419a` and release `2026.12.01-radio.1`, with no failed candidates.
+
+**Installs.**
+- Two attempts on the old 8 GB card (16:41 and 16:53) hung in `verifying`, and the watchdog reset the Pi; it stayed on 3.20.0.
+- After the owner cloned the system to a new 128 GB card, the install at 18:01 succeeded: `verifying` 5 s, `"runtime":"reused"`, tools `unchanged`, `installed` at 18:01:20, on the Apple 90 W supply. The owner confirmed that track radio works.
 
 ### Approval
 

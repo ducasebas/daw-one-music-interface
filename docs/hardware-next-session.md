@@ -29,6 +29,59 @@ Deferred at the owner's request on 23 November 2026 because TuneBox is off. Cont
   - Whether the measurement was the deciding load: the runtime's PCM events go to TuneBox's own runtime log, not the journal.
   - The missing undervoltage journal line is not conclusive, because the last seconds before a power loss may not reach the card.
 
+## 1 December 2026, 16:41: 3.21.0 install attempt reset by the watchdog
+
+The supply was the GaN charger, with music paused.
+- **The run.** The 3.20.0 updater downloaded 3.21.0 in two seconds (16:41:29–31), reported `verifying`, and nothing more was logged. The Pi restarted at about 16:41:40.
+- **Reset reason.** TuneBox's restart watch recorded `"reason":"watchdog"`. That is a hang reset by the hardware watchdog, unlike the power-on reset at 15:52.
+- **State after the reset.**
+  - Still on 3.20.0 (`installed.json` `e6bb20f`).
+  - The next check reported 3.21.0 `available`.
+  - `get_throttled` was `0x0`, 8 minutes after the boot.
+- **Reading.** The same pattern as 30 November: a hang during the large card writes right after the download. Whether the card or a supply dip behind it is the cause is not established. Both resets that day were on the GaN charger.
+- **Advice given.** Shut down cleanly, switch to the Apple 90 W supply, start the 1 s `get_throttled` logger, and install again. If it hangs again on the Apple supply without undervoltage, the card is the next step.
+
+## 1 December 2026, 16:53: second 3.21.0 attempt, again reset by the watchdog
+
+The owner did not say which charger was in use.
+- **The run.** The download finished in two seconds (16:53:20–22), then `verifying`. The journal stops at 16:54:01.
+- **Reset reason.** The restart watch recorded `"reason":"watchdog"`; its last heartbeat was at 16:53:47.
+- **The 1 s `get_throttled` logger.** It logged `0x0` at 16:53:12, at 16:53:42 and at 16:54:20, a minute into `verifying`. The sticky bits show no undervoltage since boot up to that moment. The logger syncs each line, which explains why its last line is later than the journal's.
+- **Pattern.** Three hangs at the same step: right after the download, during extraction and verification (heavy card writes). One was on 30 November, two on 1 December. None had a kernel error or undervoltage record.
+- **Reading.** This points to the 8 GB 2018 card hanging under sustained writes, rather than a supply dip. A dip in the last second cannot be excluded.
+- **Advice.**
+  - Stop installing on this card and stay on 3.20.0.
+  - Switch the PCM measurement off by hand, because 3.21.0 is not installed and `audio-analysis.json` is still `true`.
+  - Move to the new card, and run a read-only `dumpe2fs -h` check for filesystem errors.
+
+## 1 December 2026, evening: new card, 3.21.0 installed
+
+- **Clone.** The owner cloned the old card with `dd` and the Raspberry Pi Imager to a new 128 GB card. After `do_expand_rootfs` the root has 117 GB, with 6.4 GB used. `forcefsck` ran at boot. `dpkg --verify` lists only intentionally edited configuration files, plus `g_ether.conf`.
+- **Install.** On the new card the 3.21.0 install passed `verifying` in 5 s and completed in about 20 s (18:01:00–18:01:20, `"runtime":"reused"`). The same step had hung twice on the old card that afternoon. The 1 s `get_throttled` logger was running.
+- **Charger.** The Apple 90 W supply was used for this install (owner, 1 December 2026).
+- **Reading.** The install hangs belong to the old card. The power-on reset during playback at 15:52, on the GaN charger with the PCM measurement on, is a separate question. The measurement is suspended in 3.21.0, and the Apple 90 W supply remains the recommended one.
+- **Next.** Re-enabling the measurement is a deliberate test for the owner to decide on. The suggested way:
+  - only after a few days stable on the Apple supply and the new card;
+  - short, at low volume, with the `get_throttled` logger running and the INA228 logger if available;
+  - with the owner present, so it can be reverted at once.
+
+## 1 December 2026, ~18:25: PCM test on the Apple supply ends in power-on resets
+
+The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the Apple 90 W supply and the new card, with the 1 s `get_throttled` logger running.
+- **The test boot.** The logger showed `0x0` up to its last line, 18:24:50, at 58–66 °C. Then the Pi switched off, with the red LED. The flag never changed in time to be logged before the reset, so the drop was abrupt.
+- **The next boot (−1, 27 s).**
+  - "Undervoltage detected" 3 s after boot, "Voltage normalised" 2 s later.
+  - The owner removed `DAW_PCM_ANALYSIS=on` and restarted TuneBox.
+  - Seconds later the Pi reset again: restart watch `"reason":"power"`.
+  - The timestamps of these boots overlap, because the Pi has no clock until NTP syncs.
+- **The current boot.** `get_throttled` is `0x50000`: undervoltage and throttling have occurred since boot, with the measurement already locked again.
+- **Reading.** On both chargers, the Pi's 5 V input collapses under load bursts: the measurement, a boot, a service restart. That is no longer a charger-only or measurement-only question. The measurement adds enough steady load to trigger it within half an hour; without it, the box had run a night and a day on the GaN charger.
+- **Next, read-only.** Run the 275 Hz INA228 peak logger (`tb-power-peaks`) next to the `get_throttled` logger. It tells two cases apart:
+  - **The 20 V input sags:** the source or the PD side is at fault.
+  - **The input holds while the Pi reports undervoltage:** the HAT's 5 V regulator or the 5 V path into the Pi is at fault.
+- **Not allowed.** No PD experiments, no forced currents and no attempts to provoke a reset.
+- **18:32, not a crash.** A later "crash" was a normal shutdown: the journal shows `systemd-poweroff` at 18:32:27, the red LED was steady rather than fast-blinking, and the restart watch recorded no new notice.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.

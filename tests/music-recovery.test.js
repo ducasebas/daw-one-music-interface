@@ -21,9 +21,10 @@ test('damaged, unbound or unpersistable local pause state never claims a restore
 });
 
 function fixture(){
- const state={configured:true,status:'connected',failed:false,standby:false,blocked:false},calls=[];
+ const state={configured:true,status:'connected',failed:false,standby:false,automatic:false,blocked:false},calls=[];
  let reject=false,release=null;
- const recovery=new MusicRecovery({context:()=>state,pause:async()=>{calls.push('local-standby');if(release)await release;if(reject)throw Error('private device detail');state.standby=true;}});
+ const recovery=new MusicRecovery({context:()=>state,pause:async({automatic}={})=>{calls.push('local-standby');if(release)await release;if(reject)throw Error('private device detail');state.standby=true;state.automatic=automatic===true;},
+  resume:async()=>{calls.push('resume');state.standby=false;state.automatic=false;}});
  return {state,calls,recovery,fail:()=>reject=true,wait:promise=>release=promise,flush:async()=>{if(recovery.pending)await recovery.pending.catch(()=>{});}};
 }
 test('losing Music Assistant pauses the local amplifier exactly once without a room or queue command',async()=>{
@@ -38,11 +39,37 @@ test('a failed initial connection also pauses the own amplifier, while an unconf
  f.state.failed=true;f.recovery.update();await f.flush();assert.equal(f.calls.length,1);
  const g=fixture();Object.assign(g.state,{configured:false,status:'disconnected',failed:true});g.recovery.update();assert.equal(g.calls.length,0);
 });
-test('connection recovery never resumes audio and a later outage is independent',async()=>{
+test('3.21.1: an automatic pause is lifted once Music Assistant is back, and a later outage pauses again',async()=>{
  const f=fixture();Object.assign(f.state,{status:'disconnected',failed:true});f.recovery.update();await f.flush();
- f.state.status='connected';f.recovery.update();assert.equal(f.state.standby,true);assert.equal(f.calls.length,1);
- // A deliberate local resume is separate from reconnecting.
- f.state.standby=false;f.state.status='disconnected';f.recovery.update();await f.flush();assert.equal(f.calls.length,2);
+ assert.equal(f.state.automatic,true);
+ f.state.status='connecting';f.recovery.update();assert.equal(f.state.standby,true,'not before the connection is back');
+ f.state.status='connected';f.recovery.update();await f.recovery.resuming;assert.equal(f.state.standby,false);assert.deepEqual(f.calls,['local-standby','resume']);assert.equal(f.recovery.status().phase,'idle');
+ f.recovery.update();assert.equal(f.calls.length,2,'nothing more once resumed');
+ f.state.status='disconnected';f.recovery.update();await f.flush();assert.equal(f.calls.length,3);assert.equal(f.state.standby,true);
+});
+test('3.21.1: a pause the owner made is never lifted automatically, nor while a playback fault or a blocked source remains',async()=>{
+ const f=fixture();Object.assign(f.state,{status:'disconnected',failed:true});await f.recovery.pause();assert.equal(f.state.automatic,false);
+ f.state.status='connected';f.recovery.update();assert.equal(f.recovery.resuming,null);assert.equal(f.state.standby,true);assert.deepEqual(f.calls,['local-standby']);
+ const g=fixture();Object.assign(g.state,{status:'disconnected',failed:true});g.recovery.update();await g.flush();
+ Object.assign(g.state,{status:'connected',playbackFailed:true});g.recovery.update();assert.equal(g.state.standby,true);
+ Object.assign(g.state,{playbackFailed:false,blocked:true});g.recovery.update();assert.equal(g.state.standby,true);
+ g.state.blocked=false;g.recovery.update();await g.recovery.resuming;assert.equal(g.state.standby,false);
+});
+test('3.21.1: a failed automatic resume keeps the pause and retries later, not on every update',async()=>{
+ let now=0,fails=1;const state={configured:true,status:'disconnected',failed:true,standby:false,automatic:false,blocked:false},calls=[];
+ const recovery=new MusicRecovery({context:()=>state,now:()=>now,retryMs:30000,pause:async({automatic})=>{state.standby=true;state.automatic=automatic;},resume:async()=>{calls.push('resume');if(fails-->0)throw Error('busy');state.standby=false;}});
+ recovery.update();await recovery.pending;state.status='connected';
+ recovery.update();await recovery.resuming;assert.equal(state.standby,true);assert.equal(recovery.status().phase,'paused');
+ for(let i=0;i<10;i++)recovery.update();assert.equal(calls.length,1);
+ now=30001;recovery.update();await recovery.resuming;assert.equal(state.standby,false);assert.equal(calls.length,2);
+});
+test('3.21.1: the automatic flag survives a same-boot restart and is cleared by any other save',t=>{
+ const directory=mkdtempSync(join(tmpdir(),'tunebox-local-pause-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ const store=()=>new LocalPauseStore({directory,currentBoot:'boot-one'});
+ store().save(true,{automatic:true});assert.equal(store().automatic,true);assert.equal(store().value,true);
+ store().save(true);assert.equal(store().automatic,false);
+ store().save(false,{automatic:true});assert.equal(store().automatic,false);
+ store().save(true,{automatic:true});assert.equal(new LocalPauseStore({directory,currentBoot:'boot-two'}).automatic,false);
 });
 test('Bluetooth, measurements and other blocked audio sources stay untouched and can be reevaluated later',async()=>{
  const f=fixture();Object.assign(f.state,{status:'disconnected',failed:true,blocked:true});f.recovery.update();assert.equal(f.recovery.status().phase,'unaffected');assert.equal(f.calls.length,0);
