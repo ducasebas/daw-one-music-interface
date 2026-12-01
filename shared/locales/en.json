@@ -2577,5 +2577,5 @@
   "Restart from this song": "Restart from this song",
   "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.": "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.",
   "Audio analysis is paused for stability in this version.": "Audio analysis is paused for stability in this version.",
-  "When TuneBox paused its own amplifier because Music Assistant was lost, it now lifts that pause by itself once Music Assistant is back, so the sound returns without a tap. A pause you made yourself stays until you resume.": "When TuneBox paused its own amplifier because Music Assistant was lost, it now lifts that pause by itself once Music Assistant is back, so the sound returns without a tap. A pause you made yourself stays until you resume."
+  "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.": "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back."
 }

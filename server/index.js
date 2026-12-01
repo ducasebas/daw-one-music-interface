@@ -4,6 +4,7 @@ import {PlaybackDiagnostics} from './playback-diagnostics.js';
 import {settingsAttention} from '../shared/interface.js';
 import {LocalAudio} from './local-audio.js';
 import {LocalPauseStore,MusicRecovery,restoreAfterBoot} from './music-recovery.js';
+import {AmpLevelGuard} from './amp-level.js';
 import {screenOffDue} from '../shared/screen-off.js';
 import {RestPhoto,restPhotoLimits} from './rest-photo.js';
 import {nextPowerHistory,powerDrop} from '../shared/power-history.js';
@@ -247,7 +248,7 @@ app.post('/api/local',async(q,r)=>{
   const away=!!music&&(music.status!=='connected'||playbackDiagnostics?.active===true);
   if(['pause','quieter','louder'].includes(action)&&!away)throw Error('Music Assistant is connected: use the normal controls.');
   if(action==='pause')await musicRecovery.pause();
-  else if(action==='resume'){if(musicRecovery.pending)throw Error('Wait for the local pause to finish.');const state=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(state.muted);playbackDiagnostics?.acknowledge();musicRecovery.update();}
+  else if(action==='resume'){if(musicRecovery.pending)throw Error('Wait for the local pause to finish.');const state=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(state.muted);if(!state.muted)await ensureAudible();playbackDiagnostics?.acknowledge();musicRecovery.update();}
   else{const state=await manage({command:'local-volume',args:{step:action==='quieter'?-1:action==='louder'?1:0}});localVolume={level:Number.isInteger(state.level)?state.level:100,active:state.active===true};}
   broadcast();r.set('Cache-Control','no-store').json(snapshot());
  }catch(e){r.status(409).json({error:e.message});}
@@ -257,7 +258,7 @@ app.post('/api/button',async(q,r)=>{
  if(q.body.type==='long'){await manage({command:'power-off',args:{confirmed:true}});return r.json({queued:true});}
  if(q.body.type!=='short')throw Error('Unsupported button event');
  if(runtime.device.displayAwake===false){
-  if(localStandby){const state=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(state.muted);}
+  if(localStandby){const state=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(state.muted);if(!state.muted)await ensureAudible();}
   runtime.dispatch({type:'activity'});buttonWakeId=randomUUID();
  }else if(preferences.get().buttonAction==='local-standby'){const state=await manage({command:'local-standby',args:{enabled:true}});rememberLocalStandby(state.muted);runtime.device={...runtime.device,displayAwake:!localStandby};}else runtime.dispatch({type:'display-timeout'});
  broadcast();r.json({ok:true,standby:localStandby});}catch(e){r.status(409).json({error:e.message});}
@@ -288,6 +289,9 @@ app.post('/api/preferences',(q,r)=>{
 });
 const simulatedManager=process.env.NODE_ENV!=="production"&&config.mode==="simulation"&&!process.env.DAW_MANAGER_SOCKET?simulatedDevice({snapshot,directory:process.env.DAW_STATE_DIR||".tunebox-state",onEvent:phase=>runtime.record(Date.now(),"software-update",runtime.device.mode,"Simulated update: "+phase)}):null;
 const manage=request=>simulatedManager?simulatedManager.request(request):deviceRequest(request);
+// 3.21.2: the amplifier never stays silent by accident (channel gains at their minimum without a pause).
+const ampGuard=new AmpLevelGuard({directory:stateDirectory,manage,blocked:()=>bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate?.busy===true,log:m=>console.log(m)});
+const ensureAudible=()=>ampGuard.ensure({paused:localStandby,lowered:localVolume.active===true}).then(result=>{if(result.startsWith('restored'))broadcast();return result;}).catch(()=>'failed');
 const systemReport=()=>({schema:1,generatedAt:new Date().toISOString(),build:release,host:host.value,sensors:readSensorTelemetry(process.env.DAW_SENSOR_FILE),presence:presence.value,health:{backend:'ok',musicAssistant:music?.publicStatus().status||'simulation',hardware:'unverified'},settings:{display:preferences.get().display,dashboard:preferences.get().dashboard,language:preferences.get().language},history:runtime.log.slice(-100).map(e=>({at:e.at,type:e.type,state:e.state,simulated:e.simulated})),debug:debug.status()});
 app.get('/api/system',(_q,r)=>r.set('Cache-Control','no-store').json(systemReport()));
 app.get('/api/debug',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(debug.status());}catch(e){r.status(e.status||423).json({error:e.message});}});
@@ -319,7 +323,7 @@ musicRecovery=new MusicRecovery({
  context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,automatic:localStandby&&localPauseStore.automatic===true,blocked:bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),
  pause:async({automatic=false}={})=>{const value=await manage({command:'local-standby',args:{enabled:true}});if(value.muted!==true)throw Error('Local pause was not confirmed');rememberLocalStandby(true,{automatic});},
  // 3.21.1: undo a pause TuneBox made by itself once Music Assistant is back.
- resume:async()=>{const value=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(value.muted===true);if(value.muted===true)throw Error('Local resume was not confirmed');console.log('Local pause lifted automatically: Music Assistant is back.');playbackDiagnostics?.acknowledge?.();},
+ resume:async()=>{const value=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(value.muted===true);if(value.muted===true)throw Error('Local resume was not confirmed');console.log('Local pause lifted automatically: Music Assistant is back.');playbackDiagnostics?.acknowledge?.();await ensureAudible();},
  onChange:broadcast,
 });
 playbackDiagnostics=new PlaybackDiagnostics({context:()=>({localPlaying:!!music&&music.status==='connected'&&multiroom.localPlayback()&&!bluetoothState().active,blocked:synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),onFault:()=>{musicRecovery.update();broadcast();}});
@@ -330,7 +334,10 @@ app.post('/api/updates/reboot-ready',(q,r)=>{
 });
 app.get('/api/playback/diagnostics',(q,r)=>{r.set('Cache-Control','no-store').json(playbackDiagnostics.sample(true));});
 music?.on('change',()=>musicRecovery.update());
-void restoreAfterBoot({store:localPauseStore,manage,paused:()=>localStandby,log:m=>console.log(m)}).then(done=>{if(done){localVolume={level:100,active:false};broadcast();}});
+void restoreAfterBoot({store:localPauseStore,manage,paused:()=>localStandby,log:m=>console.log(m)}).then(done=>{if(done){localVolume={level:100,active:false};broadcast();}})
+ // 3.21.2: after any start, check once that the amplifier is not left silent (ALSA restores gains stored at shutdown),
+ // then keep remembering a healthy level every ten minutes.
+ .finally(()=>{setTimeout(()=>{void ensureAudible();},15000).unref?.();setInterval(()=>{if(!localStandby&&!localVolume.active)void ampGuard.remember();},600000).unref?.();});
 app.post('/api/music/reconnect',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before testing the connection.'});
  if(!q.body||Array.isArray(q.body)||Object.keys(q.body).length)return r.status(400).json({error:'Unexpected connection test argument.'});
