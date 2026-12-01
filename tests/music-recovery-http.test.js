@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {bootId} from '../server/boot-rooms.js';
 
-test('the real backend automatically pauses its own amplifier and offers an authenticated connection test without room commands',async()=>{
+test('the real backend automatically pauses its own amplifier, lifts that pause once Music Assistant is back, and sends no room commands',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'tunebox-ma-recovery-')),socket=join(directory,'manager.sock'),calls=[];
  const manager=createServer(c=>{let raw='';c.on('data',chunk=>{raw+=chunk;if(!raw.includes('\n'))return;const request=JSON.parse(raw);calls.push(request);c.end(JSON.stringify({ok:true,result:request.command==='local-standby'?{muted:request.args.enabled}:{managed:true,configured:false,setupComplete:true}})+'\n');});});
  // Same boot as before: the boot-time amplifier restore is covered in music-recovery.test.js.
@@ -45,13 +45,13 @@ process.on('message',m=>{if(m.action==='offline'){online=false;current?.close();
   assert.deepEqual(calls.filter(c=>c.command==='local-standby'),[{command:'local-standby',args:{enabled:true}}]);
   const failed=await post('/api/music/reconnect',{},token);assert.equal(failed.status,503);assert.equal((await failed.json()).snapshot.localControl.standby,true);
   await signal('online');const result=await post('/api/music/reconnect',{},token);assert.equal(result.status,200);assert.equal(result.headers.get('cache-control'),'no-store');
-  const connected=(await result.json()).snapshot;assert.equal(connected.musicAssistant.connected,true);assert.equal(connected.localControl.standby,true);assert.equal(connected.localControl.needed,false);assert.equal(connected.musicAssistant.playerId,'tb');
+  const connected=(await result.json()).snapshot;assert.equal(connected.musicAssistant.connected,true);assert.equal(connected.localControl.needed,false);assert.equal(connected.musicAssistant.playerId,'tb');
+  // 3.21.1: the pause TuneBox made by itself is lifted by itself once Music Assistant is back.
+  const resumed=await wait(async()=>{const s=await get('/api/state');return s.localControl.standby===false&&s;});assert.equal(resumed.localControl.needed,false);
+  assert.deepEqual(calls.filter(c=>c.command==='local-standby'),[{command:'local-standby',args:{enabled:true}},{command:'local-standby',args:{enabled:false}}]);
   const records=await signal('stats');assert.equal(records.commands.some(c=>c.startsWith('players/cmd/')||c.startsWith('player_queues/cmd/')),false);
-  assert.deepEqual(calls.filter(c=>c.command==='local-standby'),[{command:'local-standby',args:{enabled:true}}]);
   child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));child=launch();child.stderr.on('data',c=>errors+=c);
-  const restarted=await wait(async()=>{const s=await get('/api/state');return s.musicAssistant?.connected&&s;});assert.equal(restarted.localControl.standby,true);assert.equal(restarted.localControl.needed,false);
-  assert.equal(calls.filter(c=>c.command==='local-standby').length,1);token=(await get('/api/updates')).controlToken;
-  assert.equal((await post('/api/local',{action:'resume'},token)).status,200);
-  assert.deepEqual(calls.filter(c=>c.command==='local-standby').at(-1),{command:'local-standby',args:{enabled:false}});
+  const restarted=await wait(async()=>{const s=await get('/api/state');return s.musicAssistant?.connected&&s;});assert.equal(restarted.localControl.standby,false);assert.equal(restarted.localControl.needed,false);
+  assert.equal(calls.filter(c=>c.command==='local-standby').length,2,'nothing more after a restart');
  }finally{child.kill('SIGTERM');if(child.exitCode===null)await new Promise(r=>child.once('exit',r));await new Promise(r=>manager.close(r));rmSync(directory,{recursive:true,force:true});}
 });

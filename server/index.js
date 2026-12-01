@@ -113,7 +113,7 @@ function syncContext(){
 }
 const localPauseStore=new LocalPauseStore({directory:stateDirectory});
 let localStandby=localPauseStore.value,localVolume={level:100,active:false},musicRecovery=null,playbackDiagnostics=null;
-function rememberLocalStandby(value){localStandby=value===true;if(!localPauseStore.save(localStandby))console.warn('Local pause state could not be saved.');}
+function rememberLocalStandby(value,{automatic=false}={}){localStandby=value===true;if(!localPauseStore.save(localStandby,{automatic}))console.warn('Local pause state could not be saved.');}
 // Whether any video artwork can appear: an uploaded or linked video, or automatic YouTube videos with consent.
 let videoConfiguredCache={key:null,value:false};
 const videoConfigured=()=>{const y=youtube.get(),key=videoRevision+':'+(y.followCurrent&&y.consent);if(videoConfiguredCache.key!==key)videoConfiguredCache={key,value:!!(y.followCurrent&&y.consent)||Object.values(videos.entries()).some(e=>e&&!e.disabled&&typeof e.id==='string')};return videoConfiguredCache.value;};
@@ -316,8 +316,10 @@ async function readUpdates(){
 }
 const manualUpdate=new ManualUpdate({snapshot,status:readUpdates,manage,music,multiroom,pauseSimulation:()=>{runtime.dispatch({type:'pause'});broadcast();}});
 musicRecovery=new MusicRecovery({
- context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,blocked:bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),
- pause:async()=>{const value=await manage({command:'local-standby',args:{enabled:true}});if(value.muted!==true)throw Error('Local pause was not confirmed');rememberLocalStandby(true);},
+ context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,automatic:localStandby&&localPauseStore.automatic===true,blocked:bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),
+ pause:async({automatic=false}={})=>{const value=await manage({command:'local-standby',args:{enabled:true}});if(value.muted!==true)throw Error('Local pause was not confirmed');rememberLocalStandby(true,{automatic});},
+ // 3.21.1: undo a pause TuneBox made by itself once Music Assistant is back.
+ resume:async()=>{const value=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(value.muted===true);if(value.muted===true)throw Error('Local resume was not confirmed');console.log('Local pause lifted automatically: Music Assistant is back.');playbackDiagnostics?.acknowledge?.();},
  onChange:broadcast,
 });
 playbackDiagnostics=new PlaybackDiagnostics({context:()=>({localPlaying:!!music&&music.status==='connected'&&multiroom.localPlayback()&&!bluetoothState().active,blocked:synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),onFault:()=>{musicRecovery.update();broadcast();}});
