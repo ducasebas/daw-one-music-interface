@@ -13,12 +13,14 @@ function remember(memory){if(memory===remembered)return;remembered=memory;try{me
  * Now Playing label. */
 export function useTrackRadio(playback){
  const state=radioMemory(remembered,playback);remember(state.memory);
- return {on:state.on,seed:playback?.radioSeed||state.memory?.seed||null};
+ // 3.22: right after starting, Music Assistant may still be fetching similar songs: nothing waits after the current one.
+ const waiting=Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
+ return {on:state.on,seed:playback?.radioSeed||state.memory?.seed||null,filling:state.on&&waiting===0};
 }
 export function TrackRadioBadge({playback}){
- const {on,seed}=useTrackRadio(playback);
+ const {on,seed,filling}=useTrackRadio(playback);
  if(!on)return null;
- return <p className="track-radio-badge" role="status"><Icon name="track-radio" size={18}/><b>{tr('Track radio')}</b>{seed&&<span>{tr('from {song}').replace('{song}',seed)}</span>}</p>;
+ return <p className="track-radio-badge" role="status" data-loading={filling||undefined}><Icon name="track-radio" size={18}/><b>{tr('Track radio')}</b>{filling?<span className="track-radio-dots">{tr('Finding similar songs')}</span>:seed&&<span>{tr('from {song}').replace('{song}',seed)}</span>}</p>;
 }
 
 /** 3.21: Track radio is a mode, not a one-off playlist. One tap starts it: the current song keeps playing and
@@ -28,7 +30,7 @@ export function SongRadio({snapshot,offline,onSnapshot,variant}){
  const [panel,setPanel]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState(''),[,setTick]=useState(0),busy=useRef(false),updates=useDeviceUpdates();
  const track=snapshot.playback?.queue?.[snapshot.playback?.index||0];
  const available=!offline&&snapshot.mode==='music-assistant'&&snapshot.musicAssistant?.connected&&track?.mediaKey;
- const {on:radioOn,seed}=useTrackRadio(snapshot.playback);
+ const {on:radioOn,seed,filling}=useTrackRadio(snapshot.playback),loading=pending||filling;
  async function start(confirmReplace=false){
   if(busy.current||!track?.mediaKey)return;busy.current=true;setPending(true);setError('');
   const from={key:track.mediaKey,title:track.title};
@@ -40,8 +42,8 @@ export function SongRadio({snapshot,offline,onSnapshot,variant}){
  }
  const tap=()=>{if(pending)return;if(radioOn){setError('');setPanel({kind:'on'});}else start(false);};
  const label=tr(radioOn?'Track radio is on':'Start track radio');
- const trigger=variant==='footer'?(available||radioOn?<button className="m2-radio" data-on={radioOn||undefined} aria-label={label} aria-pressed={radioOn} aria-busy={pending||undefined} title={label} disabled={!available&&!radioOn} onClick={tap}>
-   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{radioOn&&<span className="track-radio-label">{tr('Track radio')}</span>}{pending&&<span className="busy-spinner" aria-hidden="true"/>}</button>:null)
+ const trigger=variant==='footer'?(available||radioOn?<button className="m2-radio" data-on={radioOn||pending||undefined} data-loading={loading||undefined} aria-label={label} aria-pressed={radioOn} aria-busy={loading||undefined} title={label} disabled={!available&&!radioOn} onClick={tap}>
+   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{(radioOn||pending)&&<span className="track-radio-label">{tr(loading?'Finding songs':'Track radio')}</span>}</button>:null)
   :<button className="song-radio" data-on={radioOn||undefined} aria-pressed={radioOn} disabled={!available||pending} aria-busy={pending||undefined} onClick={tap}><Icon name="track-radio" size={26}/>{tr(radioOn?'Track radio is on':'Start track radio')}</button>;
  return <>{trigger}{panel&&<Modal className="track-radio-dialog" label="Track radio" onCancel={()=>!pending&&setPanel(null)}>
   <header className="track-radio-head"><span className="track-radio-icon" data-on={radioOn||undefined}><Icon name="track-radio" size={40}/></span><div><h3>{tr('Track radio')}</h3>

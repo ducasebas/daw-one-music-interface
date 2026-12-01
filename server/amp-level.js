@@ -3,8 +3,9 @@ import {join} from 'node:path';
 import {atomicJson,readJson} from '../deploy/manager/io.mjs';
 
 const gainName=/^Channel (Left|Right) Gain$/;
-/** A careful level when TuneBox has never seen a healthy one (a new device): audible, clearly below full scale. */
-export const firstLevelDb=-20;
+/** When TuneBox has never seen a healthy level (a new device): TuneBox's standard channel gain, 0 dB, the same as
+ * Sound → Reset. The manager still lowers it automatically when the EQ boosts (headroom rule). Not lower than needed. */
+export const firstLevelDb=0;
 
 /** 3.21.2: the amplifier must never stay silent by accident. On 1 December 2026 the owner's channel gains stayed at
  * −110 dB after a resume: the manager's standby record was gone, and ALSA had stored the muted gains at a shutdown.

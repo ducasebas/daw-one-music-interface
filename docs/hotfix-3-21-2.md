@@ -24,7 +24,7 @@ New `server/amp-level.js`, `AmpLevelGuard`, wired into `server/index.js`.
   - never above the remembered values;
   - never above 0 dB;
   - the EQ-headroom rule still applies.
-- **A new device without a memory** gets a careful −20 dB.
+- **A new device without a memory** gets TuneBox's standard 0 dB, the same as Sound → Reset. The owner asked not to make it lower than needed. The manager's headroom rule still lowers it automatically when the EQ boosts.
 - **Leaves alone:**
   - an active local pause or a lowered local volume;
   - Bluetooth, sync, measurements or an update in progress;

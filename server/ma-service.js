@@ -81,6 +81,8 @@ export function normalizeMusic(
     keepPlaying: typeof queue?.dont_stop_the_music_enabled === "boolean" ? queue.dont_stop_the_music_enabled : null,
     // 3.19: radio mode is on while Music Assistant keeps a radio source for this queue (null: not reported).
     radio: activeQueue && Array.isArray(queue.radio_source) ? queue.radio_source.length > 0 : null,
+    // 3.22: how many songs follow the current one in the whole queue (the list above is only a window).
+    upcoming: activeQueue && Number.isInteger(queue.items) && queue.items >= 0 ? Math.max(0, queue.items - (Number.isInteger(queue.current_index) ? queue.current_index + 1 : 1)) : null,
     // 3.21: the song or artist the track radio started from, for the "Track radio" label.
     radioSeed: activeQueue && Array.isArray(queue.radio_source) && typeof queue.radio_source[0]?.name === "string" ? queue.radio_source[0].name.slice(0, 120) : null,
     source: "music-assistant",

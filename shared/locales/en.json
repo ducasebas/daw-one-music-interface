@@ -2577,5 +2577,17 @@
   "Restart from this song": "Restart from this song",
   "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.": "Audio analysis is paused for stability in this version: the TuneBox reset during playback while it was measuring.",
   "Audio analysis is paused for stability in this version.": "Audio analysis is paused for stability in this version.",
-  "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.": "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back."
+  "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.": "TuneBox now checks that its amplifier is never left silent by accident: after a resume, a restart or a power cut it puts the last good level back, never louder. Includes 3.21.1: the automatic pause lifts itself once Music Assistant is back.",
+  "Screen off": "Screen off",
+  "Music keeps playing": "Music keeps playing",
+  "Restart TuneBox": "Restart TuneBox",
+  "Hold to restart": "Hold to restart",
+  "Restarting…": "Restarting…",
+  "Pause the music on this TuneBox first, then restart.": "Pause the music on this TuneBox first, then restart.",
+  "Restart in progress": "Restart in progress",
+  "Restarting… TuneBox is back in about a minute.": "Restarting… TuneBox is back in about a minute.",
+  "Now set by the light sensor. Moving the slider switches to manual.": "Now set by the light sensor. Moving the slider switches to manual.",
+  "{count} songs waiting": "{count} songs waiting",
+  "Finding songs": "Finding songs",
+  "Finding similar songs": "Finding similar songs"
 }

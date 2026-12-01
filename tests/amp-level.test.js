@@ -23,11 +23,11 @@ test('3.21.2: silent gains without a pause go back to the remembered level, neve
  const set=d.calls.find(c=>c.command==='dsp-set');assert.deepEqual(set.args.controls,[{id:5,value:-9},{id:6,value:-12}]);
  assert.ok(d.calls.every(c=>['dsp','dsp-set'].includes(c.command)),'only the amplifier, never Music Assistant or rooms');
 });
-test('3.21.2: a new device without a memory gets a careful first level',async t=>{
+test('3.21.2: a new device without a memory gets TuneBox\'s standard level (0 dB), not less',async t=>{
  const d=device(-110,-110),guard=new AmpLevelGuard({directory:dir(t),manage:d.manage});
  assert.equal(await guard.ensure(),'restored-first-level');
  assert.deepEqual(d.state.controls.slice(0,2).map(c=>c.value),[firstLevelDb,firstLevelDb]);
- assert.ok(firstLevelDb<=-12&&firstLevelDb>-110);
+ assert.equal(firstLevelDb,0);
 });
 test('3.21.2: a pause, a lowered local volume, a blocked source or one audible channel are left alone',async t=>{
  for(const [options,blocked] of [[{paused:true},false],[{lowered:true},false],[{},true]]){
