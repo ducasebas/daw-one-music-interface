@@ -2590,9 +2590,11 @@
   "Finding songs": "Finding songs",
   "Finding similar songs": "Finding similar songs",
   "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.": "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.",
-  "{n} more digits: a PIN has 6 digits.": "{n} more digits: a PIN has 6 digits.",
-  "A PIN has 6 digits.": "A PIN has 6 digits.",
-  "Enter the same 6 digits again under Confirm PIN.": "Enter the same 6 digits again under Confirm PIN.",
   "The two PINs are not the same.": "The two PINs are not the same.",
-  "Ready: tap Save PIN.": "Ready: tap Save PIN."
+  "Ready: tap Save PIN.": "Ready: tap Save PIN.",
+  "Enter your PIN. Playback remains available.": "Enter your PIN. Playback remains available.",
+  "Choose a PIN of 4 to 6 digits.": "Choose a PIN of 4 to 6 digits.",
+  "Enter the same digits again under Confirm PIN.": "Enter the same digits again under Confirm PIN.",
+  "Use a PIN of 4 to 6 digits": "Use a PIN of 4 to 6 digits",
+  "Enter the same PIN of 4 to 6 digits twice": "Enter the same PIN of 4 to 6 digits twice"
 }

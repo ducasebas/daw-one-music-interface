@@ -15,6 +15,11 @@ Release `2026.12.01-radio.4`, service-worker cache 92. Builds on [3.21.1](hotfix
 - **The power dialog.**
   - **Screen off:** screen rest, and the music keeps playing.
   - **Restart:** a 1.5 s hold, like power off. It uses the manager's existing `reboot`, which runs only while this TuneBox is silent; otherwise the dialog says to pause first.
+- **The PIN: 4 to 6 digits, the owner's choice.**
+  - **Why.** The owner reported that Save PIN stayed grey. The PIN required exactly six digits and the screen did not say so. The owner decided that the user chooses: four digits are allowed.
+  - **Server** (`server/security.js`). It accepts and verifies 4 to 6 digits.
+  - **Screen.** Settings → Security says what is missing: a PIN of 4 to 6 digits, the same digits again under Confirm PIN, or that the two do not match. Unlocking and pairing a phone (`src/remote-main.jsx`) accept 4 to 6 digits.
+  - **Unchanged.** The existing lockout after five wrong attempts still applies.
 - **The amplifier level for a new device.** The guard from 3.21.2 restores a remembered level. Without one, it now uses TuneBox's standard 0 dB rather than −20 dB; the owner asked not to make it lower than needed. The manager's headroom rule still applies.
 
 There are no `deploy/` changes, so the update takes the light path.
@@ -22,7 +27,6 @@ There are no `deploy/` changes, so the update takes the light path.
 ## Asked, not changed here
 
 - **The −9 dB channel gains.** TuneBox's standard is 0 dB. The −9 dB is attenuation from an earlier EQ boost that the current curve (cuts only) no longer needs. It is left as is, because raising digital gain raises peak current, and the power faults of 1 December are unresolved. The owner decides when to return to 0 dB (Sound → Reset).
-- **Activating the PIN.** It works with the touch keyboard in the simulator. The device-side cause needs the owner's output.
 - **The Bluetooth receiver.** It is supported only when `/etc/daw-one/bluetooth.json` says `verified: true`, which `deploy/install-bluetooth.sh` writes. The device-side check is pending.
 - **The PCM stream.** A one-shot, read-only reader check was given to the owner; the continuous measurement stays suspended.
 
@@ -34,3 +38,4 @@ There are no `deploy/` changes, so the update takes the light path.
   - the radio loading state through to "Track radio";
   - the power dialog: restart needs a hold, screen off goes to rest.
 - `wall.spec.js` and `flow.spec.js` pass, 30 browser tests in this run.
+- PIN: a unit test covers 4, 5 and 6 digits accepted and verified, and 3, 7 digits or letters refused. `settings-setup.spec.js`, `remote-share.spec.js` and `first-start-recovery.spec.js` pass (17 tests).

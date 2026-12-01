@@ -2590,9 +2590,11 @@
   "Finding songs": "Nummers zoeken",
   "Finding similar songs": "Vergelijkbare nummers zoeken",
   "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.": "Wachtrij toont hoeveel nummers er wachten. Trackradio licht meteen op en beweegt terwijl hij nummers zoekt. De helderheidsschuif volgt de automatische helderheid en schakelt naar handmatig als je hem beweegt. De aan/uit-knop biedt ook scherm uit en herstarten. En de versterker blijft na hervatten, herstarten of een stroomuitval nooit meer per ongeluk stil.",
-  "{n} more digits: a PIN has 6 digits.": "Nog {n} cijfers: een pincode heeft 6 cijfers.",
-  "A PIN has 6 digits.": "Een pincode heeft 6 cijfers.",
-  "Enter the same 6 digits again under Confirm PIN.": "Typ dezelfde 6 cijfers nog een keer bij Pincode bevestigen.",
   "The two PINs are not the same.": "De twee pincodes zijn niet gelijk.",
-  "Ready: tap Save PIN.": "Klaar: tik op Pincode opslaan."
+  "Ready: tap Save PIN.": "Klaar: tik op Pincode opslaan.",
+  "Enter your PIN. Playback remains available.": "Voer je pincode in. Afspelen blijft beschikbaar.",
+  "Choose a PIN of 4 to 6 digits.": "Kies een pincode van 4 tot 6 cijfers.",
+  "Enter the same digits again under Confirm PIN.": "Typ dezelfde cijfers nog een keer bij Pincode bevestigen.",
+  "Use a PIN of 4 to 6 digits": "Gebruik een pincode van 4 tot 6 cijfers",
+  "Enter the same PIN of 4 to 6 digits twice": "Typ twee keer dezelfde pincode van 4 tot 6 cijfers"
 }

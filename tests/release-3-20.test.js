@@ -111,3 +111,15 @@ test('3.21 radio: with the current song kept, the arming window closes once the 
   r=radioMemory(m,pb(['x1','x2']),2000);assert.equal(r.on,false,'an album started right after is not the radio');
   const seeded=radioMemory({...radioStarted(pb(['a']),0),seed:'Skinny Love'},pb(['a','r1']),10);assert.equal(seeded.memory.seed,'Skinny Love');
 });
+// 3.22: the owner chooses a PIN of 4 to 6 digits.
+import {DeviceSecurity} from '../server/security.js';
+import {mkdtempSync as mkd,rmSync as rmd} from 'node:fs';
+import {tmpdir as tmp} from 'node:os';
+import {join as pj} from 'node:path';
+test('3.22 PIN: 4, 5 or 6 digits are accepted and verified; 3 or 7 digits and letters are not',t=>{
+  const dir=mkd(pj(tmp(),'tunebox-pin-'));t.after(()=>rmd(dir,{recursive:true,force:true}));
+  const response={cookie:()=>{},setHeader:()=>{}},request={headers:{}};
+  for(const pin of ['4826','48261','482619']){const s=new DeviceSecurity(pj(dir,pin));s.setPin(pin,pin,request,response);assert.doesNotThrow(()=>s.verify(pin));assert.throws(()=>s.verify(pin==='4826'?'4827':'4826'));}
+  for(const pin of ['482','4826193','48a6']){const s=new DeviceSecurity(pj(dir,'x'+pin));assert.throws(()=>s.setPin(pin,pin,request,response),/4 to 6 digits/);}
+  assert.throws(()=>new DeviceSecurity(pj(dir,'m')).setPin('4826','4827',request,response),/4 to 6 digits twice/);
+});
