@@ -12,20 +12,36 @@ export async function checkChannel({expectedCommit,key,download,channel='preview
  if(!selected||selected.failures.length||selected.manifest.commit!==expectedCommit||selected.manifest.release!==release.id)throw Error('Public channel does not select the expected verified release');
  return {commit:selected.manifest.commit,release:selected.manifest.release,sequence:selected.manifest.sequence};
 }
-async function download(url,maxBytes){
- const response=await fetch(url,{headers:{'User-Agent':'TuneBox-channel-check'},signal:AbortSignal.timeout(60000)});
+/** Retry a check; the last failure is thrown. */
+async function retry(run,attempts,waitMs,sleep){
+ let failure;
+ for(let attempt=0;attempt<attempts;attempt++){
+  try{return await run();}catch(error){failure=error;if(attempt<attempts-1)await sleep(waitMs);}
+ }
+ throw failure;
+}
+/** 3.20: the authenticated release list is fresh, so it must select the release within a minute (hard check).
+ * The anonymous list that devices read can lag for hours behind GitHub's cache; it gets two hours, and a lag
+ * beyond that is reported as such instead of as a broken release. Without a token, the anonymous list must pass. */
+export async function confirmChannel({check,authenticated=null,anonymous,sleep=ms=>new Promise(r=>setTimeout(r,ms)),authAttempts=6,authWaitMs=10000,publicAttempts=25,publicWaitMs=300000}){
+ const verified=authenticated?await retry(()=>check(authenticated),authAttempts,authWaitMs,sleep):null;
+ try{return {...await retry(()=>check(anonymous),verified?publicAttempts:authAttempts,verified?publicWaitMs:authWaitMs,sleep),public:'visible'};}
+ catch(error){if(!verified)throw error;return {...verified,public:'lagging',reason:error.message};}
+}
+function downloader(token){
+ return async function download(url,maxBytes){
+ const auth=token&&url.startsWith('https://api.github.com/')?{Authorization:'Bearer '+token}:{};
+ const response=await fetch(url,{headers:{'User-Agent':'TuneBox-channel-check',...auth},signal:AbortSignal.timeout(60000)});
  if(!response.ok)throw Error('Public channel HTTP '+response.status);
  const chunks=[];let bytes=0;
  for await(const chunk of response.body){bytes+=chunk.length;if(bytes>maxBytes)throw Error('Public channel response too large');chunks.push(chunk);}
  return Buffer.concat(chunks);
+ };
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const key=readFileSync(new URL('./public.pem',import.meta.url));
- let failure;
- // Release-list caches may briefly lag behind publication of the assets.
- for(let attempt=0;attempt<6;attempt++){
-  try{console.log(JSON.stringify({component:'tunebox-channel-check',...await checkChannel({expectedCommit:process.argv[2],key,download})}));failure=null;break;}
-  catch(error){failure=error;if(attempt<5)await new Promise(resolve=>setTimeout(resolve,10000));}
- }
- if(failure)throw failure;
+ const key=readFileSync(new URL('./public.pem',import.meta.url)),token=process.env.GH_TOKEN||'';
+ const check=download=>checkChannel({expectedCommit:process.argv[2],key,download});
+ const result=await confirmChannel({check,authenticated:token?downloader(token):null,anonymous:downloader('')});
+ console.log(JSON.stringify({component:'tunebox-channel-check',...result}));
+ if(result.public==='lagging')console.log('::warning title=Anonymous release list lags::The signed release is published and selected by the authenticated list; the anonymous list that devices read had not caught up after two hours. Devices will see it once GitHub refreshes that list.');
 }

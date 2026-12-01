@@ -69,3 +69,7 @@
 .music2 .m2-artwork-controls>.m2-video-toggle .tb-icon{width:30px;height:30px}
 .music2 .m2-artwork-controls>.m2-video-toggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .music2 .m2-artwork-controls>.m2-video-toggle:disabled{opacity:.45}
+
+/* The group pause confirmation before an install is a popup in the shared sheet style. */
+.update-group-rooms{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0;margin:14px 0}
+.update-group-rooms li{padding:10px 16px;border:1px solid var(--accent,#c5a466);border-radius:12px;font-size:22px;overflow-wrap:anywhere;max-width:100%}

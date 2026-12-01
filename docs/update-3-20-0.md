@@ -47,6 +47,28 @@ The Pi 3 profile keeps a solid panel without blur.
 - **Video switch.** It is an icon, like the visualizer and share switches beside it. Its state stays in the accessible label and tooltip.
 - **Scrollbars during animations.** The list and tile cascade from 3.19 moved items down, and the moving items stuck out of their list for a moment. This briefly added a scrollbar and made `gui2.spec.js` fail locally. Tiles now scale in (`tb-tile-in`), which never sticks out.
 
+## Installing while a group plays
+
+The owner tapped Install with music playing in "Overal" and missed the confirmation. That confirmation was a block inside the settings page, possibly below the visible area.
+
+It is now a full popup in the shared sheet style (`src/InstallUpdate.jsx`, `Sheet` with `role="alertdialog"`):
+- the rooms that will pause, as large chips;
+- the note that queues and volumes stay unchanged;
+- **Cancel** and **Pause rooms and install**.
+
+The server side is unchanged: the room revision is still checked, and a changed group still needs a new confirmation.
+
+## Channel check after publication
+
+The last step of "Publish signed preview" failed for 3.18.1 and 3.19.2, although the releases were valid: GitHub's anonymous release list lagged behind.
+
+`deploy/ota/check-channel.mjs` (publisher-only, never installed on the device) now uses `confirmChannel`:
+1. **Authenticated check (hard).** With the workflow token, the fresh release list must select the signed release within a minute, through the same selector the devices use. If it does not, the step fails as before.
+2. **Anonymous check (patient).** The list the devices read then gets two hours: 25 attempts, 5 minutes apart.
+3. **Result.** When the anonymous list shows the release, the step passes. When it still lags after two hours, the step passes with a warning that says so, because the release itself is verified.
+
+The step's timeout is 150 minutes. Without a token, the anonymous list must pass within a minute, as before.
+
 ## Motion, a little more noticeable
 
 - Larger offsets: page 22 px, rise 40 px, header drop 26 px.
@@ -54,6 +76,7 @@ The Pi 3 profile keeps a solid panel without blur.
 - Dialogs pop from 90 %.
 - Durations are 15–20 % longer, and the cascade steps are 40 ms.
 - A new cover after a track change settles in.
+- Now Playing widgets only fade in, so their size and position never move while they appear.
 
 The Animations switch, the Pi 3 profile and reduced motion still turn all of it off; the flip is then instant.
 
@@ -72,3 +95,9 @@ There are no `deploy/` changes, so the update takes the light path. The fixture 
   - the fallback without facts;
   - radio staying lit through the radio's own replacement, playback and a reload, and going off when an album replaces the queue;
   - the keyboard's blur and translucent skin background.
+- **Existing browser tests** (`manual-update.spec.js`): the group confirmation, now a popup.
+- **Channel check** (`tests/ota-releases.test.js`):
+  - an authenticated failure fails;
+  - an anonymous lag is reported after 25 attempts;
+  - a late anonymous refresh passes;
+  - without a token, a failure fails.

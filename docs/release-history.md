@@ -2,6 +2,24 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.20.0 ONE — approved
+
+### Approval
+
+On 1 December 2026 the owner approved with "2 en 3 fixen daarna pushen" (fix 2 and 3, then push). That refers to two open points:
+- **2:** the group pause confirmation before an install was easy to miss;
+- **3:** the channel check failed on the lagging anonymous release list.
+
+The scope is in [update-3-20-0.md](update-3-20-0.md):
+- the cover flip with album facts;
+- the keyboard over the blurred cover;
+- radio staying lit;
+- stronger motion;
+- the video icon;
+- those two fixes.
+
+The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
 ## GUI 3.19.2 MOTION (hotfix) — published
 
 Merged via PR #40 as `29fd28838c8c06156b5d140bbd9157fa49db115c` on 1 December 2026, after all six PR CI jobs passed on head `dfc1524`.

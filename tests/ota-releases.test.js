@@ -80,3 +80,15 @@ test('post-publication smoke check rejects incomplete discovery and invalid expe
  await assert.rejects(checkChannel({expectedCommit:good.manifest.commit,key:keys.publicKey,download}),/does not select/);
  await assert.rejects(checkChannel({expectedCommit:'main',key:keys.publicKey,download}),/commit required/);
 });
+// 3.20
+test('channel check: the authenticated list is a hard check; an anonymous lag is reported, not failed',async()=>{
+ const {confirmChannel}=await import('../deploy/ota/check-channel.mjs');
+ const waits=[],sleep=async ms=>{waits.push(ms);};
+ const ok={commit:'c',release:'r',sequence:1};
+ let tries=0;const lagging=await confirmChannel({check:async d=>{if(d==='anon'){tries++;throw Error('Public channel does not select the expected verified release');}return ok;},authenticated:'auth',anonymous:'anon',sleep});
+ assert.equal(lagging.public,'lagging');assert.equal(lagging.commit,'c');assert.equal(tries,25);assert.equal(waits.filter(w=>w===300000).length,24);
+ let n=0;const caught=await confirmChannel({check:async d=>{if(d==='anon'&&++n<4)throw Error('lag');return ok;},authenticated:'auth',anonymous:'anon',sleep});
+ assert.equal(caught.public,'visible');
+ await assert.rejects(confirmChannel({check:async d=>{if(d==='auth')throw Error('Public channel does not select the expected verified release');return ok;},authenticated:'auth',anonymous:'anon',sleep}),/does not select/);
+ await assert.rejects(confirmChannel({check:async()=>{throw Error('no token, no release');},anonymous:'anon',sleep}),/no token/);
+});

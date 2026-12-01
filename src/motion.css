@@ -38,7 +38,7 @@
  .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]{animation:tb-pop 280ms cubic-bezier(.2,.8,.2,1)}
  .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog)[open]::backdrop{animation:tb-fade 280ms ease-out}
  /* Now Playing widgets and the share and radio buttons. */
- .music2[data-animations="on"] .np-widget{animation:tb-tile-in 420ms cubic-bezier(.2,.8,.2,1) both}
+ .music2[data-animations="on"] .np-widget{animation:tb-fade 520ms ease-out both}
  /* 3.20: the cover turns over to show album facts; a new cover settles in after a track change. */
  .music2[data-animations="on"] .artwork-flipper{transition:transform 680ms cubic-bezier(.3,1.25,.4,1)}
  .music2[data-animations="on"] .real-artwork img.artwork-fade-in{animation:tb-art-swap 520ms cubic-bezier(.16,1,.3,1) both}

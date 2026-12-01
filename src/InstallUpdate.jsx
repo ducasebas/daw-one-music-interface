@@ -26,12 +26,16 @@ export function InstallUpdate({disabled=false}){
   return <section className="install-update-action">
     <button disabled={disabled||working} aria-busy={working} onClick={()=>setReview(true)}>{working&&<span className="ui-spinner"/>}{tr(working?'Preparing update…':'Install update')}</button>
     {working&&<p role="status">{tr('Pausing playback and checking the device…')}</p>}
-    {confirmation&&<section className="update-group-confirm" role="alertdialog" aria-label={tr('Pause rooms for update')} aria-modal="false" onKeyDown={event=>{if(event.key==='Escape'&&!working){event.preventDefault();setConfirmation(null);}}}>
-      <h3>{tr('Pause these rooms?')}</h3><p>{tr('These rooms share playback with TuneBox. Installing will pause their music too.')}</p>
-      <ul>{confirmation.rooms.map(p=><li key={p.id}>{p.name}</li>)}</ul>
-      <p>{tr('Queues and volumes stay unchanged. Music stays paused after the update.')}</p>
-      <div><button disabled={disabled||working} onClick={()=>install({pauseGroup:true,roomsRevision:confirmation.revision})}>{tr('Pause rooms and install')}</button><button ref={cancel} disabled={working} onClick={()=>setConfirmation(null)}>{tr('Cancel')}</button></div>
-    </section>}
+    {/* 3.20: a full popup instead of a block in the page, so it cannot be missed while the group plays. */}
+    {confirmation&&<Sheet className="install-review update-group-confirm" role="alertdialog" label="Pause rooms for update" onCancel={()=>{if(!working)setConfirmation(null);}}>
+      <header><small>{tr('DAW TUNEBOX · SOFTWARE UPDATE')}</small><h2>{tr('Pause these rooms?')}</h2></header>
+      <div className="tb-sheet-body">
+       <section><p>{tr('These rooms share playback with TuneBox. Installing will pause their music too.')}</p>
+        <ul className="update-group-rooms">{confirmation.rooms.map(p=><li key={p.id}>{p.name}</li>)}</ul>
+        <p>{tr('Queues and volumes stay unchanged. Music stays paused after the update.')}</p></section>
+      </div>
+      <footer><button ref={cancel} disabled={working} onClick={()=>setConfirmation(null)}>{tr('Cancel')}</button><button className="tb-sheet-primary" disabled={disabled||working} onClick={()=>install({pauseGroup:true,roomsRevision:confirmation.revision})}>{tr('Pause rooms and install')}</button></footer>
+    </Sheet>}
     {review&&<Sheet className="install-review" label="Install this update?" onCancel={()=>setReview(false)}>
       <header><small>{tr('DAW TUNEBOX · SOFTWARE UPDATE')}</small><h2>{info?.available?.label||tr('Install this update?')}</h2></header>
       <div className="tb-sheet-body">
