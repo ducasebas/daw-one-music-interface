@@ -104,3 +104,10 @@ test('3.20.1 about: Wikipedia fills only a missing album story, never the artist
   const n=urls.length;const off=await lib.about(key,{lang:'en',online:false});
   assert.equal(off.album.text,'');assert.equal(urls.length,n);
 });
+test('3.21 radio: with the current song kept, the arming window closes once the radio filled the queue',()=>{
+  let m=radioStarted(pb(['a','b']),0);
+  let r=radioMemory(m,pb(['a','b']),100);assert.equal(r.on,true);assert.ok(r.memory.armedUntil>0,'unchanged queue keeps the window');m=r.memory;
+  r=radioMemory(m,pb(['a','r1','r2']),1000);assert.equal(r.on,true);assert.equal(r.memory.armedUntil,0);m=r.memory;
+  r=radioMemory(m,pb(['x1','x2']),2000);assert.equal(r.on,false,'an album started right after is not the radio');
+  const seeded=radioMemory({...radioStarted(pb(['a']),0),seed:'Skinny Love'},pb(['a','r1']),10);assert.equal(seeded.memory.seed,'Skinny Love');
+});

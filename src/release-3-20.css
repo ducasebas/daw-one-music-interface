@@ -76,3 +76,40 @@
 
 /* 3.20.1: stories from Wikipedia name their source (CC BY-SA). */
 .music2 .m2-playing .artwork-back .album-back .album-back-source,.album-back-source{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#aeb5ba)}
+
+/* 3.21 · Track radio is a mode: a lit pill with waves in the footer, a label above the title. */
+.m2-player>.m2-radio{position:relative;gap:10px;overflow:visible}
+.m2-player>.m2-radio[data-on]{width:auto!important;min-width:80px;padding:0 24px 0 18px!important;color:var(--text,#f3f0e9);border-color:var(--accent);
+ background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--accent) 12%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),0 8px 26px color-mix(in srgb,var(--accent) 22%,transparent)}
+.m2-player>.m2-radio[data-on] .tb-icon{color:var(--accent)}
+.track-radio-label{font-size:21px;font-weight:600;white-space:nowrap;letter-spacing:.01em}
+.music2:not([data-page="playing"]) .track-radio-label{display:none}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player:has(>.m2-keep-playing):has(>.m2-radio[data-on]){grid-template-columns:304px auto 80px 80px minmax(0,1fr)}
+.music2[data-panel="wall-16-10"] .m2-player:has(>.m2-keep-playing):has(>.m2-radio[data-on]){grid-template-columns:minmax(200px,1fr) 284px auto 64px 64px 316px}
+.track-radio-icon{position:relative;display:inline-grid;place-items:center}
+.track-radio-icon::before,.track-radio-icon::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent,#c5a466);opacity:0;pointer-events:none}
+.m2-radio>.busy-spinner{position:absolute;right:6px;top:6px;width:14px;height:14px}
+
+.track-radio-badge{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px;padding:5px 14px 5px 10px;border-radius:999px;max-width:100%;
+ background:color-mix(in srgb,var(--accent,#c5a466) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent,#c5a466) 50%,transparent);color:var(--text,#f3f0e9)}
+.music2 .m2-playing .track-radio-badge{font-size:16px;line-height:1.2}
+.track-radio-badge .tb-icon{color:var(--accent,#c5a466);flex:none}
+.track-radio-badge b{font-weight:600;white-space:nowrap}
+.track-radio-badge span{color:var(--muted,#aeb5ba);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+.track-radio-dialog .track-radio-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.track-radio-dialog .track-radio-head h3{margin:0}
+.track-radio-dialog .track-radio-head p{margin:4px 0 0;color:var(--muted,#aeb5ba)}
+.track-radio-dialog .track-radio-head .track-radio-icon{width:64px;height:64px;border-radius:50%;color:var(--accent,#c5a466);background:color-mix(in srgb,var(--accent,#c5a466) 16%,transparent)}
+.track-radio-dialog .track-radio-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.track-radio-dialog .track-radio-primary{background:var(--accent,#c5a466);color:var(--background,#11171b);border-color:var(--accent,#c5a466);font-weight:600}
+
+@keyframes tb-radio-wave{from{opacity:.55;transform:scale(.55)}to{opacity:0;transform:scale(1.7)}}
+@keyframes tb-radio-on{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+ .music2[data-animations="on"] .m2-radio[data-on] .track-radio-icon::before{animation:tb-radio-wave 2.4s cubic-bezier(.2,.7,.3,1) infinite}
+ .music2[data-animations="on"] .m2-radio[data-on] .track-radio-icon::after{animation:tb-radio-wave 2.4s cubic-bezier(.2,.7,.3,1) 1.2s infinite}
+ .music2[data-animations="on"] .m2-radio[data-on]{animation:tb-radio-on 420ms cubic-bezier(.2,.8,.2,1)}
+ .music2[data-animations="on"] .track-radio-badge{animation:tb-tile-in 380ms cubic-bezier(.2,.8,.2,1) both}
+ .music2[data-animations="on"] .m2-radio:not([data-on])[aria-busy=true] .tb-icon{animation:tb-radio-on 900ms ease-in-out infinite alternate}
+}

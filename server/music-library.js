@@ -239,14 +239,26 @@ export class MusicLibrary {
     const item=queue?.current_item?.media_item;
     if(!item||item.media_type!=='track'||typeof item.uri!=='string'||createHash('sha256').update(item.uri).digest('hex')!==mediaKey)throw Error('Radio needs the current Music Assistant song.');
     const seed=this.remember(item);if(!seed)throw Error('This song cannot be used for radio.');
+    // 3.21: track radio keeps the current song playing and fills the queue after it ("replace_next").
     // enqueue rechecks every room's volume and the shared queue immediately before the mutation.
-    return this.enqueue(seed.id,'replace',{confirmReplace,radioMode:true});
+    const result=await this.enqueue(seed.id,'replace_next',{confirmReplace,radioMode:true});
+    // Music Assistant may start the radio with the seed song itself; it is already playing, so drop that copy.
+    try{
+      const now=await s.transport.command('player_queues/get',{queue_id:queueId});
+      const at=Number.isInteger(now?.current_index)?now.current_index:null;
+      if(at!=null&&now?.current_item?.media_item?.uri===item.uri){
+        const list=await s.transport.command('player_queues/items',{queue_id:queueId,limit:1,offset:at+1});
+        const next=(Array.isArray(list)?list:list?.items||[])[0];
+        if(next?.media_item?.uri===item.uri&&typeof next.queue_item_id==='string'){await s.transport.command('player_queues/delete_item',{queue_id:queueId,item_id_or_index:next.queue_item_id});await s.refresh();}
+      }
+    }catch{}
+    return result;
   }
   async enqueue(id, option, {confirmReplace = false,radioMode=false} = {}) {
-    if (!["replace", "next", "add"].includes(option))
+    if (!["replace", "next", "add", "replace_next"].includes(option))
       throw Error("Onbekende wachtrijactie");
     // Someone may have queued music: replacing it needs an explicit choice.
-    const waiting = option === "replace" && confirmReplace !== true ? this.upcoming() : 0;
+    const waiting = (option === "replace" || option === "replace_next") && confirmReplace !== true ? this.upcoming() : 0;
     if (waiting > 0) {
       const e = Error("The queue has music waiting. Choose play next, add to the end, save it first, or replace it.");
       e.code = "queue-not-empty"; e.upcoming = waiting; e.status = 409;

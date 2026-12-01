@@ -35,13 +35,17 @@ test('the cover back degrades to what the song tells when Music Assistant has no
  await expect(cover.locator('.album-back')).toContainText('For Emma, Forever Ago');await expect(cover.locator('.album-back')).toContainText('4:31');
  await expect(cover.locator('.album-back')).toContainText('no story about this album');
 });
-test('radio started here stays highlighted until the queue is replaced',async({page})=>{
+test('track radio starts in one tap, keeps the song, shows a label and stays lit until the queue is replaced',async({page})=>{
  await prefs(page);const box=await live(page,[song('q1','Skinny Love'),song('q2','Flume')]);
- await page.route('**/api/library/radio',async r=>{box.queue=[song('r1','Skinny Love'),song('r2','Holocene'),song('r3','Re: Stacks')];const s=await(await page.request.get('/api/state')).json();await r.fulfill({json:{...s,mode:'music-assistant',musicAssistant:{...(s.musicAssistant||{}),connected:true,controlEnabled:true},playback:{...s.playback,connected:true,playing:true,queue:[song('q1','Skinny Love'),song('q2','Flume')],index:0,queueId:'pi',radio:false}}});});
+ await page.route('**/api/library/radio',async r=>{box.queue=[song('q1','Skinny Love'),song('r2','Holocene'),song('r3','Re: Stacks')];const s=await(await page.request.get('/api/state')).json();await r.fulfill({json:{...s,mode:'music-assistant',musicAssistant:{...(s.musicAssistant||{}),connected:true,controlEnabled:true},playback:{...s.playback,connected:true,playing:true,queue:[song('q1','Skinny Love'),song('q2','Flume')],index:0,queueId:'pi',radio:false}}});});
  await page.goto(url);
  const radio=page.locator('.m2-player>.m2-radio');await expect(radio).toHaveAttribute('aria-pressed','false');
- await radio.click();await page.getByRole('dialog',{name:'Start song radio'}).getByRole('button',{name:'Start radio',exact:true}).click();
- await expect(radio).toHaveAttribute('aria-pressed','true');
+ await radio.click();
+ await expect(radio).toHaveAttribute('aria-pressed','true');await expect(radio).toContainText('Track radio');
+ const badge=page.locator('.m2-track .track-radio-badge');await expect(badge).toContainText('Track radio');await expect(badge).toContainText('from Skinny Love');
+ await page.waitForTimeout(700);await page.screenshot({path:test.info().outputPath('track-radio.png')});
+ // A tap while it is on shows what it is based on, without starting anything.
+ await radio.click();const panel=page.getByRole('dialog',{name:'Track radio',exact:true});await expect(panel).toContainText('Based on Skinny Love');await panel.getByRole('button',{name:'Close',exact:true}).click();await expect(panel).toHaveCount(0);
  // Music Assistant fills the queue with the radio songs (old window still in the reply), then plays on.
  await page.waitForTimeout(2500);await expect(radio).toHaveAttribute('aria-pressed','true');
  box.queue=[song('r2','Holocene'),song('r3','Re: Stacks'),song('r4','Towers')];
@@ -50,7 +54,7 @@ test('radio started here stays highlighted until the queue is replaced',async({p
  await page.reload();await expect(page.locator('.m2-player>.m2-radio')).toHaveAttribute('aria-pressed','true');
  // Someone plays an album: the queue is replaced and the highlight goes.
  box.queue=[song('a1','Woods'),song('a2','Blood Bank')];
- await expect(page.locator('.m2-player>.m2-radio')).toHaveAttribute('aria-pressed','false',{timeout:15000});
+ await expect(page.locator('.m2-player>.m2-radio')).toHaveAttribute('aria-pressed','false',{timeout:15000});await expect(page.locator('.track-radio-badge')).toHaveCount(0);
 });
 test('the search keyboard lies over the blurred current screen in the skin colours',async({page})=>{
  await prefs(page);await live(page,[song('q1','Skinny Love')]);

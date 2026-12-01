@@ -1,4 +1,4 @@
-import {SongRadio} from './SongRadio.jsx';
+import {SongRadio,TrackRadioBadge} from './SongRadio.jsx';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
 import { panelProfile } from "../shared/display.js";
@@ -739,6 +739,7 @@ export function MusicShell({
                 {tr(simulated ? "SIMULATIE" : "MUSIC ASSISTANT")} /{tr(" ")}
                 {tr(playback.playerName || "TuneBox")}
               </small>
+              {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
               <TrackText as="h2" text={shown.title} kind="title"/>
               <TrackText text={shown.artist} kind="artist"/>
               <TrackText text={shown.album} kind="album"/>

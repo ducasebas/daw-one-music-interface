@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.01-one.2",
-  label: "GUI 3.20.1 · ONE",
+  id: "2026.12.01-radio.1",
+  label: "GUI 3.21.0 · RADIO",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "The back of the cover now tells the story of well-known albums from Wikipedia when Music Assistant has none, in Dutch when available; the artist still comes from Music Assistant. Display → Now Playing has a switch to turn this off.",
+  notes: "Track radio is now a mode: one tap keeps the current song playing and fills the queue with similar songs, the switch lights up with moving waves, and Now Playing shows which song it started from. The back of the cover also tells the story of well-known albums from Wikipedia when Music Assistant has none.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
