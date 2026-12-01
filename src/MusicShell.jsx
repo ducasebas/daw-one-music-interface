@@ -191,6 +191,8 @@ export function MusicShell({
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
   const skipView=observeSkip(skipHold,current,Date.now()),shown=skipView.display||current,skipLoading=skipView.loading;
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
+  // 3.22: the number of songs waiting, as a badge on Queue (Music Assistant's full count, else the visible window).
+  const queueCount=bluetoothActive?0:Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
   // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
@@ -387,6 +389,7 @@ export function MusicShell({
             >
               <Icon name={id} />
               {tr(label)}
+              {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" aria-hidden="true" title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
             </button>
           ))}
         </nav>

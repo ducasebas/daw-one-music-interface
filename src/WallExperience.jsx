@@ -69,7 +69,7 @@ export function WallControls({snapshot,offline,updates,security,onSleep,onNaviga
  const notifications=[...wallNotifications(snapshot,updates?.info,offline,Date.now(),updateMemory).filter(n=>n.id!=='unexpected-restart'||n.at!==restartDismissed),...extra],item=notifications[Math.min(page,notifications.length-1)];
  const open=()=>{setPage(Math.max(0,notifications.findIndex(n=>n.attention)));dialog.current.showModal();};
  const navigate=id=>{dialog.current.close();onNavigate(id);};
- return <><button aria-label={tr("Schermrust")} onClick={onSleep}><Icon name="moon" size={24}/></button><PowerOffButton offline={offline}/>
+ return <><button aria-label={tr("Schermrust")} onClick={onSleep}><Icon name="moon" size={24}/></button><PowerOffButton offline={offline} onRest={onSleep}/>
  <button ref={trigger} aria-label={tr("Meldingen")} className="wall-bell" onClick={open}><Icon name="bell" size={24}/>{notifications.some(n=>n.attention)&&<i aria-label={tr("Aandacht vereist")}/>}</button>
  <dialog ref={dialog} className="wall-notifications" aria-label={tr("Meldingenpaneel")} onClose={()=>{if(updateMemory.outcome?.kind==='installed')dismiss();trigger.current?.focus();}} onClick={e=>{if(e.target===e.currentTarget)dialog.current.close();}}>
  <div className="wall-tray"><header><h2>{tr("Meldingen")}</h2><button aria-label={tr("Meldingen sluiten")} onClick={()=>dialog.current.close()}><Icon name="close"/></button></header>

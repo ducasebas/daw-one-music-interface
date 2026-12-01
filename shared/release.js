@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.01-radio.2",
-  label: "GUI 3.21.1 · RADIO",
+  id: "2026.12.01-radio.4",
+  label: "GUI 3.22.0 · RADIO",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "When TuneBox paused its own amplifier because Music Assistant was lost, it now lifts that pause by itself once Music Assistant is back, so the sound returns without a tap. A pause you made yourself stays until you resume.",
+  notes: "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

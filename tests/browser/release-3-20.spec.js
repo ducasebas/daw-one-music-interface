@@ -76,3 +76,30 @@ test('with PCM measurement suspended, Now Playing has no visualizer even when on
  await expect(page.locator('.m2-playing')).toHaveAttribute('data-visualizer','false');
  await expect(page.locator('.real-audio,.audio-visualizer')).toHaveCount(0);
 });
+// 3.22
+test('Queue shows how many songs wait, and track radio animates while songs are being found',async({page})=>{
+ await prefs(page);const box=await live(page,[song('q1','Skinny Love'),song('q2','Flume'),song('q3','Lump Sum')]);
+ await page.goto(url);
+ await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveText('2');
+ let release;await page.route('**/api/library/radio',async r=>{await new Promise(res=>release=res);box.queue=[song('q1','Skinny Love')];const s=await(await page.request.get('/api/state')).json();await r.fulfill({json:{...s,mode:'music-assistant',musicAssistant:{...(s.musicAssistant||{}),connected:true,controlEnabled:true},playback:{...s.playback,connected:true,playing:true,queue:[song('q1','Skinny Love')],index:0,queueId:'pi',radio:false}}});});
+ const radio=page.locator('.m2-player>.m2-radio');await radio.click();
+ await expect(radio).toHaveAttribute('data-loading','true');await expect(radio).toContainText('Finding songs');
+ await page.waitForTimeout(400);await page.screenshot({path:test.info().outputPath('radio-loading.png')});
+ release();
+ // Music Assistant has not added songs yet: the mode is on and still finding songs.
+ await expect(radio).toHaveAttribute('aria-pressed','true');await expect(page.locator('.track-radio-badge')).toHaveAttribute('data-loading','true');
+ await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveCount(0);
+ box.queue=[song('q1','Skinny Love'),song('r2','Holocene'),song('r3','Re: Stacks')];
+ await expect(page.locator('.track-radio-badge')).not.toHaveAttribute('data-loading','true',{timeout:10000});
+ await expect(radio).not.toHaveAttribute('data-loading','true');await expect(radio).toContainText('Track radio');
+});
+test('the power dialog offers screen off and a hold-to-restart next to power off',async({page})=>{
+ await prefs(page);await page.goto(url);
+ await page.getByRole('button',{name:'Power off TuneBox',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Power off TuneBox'});await expect(dialog).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Restart TuneBox'})).toHaveText('Hold to restart');
+ await dialog.getByRole('button',{name:'Restart TuneBox'}).click();await page.waitForTimeout(300);await expect(dialog).toBeVisible();
+ await page.screenshot({path:test.info().outputPath('power-dialog.png')});
+ await dialog.getByRole('button',{name:/Screen off/}).click();await expect(dialog).toBeHidden();
+ await expect(page.locator('.sleep-surface')).toBeVisible();
+});

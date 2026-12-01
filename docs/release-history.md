@@ -2,7 +2,27 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.21.1 RADIO (hotfix) — approved
+## GUI 3.22.0 RADIO — approved
+
+### Approval
+
+On 1 December 2026 the owner approved with "Ja push en publiceer alles" (yes, push and publish everything), and added: "Pincode mag ook uit vier cijfers bestaan, dat kiest de user" (the PIN may also be four digits; the user chooses).
+
+The scope is in [update-3-22-0.md](update-3-22-0.md):
+- the queue badge;
+- the track radio loading animation;
+- the live brightness slider;
+- restart and screen off in the power dialog;
+- a PIN of 4 to 6 digits;
+- the amplifier level guard from [hotfix-3-21-2.md](hotfix-3-21-2.md).
+
+The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.21.1 RADIO (hotfix) — published
+
+3.21.1 was merged via PR #43 as `489ccf352d85c00bf7b4410e9085ce546e36b904` on 1 December 2026, after all six PR CI jobs passed on head `89f071f`. The publish workflow passed. Not installed on the owner's Pi before 3.22.0.
+
+
 
 ### Approval
 

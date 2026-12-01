@@ -80,9 +80,9 @@ function Progress({p}){
 function PinEntry({error,onSubmit}){
  const [pin,setPin]=useState(''),[sending,setSending]=useState(false);
  return <main className="remote remote-unpaired"><h1>TuneBox</h1><h2>{t('Enter the TuneBox PIN')}</h2><p>{t('This TuneBox uses a settings PIN. Ask the owner for it to control the music.')}</p>
-  <form className="remote-pin" onSubmit={async e=>{e.preventDefault();if(pin.length!==6||sending)return;setSending(true);await onSubmit(pin);setSending(false);setPin('');}}>
+  <form className="remote-pin" onSubmit={async e=>{e.preventDefault();if(pin.length<4||sending)return;setSending(true);await onSubmit(pin);setSending(false);setPin('');}}>
    <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} aria-label={t('PIN')} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,'').slice(0,6))}/>
-   <button disabled={pin.length!==6||sending}>{t(sending?'Checking…':'Pair')}</button>
+   <button disabled={pin.length<4||sending}>{t(sending?'Checking…':'Pair')}</button>
   </form>{error&&<p role="alert" className="remote-error">{t(error)}</p>}</main>;
 }
 /** TuneBox notifications on the phone; dismissed ones stay hidden on this phone until they change. */
