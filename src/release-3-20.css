@@ -139,3 +139,5 @@
 .power-dialog .power-alternatives{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .power-dialog .power-alternatives>button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;font-size:19px;flex-wrap:wrap}
 .power-dialog .power-alternatives>button small{flex-basis:100%;font-size:13px;color:var(--muted,#aeb5ba);margin-top:-6px}
+.power-dialog .power-alternatives>button{background:var(--surface,#232a30);border:1px solid var(--divider,#3b464d);border-radius:12px;color:var(--text,#f3f0e9)}
+.power-dialog .power-alternatives>button:active{border-color:var(--accent,#c5a466)}
