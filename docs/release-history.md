@@ -2,6 +2,18 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.21.0 RADIO — approved
+
+### Approval
+
+On 1 December 2026 the owner approved with "oke push maar" (okay, go ahead and push). The scope is in [update-3-21-0.md](update-3-21-0.md):
+- the PCM measurement suspended on the device after the power-on reset that afternoon;
+- track radio as a mode that keeps the current song and fills the queue;
+- album stories from Wikipedia, with artists staying with Music Assistant;
+- the record of the 3.20.0 install, and the light-path fixture now 3.20.0.
+
+The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment, and no re-enabling of the measurement.
+
 ## GUI 3.20.0 ONE — published
 
 Merged via PR #41 as `e6bb20fb5cc4e6297778b5f40a59d0bd2dbcd412` on 1 December 2026, after all six PR CI jobs passed on head `cb17b84`.
