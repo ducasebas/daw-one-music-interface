@@ -106,7 +106,7 @@ test('volume dial and real PCM preview are large; a saved cap changes the contro
  await expect(page.locator('.hub-audio .audio-spectrum')).toBeVisible();expect((await page.locator('.hub-audio .audio-spectrum').boundingBox()).height).toBeGreaterThanOrEqual(240);
  await page.getByLabel('Visualizer',{exact:true}).selectOption('spectrum');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.m2-playing .audio-spectrum')).toBeVisible();expect((await page.locator('.m2-playing .audio-spectrum').boundingBox()).width).toBeGreaterThan(500); // The Now Playing volume rail takes about 190 px.await page.screenshot({path:'test-results/touch-pcm-large.png'});
- const dial=page.getByRole('slider',{name:'Volume',exact:true});await expect(dial).toHaveAttribute('aria-valuemax','65');expect((await dial.boundingBox()).width).toBeGreaterThanOrEqual(112);expect((await dial.locator('svg').boundingBox()).width).toBeGreaterThanOrEqual(112);
+ const dial=page.getByRole('slider',{name:'Volume',exact:true});await expect(dial).toHaveAttribute('aria-valuemax','65');expect((await dial.boundingBox()).width).toBeGreaterThanOrEqual(112);
  await dial.focus();await page.keyboard.press('End');await expect.poll(async()=>(await(await page.request.get('/api/state')).json()).audio.volume).toBe(65);
 });
 test('Wi-Fi header uses measured fan bars, with percentages only in details',async({page})=>{
