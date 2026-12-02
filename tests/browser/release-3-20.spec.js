@@ -103,3 +103,19 @@ test('the power dialog offers screen off and a hold-to-restart next to power off
  await dialog.getByRole('button',{name:/Screen off/}).click();await expect(dialog).toBeHidden();
  await expect(page.locator('.sleep-surface')).toBeVisible();
 });
+// 3.23
+test('songs added by track radio slide into the queue with a short note, and the Queue count pops',async({page})=>{
+ await prefs(page);const box=await live(page,[song('q1','Skinny Love'),song('q2','Flume')]);box.radio=true;
+ await page.goto(url);await page.getByRole('button',{name:'Queue',exact:true}).first().click();
+ await expect(page.locator('.m2-queue-row')).toHaveCount(2);
+ box.queue=[song('q1','Skinny Love'),song('q2','Flume'),song('r3','Holocene'),song('r4','Towers')];
+ await expect(page.locator('.m2-queue-row[data-added]')).toHaveCount(2,{timeout:10000});
+ await expect(page.locator('.m2-queue-added')).toHaveText('+2 added by track radio');
+ await expect(page.locator('.m2-nav-badge')).toHaveAttribute('data-bump','true');
+ await page.waitForTimeout(300);await page.screenshot({path:test.info().outputPath('queue-added.png')});
+ await expect(page.locator('.m2-queue-row[data-added]')).toHaveCount(0,{timeout:8000});
+ // A replaced queue is not an addition.
+ box.radio=null;box.queue=[song('a1','Woods'),song('a2','Blood Bank')];
+ await expect(page.locator('.m2-queue-row')).toHaveCount(2,{timeout:10000});await page.waitForTimeout(600);
+ await expect(page.locator('.m2-queue-row[data-added]')).toHaveCount(0);
+});

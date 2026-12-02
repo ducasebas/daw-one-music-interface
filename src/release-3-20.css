@@ -145,3 +145,17 @@
 /* 3.22 · PIN: say why Save PIN is not available yet. */
 .pin-hint{flex-basis:100%;margin:4px 0 0;font-size:15px;color:var(--muted,#aeb5ba)}
 .pin-hint[data-ready]{color:var(--accent,#c5a466)}
+
+/* 3.23 · Songs added by keep playing or track radio slide in with a short accent glow; a note says how many. */
+.m2-queue-added{margin-left:auto;padding:4px 12px;border-radius:999px;font-size:15px;font-weight:600;color:var(--background,#11171b);background:var(--accent,#c5a466)}
+@keyframes tb-queue-add{0%{opacity:0;transform:translateX(40px)}60%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes tb-queue-glow{0%{box-shadow:inset 3px 0 0 var(--accent,#c5a466),0 0 0 0 color-mix(in srgb,var(--accent,#c5a466) 0%,transparent)}40%{box-shadow:inset 3px 0 0 var(--accent,#c5a466),0 0 22px 0 color-mix(in srgb,var(--accent,#c5a466) 40%,transparent)}100%{box-shadow:inset 3px 0 0 transparent,0 0 0 0 transparent}}
+@keyframes tb-chip-in{0%{opacity:0;transform:scale(.8)}20%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+ .music2[data-animations="on"] .m2-queue-row[data-added]{animation:tb-queue-add 520ms cubic-bezier(.2,.8,.2,1) both,tb-queue-glow 2.4s ease-out both}
+ .music2[data-animations="on"] .m2-queue-row[data-added]:nth-child(2n){animation-delay:80ms,80ms}
+ .music2[data-animations="on"] .m2-queue-added{animation:tb-chip-in 4s ease-out both}
+}
+.m2-queue-row[data-added]{box-shadow:inset 3px 0 0 var(--accent,#c5a466)}
+@keyframes tb-badge-bump{0%{transform:scale(1)}35%{transform:scale(1.45)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:no-preference){.music2[data-animations="on"] .m2-nav-badge[data-bump]{animation:tb-badge-bump 650ms cubic-bezier(.3,1.4,.5,1)}}

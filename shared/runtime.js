@@ -64,6 +64,8 @@ export class DeviceRuntime {
     };
     this.audio = { volume: 32, muted: false };
     this.lastActivity = now;
+    // 3.23: after a cold boot the screen stays awake for a while and the rest/off timers count from then (see server).
+    this.restHoldUntil = 0;
     this.displayTimeoutMs = policy.displayTimeoutMs;
     this.log = [];
     this.sequence = 0;
@@ -268,7 +270,7 @@ export class DeviceRuntime {
         );
       }
       if (
-        Number.isFinite(this.displayTimeoutMs) && now - this.lastActivity > this.displayTimeoutMs &&
+        Number.isFinite(this.displayTimeoutMs) && now - Math.max(this.lastActivity, this.restHoldUntil || 0) > this.displayTimeoutMs &&
         this.device.displayAwake
       )
         events.push({ type: "display-timeout" });

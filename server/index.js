@@ -83,6 +83,11 @@ runtime.displayTimeoutMs = displayConfiguration.timeoutSeconds === 0 ? Infinity 
 // 3.21.0 hotfix: PCM measurement is suspended unless DAW_PCM_ANALYSIS=on (see docs/update-3-21-0.md).
 const audioAnalysis=new AudioAnalysis({suspended:process.env.DAW_PCM_ANALYSIS!=='on',onStatus:status=>{runtime.record(Date.now(),"audio-analysis",runtime.device.mode,"Local PCM measurement: "+status);broadcast();}});
 const localPlayerId=audioAnalysis.playerId||config.playerId;
+// 3.23 (owner, 2 December 2026): right after a cold boot TuneBox went to screen rest or screen off at once. After a
+// cold boot the screen now stays awake for at least 15 minutes without input, and the rest and screen-off timers
+// start counting only from then. An app restart later in the same boot keeps the normal timers.
+const coldBootHoldMs=15*60*1000;
+try{const pi=/Raspberry Pi/.test(readFileSync('/proc/device-tree/model','utf8')),uptime=Number(readFileSync('/proc/uptime','utf8').split(' ')[0]);if(pi&&Number.isFinite(uptime)&&uptime<600)runtime.restHoldUntil=Date.now()+coldBootHoldMs;}catch{}
 const roomSelection=new RoomSelection({directory:stateDirectory});
 const selectionContext=()=>({serverUrl:config.url,localId:localPlayerId,fallbackId:config.playerId});
 const music =
@@ -191,7 +196,7 @@ const snapshot = () => {
 const streamWriter = snapshotWriter();
 const remoteWriter=snapshotWriter(),remoteClients=new Set();let lastRemoteView='';
 let screenOff=false;
-const updateScreenOff=(now=Date.now())=>{const next=screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-runtime.lastActivity,playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
+const updateScreenOff=(now=Date.now())=>{const next=screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-Math.max(runtime.lastActivity,runtime.restHoldUntil||0),playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
 const publishDisplay=()=>{try{const path='/run/daw-one-display/activity.json';writeFileSync(path+'.tmp',JSON.stringify({awake:runtime.device.displayAwake,screenOff,mode:runtime.device.mode,observedAt:Date.now()})+'\n',{mode:0o660});renameSync(path+'.tmp',path);}catch{}};
 const broadcast = () => {
   updateScreenOff();
