@@ -1,4 +1,8 @@
 import {SongRadio,TrackRadioBadge,trackRadioOn} from './SongRadio.jsx';
+import {PhysicalPowerFeedback} from './PowerControls.jsx';
+import {DevicePreparation} from './DevicePreparation.jsx';
+import {QueueResume} from './QueueResume.jsx';
+import {bindPlaybackEvent,controlScope} from '../shared/control-target.js';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
 import { panelProfile } from "../shared/display.js";
@@ -147,6 +151,7 @@ export function MusicShell({
     [message, setMessage] = useState(""),
     [pending, setPending] = useState(false),
     [pendingAction,setPendingAction]=useState(null),
+    [pendingItem,setPendingItem]=useState(null),
     [searchCycle,setSearchCycle]=useState(0);
   useEffect(()=>{if(firstPage.current){firstPage.current=false;return;}setNavigated(true);},[page,detail]);
   const video=prefs.artwork==='video';
@@ -220,7 +225,9 @@ export function MusicShell({
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
-  const volumeRequests = useVolumeRequests(event=>send(bluetoothActive?{...event,sourceId:bluetooth.sessionId}:event));
+  const volumeRequests = useVolumeRequests(event=>send(bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),controlScope(snapshot));
+  const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
+  useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
   const canVolume =
     control &&
     Number.isFinite(volume) &&
@@ -276,8 +283,8 @@ export function MusicShell({
     if (lock.current) return;
     lock.current = true;
     // Skipping: keep showing this track with a loading state until the new one arrives (no flash back).
-    if(!bluetoothActive&&['next','previous'].includes(event.type))setSkipHold(startSkipHold(current,Date.now()));
-    setPending(true);setPendingAction(event.type);
+    if(['next','previous'].includes(event.type))setSkipHold(startSkipHold(current,Date.now()));
+    setPending(true);setPendingAction(event.type);setPendingItem(event.id??null);
     setMessage("");
     try {
       // 3.26: with Bluetooth as the source, play/pause/next/previous go to the connected device (AVRCP).
@@ -285,7 +292,7 @@ export function MusicShell({
       else await send(event);
     } finally {
       lock.current = false;
-      setPending(false);setPendingAction(null);
+      setPending(false);setPendingAction(null);setPendingItem(null);
     }
   }
   // Keep playing (Music Assistant 'Don't stop the music'): on → the queue is topped up with similar music; off → the queue stays and the music can end.
@@ -382,6 +389,9 @@ export function MusicShell({
       data-motion={direction}
     >
       <GlobalUpdateProgress />
+      <DevicePreparation state={snapshot.preparation}/>
+      <PhysicalPowerFeedback shutdown={snapshot.navigation?.buttonShutdown}/>
+      {page==='playing'&&!sleeping&&<QueueResume snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
       {wall&&(page==='settings'||page==='playing'&&!bluetoothActive&&!video)&&<NowPlayingBackdrop snapshot={snapshot} prefs={prefs} offline={offline} ready={startupReady}/>}
       {(sleeping||waking) && <SleepSurface prefs={prefs} snapshot={snapshot} offline={offline} wake={wake} waking={waking} armed={restReady} hold={wakeHold} holdMs={wakeHoldMs} />}
 
@@ -409,7 +419,7 @@ export function MusicShell({
             >
               <Icon name={id} />
               {tr(label)}
-              {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" key={queueAdded.at||0} data-bump={queueAdded.count>0||undefined} aria-hidden="true" title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
+              {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" key={queueAdded.at||0} data-bump={queueAdded.count>0||undefined} aria-label={tr('Tracks in queue')} title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
             </button>
           ))}
         </nav>
@@ -698,7 +708,7 @@ export function MusicShell({
                       : String(offset + i + 1).padStart(2, "0"))}
                   </span>
                   <button
-                    disabled={!control || pending || t.id==='none'} aria-busy={pendingAction==='queue-select'}
+                    disabled={!control || pending || t.id==='none'} aria-busy={pendingAction==='queue-select'&&pendingItem===t.id}
                     onClick={async() => {await command({ type: "queue-select", id: t.id });}}
                   >
                     <strong>{t.title}</strong>
@@ -707,6 +717,7 @@ export function MusicShell({
                   <span>{tr(duration(t.duration))}</span>
                   <button
                     aria-label={translateFormat('Remove {name}',{name:t.title})}
+                    aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}
                     disabled={
                       !control ||
                       (wall?i:offset+i) === playback.index ||
@@ -893,6 +904,7 @@ export function MusicShell({
         {!bluetoothActive&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
+          aria-busy={pendingAction==='mute'}
           aria-pressed={!!muted}
           disabled={
             !control ||
@@ -904,6 +916,7 @@ export function MusicShell({
           <Icon name={muted ? "mute" : "volume"} />
         </button>}
         <TouchVolume
+          scope={controlScope(snapshot)}
           value={volume}
           muted={muted}
           target={volumeRequests.target}

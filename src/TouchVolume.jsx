@@ -1,39 +1,19 @@
 import {tr,translateFormat} from "../shared/i18n.js";
 import React, { useRef, useState, useEffect } from "react";
 import { Icon } from "./Icon.jsx";
+import {VolumeLane} from './volume-lane.js';
 import {
   clampVolume,
   knobAngle,
   rotateVolume,
 } from "../shared/volume.js";
 /** One shared serialized lane: at most one request plus the latest desired value. */
-export function useVolumeRequests(send) {
-  const next = useRef(null),
-    running = useRef(false),
-    sender = useRef(send),
-    [target, setTarget] = useState(null);
-  sender.current = send;
-  const request = async (value) => {
-    next.current = value;
-    setTarget(value);
-    if (running.current) return;
-    running.current = true;
-    try {
-      while (next.current !== null) {
-        const value = next.current;
-        next.current = null;
-        const ok = await sender.current({ type: "volume", value });
-        if (ok === false) {
-          next.current = null;
-          break;
-        }
-      }
-    } finally {
-      running.current = false;
-      setTarget(null);
-    }
-  };
-  return { request, target };
+export function useVolumeRequests(send,scope='default') {
+  const [view,setView]=useState({value:null,scope}),lane=useRef(null);
+  if(!lane.current)lane.current=new VolumeLane(setView);
+  lane.current.configure(send,scope);
+  useEffect(()=>{lane.current.alive=true;return()=>lane.current.dispose();},[]);
+  return {request:value=>lane.current.request(value),target:view.scope===scope?view.value:null};
 }
 export function TouchVolume({
   value,
@@ -48,21 +28,22 @@ export function TouchVolume({
   step = 1,
   dragLimit = 100,
   compact = false,
+  scope = 'default',
 }) {
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
     gesture = useRef(null),
-    buttonRepeat = useRef(null),
-    latest = useRef({ value, disabled, limit });
-  latest.current = { value, disabled, limit };
+    latest = useRef({ value, disabled, limit,scope });
+  latest.current = { value, disabled, limit,scope };
   const actual = Number.isFinite(value) ? value : null,
     shown = draft ?? target ?? actual;
   useEffect(() => {
-    if (disabled) {
+    if (disabled||gesture.current&&gesture.current.scope!==scope) {
+      clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
       gesture.current = null;
       setDraft(null);
     }
-  }, [disabled]);
+  }, [disabled,scope]);
   const stopRepeat = (g) => {
     clearTimeout(g?.hold);
     clearInterval(g?.repeat);
@@ -76,7 +57,7 @@ export function TouchVolume({
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     setDraft(null);
-    if (cancel || latest.current.disabled) return;
+    if (cancel || latest.current.disabled||g.scope!==latest.current.scope) return;
     if (g.changed) onValue(clampVolume(g.value, latest.current.limit));
     // A tap beside the thumb moves one step towards that spot, never straight to it.
     else if (!g.stepped && g.direction) onValue(clampVolume(towards(g.startValue, g.tapValue), latest.current.limit));
@@ -113,9 +94,10 @@ export function TouchVolume({
   return (
     <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
       <div className="touch-volume-readout">
-        <strong>
+        <strong aria-busy={target!==null}>
           {tr(shown ?? "—")}
           <small>%</small>
+          {target!==null&&<span className="ui-spinner" aria-hidden="true"/>}
         </strong>
         <span>
           {tr(draft !== null
@@ -169,6 +151,7 @@ export function TouchVolume({
           const tapValue = mode === "circular" ? v : clampVolume(Math.max(0, Math.min(1, along)) * max, max);
           const direction = Math.abs(tapValue - v) < Math.max(2, max * 0.03) ? 0 : Math.sign(tapValue - v);
           gesture.current = {
+            scope,
             id: e.pointerId,
             centerDrag,
             scale,
@@ -190,7 +173,7 @@ export function TouchVolume({
           // Holding beside the thumb keeps stepping towards that spot, like a scroll track.
           if (direction) g.hold = setTimeout(() => {
             g.repeat = setInterval(() => {
-              if (gesture.current !== g || g.changed || latest.current.disabled) return stopRepeat(g);
+              if (gesture.current !== g || g.changed || latest.current.disabled||g.scope!==latest.current.scope) return stopRepeat(g);
               const next = clampVolume(towards(g.value, g.tapValue), max);
               if (next > ceiling(g.startValue)) { stopRepeat(g); noteCap(); return; }
               g.value = next; g.stepped = true; setDraft(next); onValue(next);
@@ -202,7 +185,7 @@ export function TouchVolume({
         }}
         onPointerMove={(e) => {
           const g = gesture.current;
-          if (!g || g.id !== e.pointerId) return;
+          if (!g || g.id !== e.pointerId||g.scope!==latest.current.scope) return;
           if(!g.changed&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<4*g.scale)return;
           if(!g.changed){stopRepeat(g);if(g.stepped){g.startValue=g.value;g.startX=e.clientX;g.startY=e.clientY;}}
           const a = knobAngle(e.clientX, e.clientY, g.rect);

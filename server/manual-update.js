@@ -18,8 +18,8 @@ function installArguments(request){
 
 /** Explicit installation may pause music. The timer/updater never uses this path. */
 export class ManualUpdate {
-  constructor({snapshot,status,manage,music,multiroom,pauseSimulation,sleep=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now(),hardwareIdle=()=>localOutputIdle()}){
-    Object.assign(this,{snapshot,status,manage,music,multiroom,pauseSimulation,sleep,now,hardwareIdle});
+  constructor({snapshot,status,manage,music,multiroom,pauseSimulation,preparePlayback,beforeInstall,sleep=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now(),hardwareIdle=()=>localOutputIdle()}){
+    Object.assign(this,{snapshot,status,manage,music,multiroom,pauseSimulation,preparePlayback,beforeInstall,sleep,now,hardwareIdle});
     this.busy=false;
   }
 
@@ -44,15 +44,16 @@ export class ManualUpdate {
       // every other gate holds and the local audio output is provably silent.
       if(this.music&&state.musicAssistant?.connected!==true){
         if(!canInstallManually(state,this.hardwareIdle()))throw conflict('Music Assistant is offline and TuneBox could not confirm that its audio output is silent. Stop local audio, or reconnect Music Assistant, then install.');
-        const result=await this.manage({command:'install',args:{}});
+        await this.beforeInstall?.();const result=await this.manage({command:'install',args:{}});
         return {...result,pausedForUpdate:false,withoutMusicAssistant:true};
       }
       if(typeof state.playback?.playing!=='boolean'||typeof localPlaying!=='boolean')throw conflict('Playback state is unavailable. Reconnect Music Assistant before installing.');
       // Keep every existing fault/activity gate. Only the effects of an actual
       // pause are projected; the virtual amplifier is a simulator-only value.
-      const afterPause={...state,device:state.mode==='simulation'?{...state.device,amplifierEnabled:false}:state.device,playback:{...state.playback,playing:false},activity:{...state.activity,localPlayback:false}};
+      const afterPause={...state,device:state.mode==='simulation'?{...state.device,amplifierEnabled:false}:state.device,playback:{...state.playback,playing:false},activity:{...state.activity,localPlayback:false,...(this.preparePlayback?{bluetoothActive:false}:{})}};
       if(!canUpdate(afterPause))throw conflict('Finish audio activity and resolve device faults before installing.');
-      if(this.music&&(state.playback.playing||localPlaying)){
+      if(this.preparePlayback){paused=await this.preparePlayback();}
+      else if(this.music&&(state.playback.playing||localPlaying)){
         const rooms=this.multiroom.status(),local=rooms.rooms.find(p=>p.id===rooms.localId),leader=roomLeader(rooms.rooms,rooms.localId);
         if(!local?.available||!leader?.available)throw conflict('The local TuneBox player is unavailable.');
         if(state.playback.playing&&rooms.selectedId!==local.id&&rooms.selectedId!==leader.id)throw conflict('Select the local TuneBox player before installing. Other rooms will keep playing.');
@@ -79,7 +80,7 @@ export class ManualUpdate {
       // 3.24: let the amplifier and the supply settle after the pause before the heavy install steps start.
       if(paused)await this.sleep(3000);
       if(!canUpdate(this.snapshot()))throw conflict('Playback or device state changed. The update has not started.');
-      const result=await this.manage({command:'install',args:{}});
+      await this.beforeInstall?.();const result=await this.manage({command:'install',args:{}});
       return {...result,pausedForUpdate:paused};
     }catch(error){
       // Never retry pause or resume unexpectedly after an error/rollback.

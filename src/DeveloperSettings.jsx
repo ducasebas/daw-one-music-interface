@@ -69,10 +69,10 @@ export function RestartControls({snapshot,offline}){
   <p>{tr('Use a restart when TuneBox behaves unexpectedly. Your settings are kept.')}</p>
   <div className="restart-actions">
    <button disabled={!usable||manager.restartServiceSupported!==true} onClick={()=>open('restart-service')}>{tr('Restart TuneBox service')}</button>
-   <button disabled={!usable||manager.rebootSupported!==true||playing} onClick={()=>open('reboot')}>{tr('Reboot TuneBox')}</button>
+   <button disabled={!usable||manager.rebootSupported!==true} onClick={()=>open('reboot')}>{tr('Reboot TuneBox')}</button>
   </div>
   {manager.managed&&(manager.rebootSupported!==true||manager.restartServiceSupported!==true)&&<p role="note">{tr('Restart controls need the updated device manager on the Pi. Run the appliance update once to install it.')}</p>}
-  {playing&&manager.rebootSupported===true&&<p role="note">{tr('Pause the music to reboot. A reboot never interrupts playback.')}</p>}
+  {playing&&manager.rebootSupported===true&&<p role="note">{tr('TuneBox prepares its own audio output before restarting. Other rooms keep playing.')}</p>}
   {updating&&<p role="note">{tr('Wait for the software update to finish before restarting.')}</p>}
   <p role="status">{tr(notice)}</p>
   <dialog ref={dialog} className="hub-confirm restart-dialog" aria-label={tr(action?copy[action].title:'Restart')} onClose={()=>{if(!pending)setAction(null);}} onCancel={e=>{if(pending)e.preventDefault();}}>

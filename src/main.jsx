@@ -1,4 +1,5 @@
 import {calibratedPresentation} from '../shared/presentation-timing.js';
+import {bindPlaybackEvent} from '../shared/control-target.js';
 import {ApplianceHandoff} from './ApplianceHandoff.jsx';
 import {setLanguage} from '../shared/i18n.js';
 import {PhoneSetup} from './NetworkWizard.jsx';
@@ -166,6 +167,7 @@ function App() {
     return () => clearInterval(id);
   }, [snapshot.device.displayAwake,lab]);
   async function send(e) {
+    const event=bindPlaybackEvent(e,snapshot);
     if (offline) {
       setNotice("Offline preview · command not sent");
       return false;
@@ -174,14 +176,15 @@ function App() {
       const r = await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(e),
+        body: JSON.stringify(event),
+        signal: AbortSignal.timeout(20000),
       });
       const data = await r.json();
       if (!r.ok) {
         setNotice(data.error || "Command rejected");
         return false;
       }
-      setSnapshot(data);
+      setSnapshot(current=>event.target&&current.controlTarget&&JSON.stringify(current.controlTarget)!==JSON.stringify(event.target)?current:data);
       setNotice("");
       return true;
     } catch {

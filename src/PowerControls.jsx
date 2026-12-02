@@ -4,6 +4,17 @@ import {useDeviceUpdates} from './DeviceUpdates.jsx';
 import {Icon} from './Icon.jsx';
 import {tr} from '../shared/i18n.js';
 
+/** A physical hold needs the same visible shutdown feedback as the screen button. */
+export function PhysicalPowerFeedback({shutdown}){
+  const [dismissed,setDismissed]=useState(null),[dark,setDark]=useState(false),surface=useRef(null);
+  const active=!!shutdown?.id&&shutdown.id!==dismissed;
+  useEffect(()=>{if(!active)return;setDark(false);const app=document.getElementById('root'),previous=app?.inert;if(app)app.inert=true;surface.current?.focus();const timer=setTimeout(()=>setDark(true),3500);return()=>{clearTimeout(timer);if(app)app.inert=previous;};},[active,shutdown?.id]);
+  return active&&createPortal(<div ref={surface} tabIndex={-1} className="power-off-surface" role="status" aria-label={tr('Power off in progress')}>
+    {!dark&&<><Icon name="power" size={48}/><p>{tr('Shutting down…')}</p></>}
+    {shutdown.simulated&&<button onClick={()=>setDismissed(shutdown.id)}>{tr('Return to simulation')}</button>}
+  </div>,document.body);
+}
+
 /** 3.19.2: a destructive action needs a 1.5 s hold, so a stray or misplaced tap (30 November 2026) cannot trigger it.
  * 3.22: shared by power off and restart. */
 function HoldButton({label,idle,busy,working,disabled,onConfirm,className=''}){
