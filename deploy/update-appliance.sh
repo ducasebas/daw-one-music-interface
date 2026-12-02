@@ -183,10 +183,6 @@ JS
     bash "$repo/deploy/install-measurement.sh" --output "$tunebox_measurement_output" --verified-output
   fi
 fi
-# 3.26: refresh the Bluetooth receiver where it was installed and verified before (files, units, D-Bus rule only).
-if [[ -f /etc/daw-one/bluetooth.json ]]; then
-  bash "$repo/deploy/install-bluetooth.sh" --refresh
-fi
 node --input-type=module - "$repo" <<'JS'
 import {readFileSync,writeFileSync,renameSync} from 'node:fs';
 const m=JSON.parse(readFileSync(process.argv[2]+'/release-manifest.json'));

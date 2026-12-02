@@ -243,16 +243,43 @@ export class MusicLibrary {
     // enqueue rechecks every room's volume and the shared queue immediately before the mutation.
     const result=await this.enqueue(seed.id,'replace_next',{confirmReplace,radioMode:true});
     // Music Assistant may start the radio with the seed song itself; it is already playing, so drop that copy.
+    await this.dropNextCopy(queueId,item.uri);
+    return result;
+  }
+  async dropNextCopy(queueId,uri){
+    const s=this.service;
     try{
       const now=await s.transport.command('player_queues/get',{queue_id:queueId});
       const at=Number.isInteger(now?.current_index)?now.current_index:null;
-      if(at!=null&&now?.current_item?.media_item?.uri===item.uri){
+      if(at!=null&&now?.current_item?.media_item?.uri===uri){
         const list=await s.transport.command('player_queues/items',{queue_id:queueId,limit:1,offset:at+1});
         const next=(Array.isArray(list)?list:list?.items||[])[0];
-        if(next?.media_item?.uri===item.uri&&typeof next.queue_item_id==='string'){await s.transport.command('player_queues/delete_item',{queue_id:queueId,item_id_or_index:next.queue_item_id});await s.refresh();}
+        if(next?.media_item?.uri===uri&&typeof next.queue_item_id==='string'){await s.transport.command('player_queues/delete_item',{queue_id:queueId,item_id_or_index:next.queue_item_id});await s.refresh();}
       }
     }catch{}
-    return result;
+  }
+  /** 3.26: a tap on the lit track radio switch stops it (owner, 2 December 2026). The current song keeps playing; the
+   * songs the radio queued after it are removed and Music Assistant gets no radio source to fill from. */
+  async stopRadio(mediaKey){
+    const s=this.service,current=s.playback?.queue?.[s.playback?.index||0];
+    if(typeof mediaKey!=='string'||!/^[a-f0-9]{64}$/.test(mediaKey)||mediaKey!==current?.mediaKey)throw Error('The song changed. Try again.');
+    if(s.status!=='connected'||!s.config.controlEnabled||!s.queueId)throw Error('Music Assistant is unavailable or read-only');
+    const queueId=s.queueId,queue=await s.transport.command('player_queues/get',{queue_id:queueId});
+    const item=queue?.current_item?.media_item;
+    if(!item||typeof item.uri!=='string'||createHash('sha256').update(item.uri).digest('hex')!==mediaKey)throw Error('The song changed. Try again.');
+    const seed=this.remember(item);if(!seed)throw Error('This song cannot be kept playing.');
+    // Quiet path: replace what waits after the current song with nothing new (no radio mode), then drop the copy.
+    await this.enqueue(seed.id,'replace_next',{confirmReplace:true});
+    await this.dropNextCopy(queueId,item.uri);
+    // If Music Assistant still keeps a radio source, start the song again without radio at the same position.
+    const after=await s.transport.command('player_queues/get',{queue_id:queueId}).catch(()=>null);
+    if(Array.isArray(after?.radio_source)&&after.radio_source.length){
+      const position=Number.isFinite(after.elapsed_time)?after.elapsed_time:0;
+      await this.enqueue(seed.id,'replace',{confirmReplace:true});
+      if(position>2)await s.transport.command('player_queues/seek',{queue_id:queueId,position:Math.round(position)}).catch(()=>{});
+      await s.refresh();
+    }
+    return {ok:true};
   }
   async enqueue(id, option, {confirmReplace = false,radioMode=false} = {}) {
     if (!["replace", "next", "add", "replace_next"].includes(option))

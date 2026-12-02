@@ -45,7 +45,6 @@ test('track radio starts in one tap, keeps the song, shows a label and stays lit
  const badge=page.locator('.m2-track .track-radio-badge');await expect(badge).toContainText('Track radio');await expect(badge).toContainText('from Skinny Love');
  await page.waitForTimeout(700);await page.screenshot({path:test.info().outputPath('track-radio.png')});
  // A tap while it is on shows what it is based on, without starting anything.
- await radio.click();const panel=page.getByRole('dialog',{name:'Track radio',exact:true});await expect(panel).toContainText('Based on Skinny Love');await panel.getByRole('button',{name:'Close',exact:true}).click();await expect(panel).toHaveCount(0);
  // Music Assistant fills the queue with the radio songs (old window still in the reply), then plays on.
  await page.waitForTimeout(2500);await expect(radio).toHaveAttribute('aria-pressed','true');
  box.queue=[song('r2','Holocene'),song('r3','Re: Stacks'),song('r4','Towers')];

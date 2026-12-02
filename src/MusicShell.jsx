@@ -908,7 +908,9 @@ export function MusicShell({
           disabled={!canVolume}
           limit={bluetoothActive?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
-          step={wall&&page==='playing'?5:1}
+          step={wall&&page==='playing'?5:wall?2:1}
+          dragLimit={prefs.volumeDragLimit??60}
+          compact={wall&&page!=='playing'}
           sensitivity={snapshot.preferences?.speakers?.sensitivity}
         />
       </footer>

@@ -1,4 +1,4 @@
-import {tr} from "../shared/i18n.js";
+import {tr,translateFormat} from "../shared/i18n.js";
 import React, { useRef, useState, useEffect } from "react";
 import { Icon } from "./Icon.jsx";
 import {
@@ -46,9 +46,13 @@ export function TouchVolume({
   label = "Volume",
   sensitivity = 'normal',
   step = 1,
+  dragLimit = 100,
+  compact = false,
 }) {
   const [draft, setDraft] = useState(null),
+    [capNote, setCapNote] = useState(false),
     gesture = useRef(null),
+    buttonRepeat = useRef(null),
     latest = useRef({ value, disabled, limit });
   latest.current = { value, disabled, limit };
   const actual = Number.isFinite(value) ? value : null,
@@ -82,10 +86,32 @@ export function TouchVolume({
   const change = (v) => {
     if (!disabled) onValue(clampVolume(v, max));
   };
+  // 3.26 (owner, 2 December 2026): dragging stops at the safe level (default 60 %); above it only one step at a
+  // time. A drag that starts above the level can only go down.
+  const cap = Number.isFinite(dragLimit) && dragLimit < max ? Math.max(0, dragLimit) : max;
+  const ceiling = (from) => (from > cap ? from : cap);
+  const noteCap = () => { setCapNote(true); };
+  useEffect(() => { if (!capNote) return; const t = setTimeout(() => setCapNote(false), 2800); return () => clearTimeout(t); }, [capNote]);
+  const stopButton = () => { clearTimeout(buttonRepeat.current?.hold); clearInterval(buttonRepeat.current?.repeat); buttonRepeat.current = null; };
+  useEffect(() => stopButton, []);
+  // Holding − or + repeats, but a held + never carries on past the safe level: above it each step is a tap.
+  const pressStep = (delta) => {
+    if (disabled) return;
+    stopButton();
+    let current = shown ?? 0;
+    const once = () => {
+      const next = clampVolume(current + delta, max);
+      if (delta > 0 && buttonRepeat.current?.repeating && next > cap) { stopButton(); noteCap(); return; }
+      current = next; change(next);
+    };
+    once();
+    buttonRepeat.current = { hold: setTimeout(() => { if (!buttonRepeat.current) return; buttonRepeat.current.repeating = true; buttonRepeat.current.repeat = setInterval(once, 160); }, 450) };
+  };
+  const above = cap < max && (shown ?? 0) > cap;
   const tapStep = 5;
   const towards = (from, to) => (to > from ? Math.min(to, from + tapStep) : Math.max(to, from - tapStep));
   return (
-    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted}>
+    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
       <div className="touch-volume-readout">
         <strong>
           {tr(shown ?? "—")}
@@ -105,7 +131,8 @@ export function TouchVolume({
                     : "Volume")}
         </span>
       </div>
-      <div
+      {capNote && <p className="touch-volume-note" role="status">{translateFormat('Above {level}% only step by step with +',{level:cap})}</p>}
+      {!compact && <div
         className="touch-volume-slider"
         role="slider"
         aria-label={tr(label)}
@@ -165,6 +192,7 @@ export function TouchVolume({
             g.repeat = setInterval(() => {
               if (gesture.current !== g || g.changed || latest.current.disabled) return stopRepeat(g);
               const next = clampVolume(towards(g.value, g.tapValue), max);
+              if (next > ceiling(g.startValue)) { stopRepeat(g); noteCap(); return; }
               g.value = next; g.stepped = true; setDraft(next); onValue(next);
               if (next === g.tapValue) stopRepeat(g);
             }, 220);
@@ -191,6 +219,7 @@ export function TouchVolume({
               : mode === "vertical"
                 ? Math.max(0,Math.min(max,g.startValue+(g.startY-e.clientY)/Math.max(1,g.rect.height-2*g.inset)*max*g.gain))
                 : Math.max(0,Math.min(max,g.startValue+(e.clientX-g.startX)/Math.max(1,g.rect.width-2*g.inset)*max*g.gain));
+          if (g.value > ceiling(g.startValue)) { g.value = ceiling(g.startValue); if (!g.capped) { g.capped = true; noteCap(); } }
           g.angle = a;
           g.changed = true;
           setDraft(clampVolume(g.value, max));
@@ -244,12 +273,14 @@ export function TouchVolume({
             <i />
           </span>
         )}
-      </div>
+      </div>}
       <button
         className="touch-volume-step"
         aria-label={tr(`${label} lager`)}
         disabled={disabled}
-        onClick={() => change((shown ?? 0) - step)}
+        onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); pressStep(-step); } }}
+        onPointerUp={stopButton} onPointerLeave={stopButton} onPointerCancel={stopButton}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) - step); } }}
       >
         −
       </button>
@@ -257,7 +288,9 @@ export function TouchVolume({
         className="touch-volume-step"
         aria-label={tr(`${label} hoger`)}
         disabled={disabled}
-        onClick={() => change((shown ?? 0) + step)}
+        onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); pressStep(step); } }}
+        onPointerUp={stopButton} onPointerLeave={stopButton} onPointerCancel={stopButton}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) + step); } }}
       >
         +
       </button>

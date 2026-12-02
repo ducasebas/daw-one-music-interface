@@ -87,13 +87,15 @@ test('3.26: media controls are bounded, need the Bluetooth source and reach only
  assert.match(control,/in approved\]/,'only a connected device on the approved list');
 });
 test('3.26: the receiver install gives the audio player D-Bus access, ignores the idle clock fault, and system maintenance refreshes it',()=>{
- const install=readFileSync('deploy/install-bluetooth.sh','utf8'),appliance=readFileSync('deploy/update-appliance.sh','utf8');
+ const install=readFileSync('deploy/install-bluetooth.sh','utf8'),manager=readFileSync('deploy/install-manager.sh','utf8');
  assert.match(install,/<policy user="dawbluetooth">\n    <allow send_destination="org\.bluealsa\.TuneBox"\/>/);
  assert.match(install,/if\(blockingFaults\(faults\)\.length\)throw Error/);assert.doesNotMatch(install,/faults\.some\(f=>f\.active\)/);
  assert.match(install,/StateDirectory=bluealsa/);
  const refresh=install.indexOf('mode=refresh'),apt=install.indexOf('apt-get install');
  assert.ok(refresh>0&&apt>refresh&&install.slice(install.lastIndexOf('if [[ $mode == install ]]; then',apt),apt).length>0,'packages only in a real install');
  assert.match(install,/if \[\[ \$mode == refresh \]\]; then systemctl daemon-reload; echo 'Bluetooth receiver refreshed\.'; exit 0; fi/);
- assert.match(appliance,/if \[\[ -f \/etc\/daw-one\/bluetooth\.json \]\]; then\n  bash "\$repo\/deploy\/install-bluetooth\.sh" --refresh\nfi/);
+ // The manager install runs during system maintenance; the maintenance script itself stays as the bridge expects.
+ assert.match(manager,/\nbash "\$repo\/deploy\/install-bluetooth\.sh" --refresh\nsystemctl daemon-reload\n/);
+ assert.match(install,/grep -q '"verified":true' \/etc\/daw-one\/bluetooth\.json 2>\/dev\/null \|\| \{ echo 'Bluetooth receiver not installed; nothing to refresh'; exit 0; \}/);
  assert.match(readFileSync('deploy/bluetooth/audio.mjs','utf8'),/stdio:\['ignore','inherit','inherit'\]/);
 });

@@ -552,6 +552,11 @@ app.post('/api/library/radio',async(q,r)=>{
  try{if(!q.body||Object.keys(q.body).some(k=>!['mediaKey','confirmReplace'].includes(k))||typeof q.body.confirmReplace!=='boolean')throw Error('Unexpected radio request');if(!library)throw Error('Connect Music Assistant to start radio.');await musicControl(()=>library.startRadio(q.body.mediaKey,{confirmReplace:q.body.confirmReplace}));r.json(snapshot());}
  catch(e){r.status(409).json({error:e.code==='queue-not-empty'?e.message:'Radio could not start. Check Music Assistant and whether this provider supports similar songs.',...(e.code==='queue-not-empty'?{code:e.code,upcoming:e.upcoming}:{})});}
 });
+app.post('/api/library/radio/stop',async(q,r)=>{
+ if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before stopping radio.'});
+ try{if(!q.body||Object.keys(q.body).some(k=>k!=='mediaKey'))throw Error('Unexpected radio request');if(!library)throw Error('Connect Music Assistant first.');await musicControl(()=>library.stopRadio(q.body.mediaKey));r.json(snapshot());}
+ catch(e){r.status(409).json({error:'Track radio could not stop. Check Music Assistant and try again.'});}
+});
 app.post("/api/library/play", async (q, r) => {
   if (!library)
     return r.status(409).json({ error: "Live bibliotheek niet actief" });

@@ -57,7 +57,7 @@ test('the updater flushes before activation and after install, and checks the ac
 });
 // 3.26 is a deliberate system update (owner, 2 December 2026: "Alles in één, zware route"): the Bluetooth fixes
 // and media controls live in host files. This test pins exactly which host files change, so nothing else slips in.
-export const systemUpdateFiles=Object.freeze(['deploy/bluetooth/agent.py','deploy/bluetooth/audio.mjs','deploy/bluetooth/control.py','deploy/install-bluetooth.sh','deploy/kiosk.sh','deploy/manager/bluetooth.mjs','deploy/manager/root-adapter.mjs','deploy/update-appliance.sh','shared/bluetooth.js']);
+export const systemUpdateFiles=Object.freeze(['deploy/bluetooth/agent.py','deploy/bluetooth/audio.mjs','deploy/bluetooth/control.py','deploy/install-bluetooth.sh','deploy/install-manager.sh','deploy/kiosk.sh','deploy/manager/bluetooth.mjs','deploy/manager/root-adapter.mjs','shared/bluetooth.js']);
 test('from the release installed on the owner\'s Pi (3.25.0), 3.26 changes only the planned host files (deliberate system update)',()=>{
  const before=JSON.parse(readFileSync('tests/fixtures/ota-3.25.0/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
