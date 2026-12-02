@@ -38,6 +38,7 @@ import {PartySheet} from './PartySheet.jsx';
 import {LocalControl} from './LocalControl.jsx';
 import {ShareSong} from './ShareSong.jsx';
 import {AlbumBack} from './AlbumBack.jsx';
+import {Modal} from './Modal.jsx';
 
 const duration = (n) =>
   Number.isFinite(n)
@@ -180,7 +181,7 @@ export function MusicShell({
   const bluetooth=snapshot.bluetooth,bluetoothActive=bluetooth?.active===true,phone=bluetooth?.devices?.find(d=>d.connected);
   const lock = useRef(false),
     device = snapshot.device,
-    playback = bluetoothActive?{connected:bluetooth.available,playing:false,position:0,observedAt:0,index:0,queue:[{id:'bluetooth',title:phone?.title||'Bluetooth audio',artist:phone?.artist||phone?.name||'Connect your phone',album:'',duration:null}],volume:bluetooth.volume,muted:bluetooth.volume===0,playerName:'Bluetooth',capabilities:['volume_set']}:snapshot.playback,
+    playback = bluetoothActive?{connected:bluetooth.available,playing:phone?.status==='playing',position:0,observedAt:0,index:0,queue:[{id:'bluetooth',title:phone?.title||'Bluetooth audio',artist:phone?.artist||phone?.name||'Connect your phone',album:'',duration:null}],volume:bluetooth.volume,muted:bluetooth.volume===0,playerName:'Bluetooth',capabilities:['volume_set']}:snapshot.playback,
     current = playback.queue[playback.index],
     simulated = !bluetoothActive&&snapshot.mode === "simulation",
     available = !offline && playback.connected,
@@ -272,11 +273,13 @@ export function MusicShell({
     if (lock.current) return;
     lock.current = true;
     // Skipping: keep showing this track with a loading state until the new one arrives (no flash back).
-    if(['next','previous'].includes(event.type))setSkipHold(startSkipHold(current,Date.now()));
+    if(!bluetoothActive&&['next','previous'].includes(event.type))setSkipHold(startSkipHold(current,Date.now()));
     setPending(true);setPendingAction(event.type);
     setMessage("");
     try {
-      await send(event);
+      // 3.26: with Bluetooth as the source, play/pause/next/previous go to the connected device (AVRCP).
+      if(bluetoothActive)await deviceUpdates.action('bluetooth-media',{action:event.type}).catch(e=>setMessage(e.message));
+      else await send(event);
     } finally {
       lock.current = false;
       setPending(false);setPendingAction(null);
@@ -748,7 +751,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<div className="bluetooth-playing"><Icon name="bluetooth" size={90}/><div><h2>{playback.queue[0].title}</h2><p>{playback.queue[0].artist}</p><p>{tr('Choose music on your phone. TuneBox controls the local amplifier volume.')}</p><button onClick={()=>{setSettingsPage(13);go('settings');}}>{tr('Bluetooth settings')}</button></div></div>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
@@ -829,7 +832,7 @@ export function MusicShell({
         <div className="m2-transport">
           <button
             aria-label={tr("Vorig nummer")} aria-busy={pendingAction==='previous'}
-            disabled={bluetoothActive || !control || pending}
+            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() => command({ type: "previous" })}
           >
             <Icon name="previous" />
@@ -837,7 +840,7 @@ export function MusicShell({
           <button
             className="m2-play"
             aria-label={tr(playback.playing ? "Pauze" : "Afspelen")} aria-busy={['play','pause'].includes(pendingAction)}
-            disabled={bluetoothActive || !control || pending}
+            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() =>
               command({ type: playback.playing ? "pause" : "play" })
             }
@@ -846,7 +849,7 @@ export function MusicShell({
           </button>
           <button
             aria-label={tr("Volgend nummer")} aria-busy={pendingAction==='next'}
-            disabled={bluetoothActive || !control || pending}
+            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() => command({ type: "next" })}
           >
             <Icon name="next" />
@@ -905,10 +908,25 @@ export function MusicShell({
           disabled={!canVolume}
           limit={bluetoothActive?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
-          step={wall&&page==='playing'?5:1}
+          step={wall&&page==='playing'?5:wall?2:1}
+          dragLimit={prefs.volumeDragLimit??60}
+          compact={wall&&page!=='playing'}
           sensitivity={snapshot.preferences?.speakers?.sensitivity}
         />
       </footer>
     </main>
   );
+}
+/** 3.26: Now Playing with Bluetooth as the source. The instructions sit behind a question mark (owner, 2 December 2026). */
+function BluetoothPlaying({track,onSettings}){
+  const [help,setHelp]=useState(false);
+  return <div className="bluetooth-playing"><Icon name="bluetooth" size={90}/><div><h2>{track.title}</h2><p>{track.artist}</p>
+    <div className="bluetooth-playing-actions"><button onClick={onSettings}>{tr('Bluetooth settings')}</button><button className="bluetooth-help" aria-label={tr('How Bluetooth works')} onClick={()=>setHelp(true)}><Icon name="help" size={28}/></button></div></div>
+    {help&&<Modal className="bluetooth-help-dialog" label="How Bluetooth works" onCancel={()=>setHelp(false)}><h3>{tr('How Bluetooth works')}</h3><ul>
+      <li>{tr('Choose music on your device.')}</li>
+      <li>{tr('Play, pause and skip with the buttons at the bottom of this screen.')}</li>
+      <li>{tr('Set the volume on TuneBox. The volume buttons on your device do nothing here.')}</li>
+      <li>{tr('Back to Music Assistant: Bluetooth settings → Switch back to Music Assistant.')}</li>
+    </ul><button onClick={()=>setHelp(false)}>{tr('Close')}</button></Modal>}
+  </div>;
 }

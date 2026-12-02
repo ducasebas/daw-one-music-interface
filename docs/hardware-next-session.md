@@ -96,6 +96,42 @@ The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the App
   - a visual check, power off, that the HAT is seated straight on the header.
 - **Advice.** No new install attempt until the cause is clearer, to protect the new card.
 
+## 2 December 2026: Bluetooth installer blocked by the idle clock fault
+
+- **What happened.** `deploy/install-bluetooth.sh` refused with "Resolve amplifier faults first". It checks `faults.some(f=>f.active)` and so counts the latched `Fault Clock`, which the rest of TuneBox ignores through `blockingFaults` and `idleFaults` in `deploy/manager/dsp.mjs`.
+- **The owner's read-out.** Only `Fault Clock` was on, also while music played. All overcurrent, DC, temperature and PVDD faults and warnings were off.
+- **Not fixed in the light path.** Changing the installer is a host-file change, so the installed planner would choose full system maintenance; `tests/runtime-integrity.test.js` confirms this. The fix (use `blockingFaults`) belongs in the next deliberate system update.
+- **Workaround given.** Run the installer from a temporary symlink copy of `/opt/daw-one` in which only that check ignores `Fault Clock`, then remove the copy. The installer only uses its own folder to copy files into `/usr/local/lib/daw-one-control`, so no unit points at the temporary path.
+- **The `update-appliance.sh --apply` run.** The same day it completed without a reset: "Complete device update applied".
+
+## 2 December 2026, afternoon: Bluetooth debugged, boot resets, warm buck capacitor
+
+**Bluetooth: four causes, each fixed by hand on the Pi.** The owner applied each fix by hand. 3.26 carries them in the code; see [update-3-26-0.md](update-3-26-0.md).
+1. **Radio soft-blocked.** `rfkill` showed `Soft blocked: yes`, and bluetoothd logged "Failed to set mode: Failed (0x03)". Fixed with `rfkill unblock bluetooth`.
+2. **Audio stream refused by the agent.** BlueZ authorizes A2DP under `0000110d`, which was missing from `AUDIO_SERVICES`; the log showed "Access denied: Confirm pairing on TuneBox" although the iPad was approved. Fixed in the installed `agent.py`, with a backup in `agent.py.bak`.
+3. **Player refused by D-Bus.** `bluealsa-aplay` running as `dawbluetooth` got "Rejected send message … destination=org.bluealsa.TuneBox". Fixed with `/etc/dbus-1/system.d/tunebox-bluealsa.conf`.
+4. **Phone volume overrode TuneBox.** iOS uses absolute volume, so the iPad slider scaled the stream. Fixed with `--volume=none` in the installed `audio.mjs`, with a backup in `audio.mjs.bak`. TuneBox could raise the level but could not move the iPad slider.
+
+**After switching back to Music Assistant the volume control disappeared, also after a reboot.**
+- **TuneBox side.** The restore was fine: no journal, player running, gains 0 dB.
+- **Music Assistant side.** `players/get` reported no `volume_level` and no `volume_set` for the local player, while `players/all` reported volume 20 and `volume_set`.
+- **Fix.** 3.26 falls back to the player list.
+
+**Boot resets with the red LED flashing fast, and one reset during normal Music Assistant playback.**
+- **The supply.** All on the Apple supply.
+- **The capacitor.** The owner found a capacitor on the 5 V buck that gets hot: 470 µF 35 V, marked "CS", no temperature rating printed, likely 85 °C. It felt "niet heel heet" (not very hot) after the playback reset. The temperature sensor (PCT2075 at 0x37) was then taped on it and read about 30 °C at idle.
+- **Hypothesis, not confirmed.** It sits on the buck input, and its ripple-current rating is too low for about 1.3 A RMS, so it filters worse at load bursts. Candidate replacement:
+  - a low-ESR 470 µF, at least 35 V, 105 °C part with at least 1.5 A ripple current;
+  - optionally 2–3 × 10 µF 50 V X7R next to it.
+  
+  The owner decides on any hardware change.
+- **Owner's mitigations.**
+  - `arm_freq=1000` under `[all]` in `/boot/firmware/config.txt`.
+  - GPU on by hand: `--disable-gpu` removed from `/opt/daw-one/kiosk.sh`.
+  - After that boot: `throttled=0x0`.
+- **Why the GPU was off.** The GPU flag was found off although `KIOSK_GPU=true`. The exact cause on the Pi was not found. One code path does reset it: system maintenance reinstalls `kiosk.sh` after the GPU step. 3.26 removes the flag from the host script and reapplies the choice after maintenance.
+- **I²C bus at boot.** 0x08 HUSB238, 0x29 TSL2591, 0x37 PCT2075, 0x40 INA228, 0x4a in use by the HAT driver.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.

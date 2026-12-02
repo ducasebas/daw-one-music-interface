@@ -34,7 +34,10 @@ export const defaults = {
   share: {...shareDefaults},
   animations: 'on',
   albumStories: 'on',
+  // 3.26: the volume slider drags freely up to this level; above it only step by step (100 = no limit).
+  volumeDragLimit: 60,
 };
+export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
   return {
@@ -51,6 +54,7 @@ export function settings(input = {}) {
     share: shareSettings(input.share),
     animations: input.animations === 'off' ? 'off' : 'on',
     albumStories: input.albumStories === 'off' ? 'off' : 'on',
+    volumeDragLimit: volumeDragLimits.includes(input.volumeDragLimit) ? input.volumeDragLimit : defaults.volumeDragLimit,
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',

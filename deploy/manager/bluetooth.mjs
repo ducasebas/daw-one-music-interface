@@ -5,9 +5,13 @@ import {atomicJson,readJson} from './io.mjs';
 import {dspController,blockingFaults} from './dsp.mjs';
 import {bluetoothGainChanges} from '../../shared/bluetooth.js';
 const units=['tunebox-player.service','squeezelite.service'];
+/** 3.26: say which part failed, in words a user can act on. */
+export const startFailure=Object.freeze({amplifier:'Bluetooth could not start: the amplifier did not accept the safe start volume.',player:'Bluetooth could not start: the music player on this TuneBox did not stop.',radio:'Bluetooth could not start: the Bluetooth radio is switched off.',adapter:'Bluetooth could not start: the Bluetooth radio did not switch on. Restart TuneBox and try again.',audio:'Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.'});
+export const mediaActions=Object.freeze(['play','pause','next','previous']);
 export function bluetoothController({run,directory='/run/daw-one-bluetooth',journal='/var/lib/daw-one-manager/bluetooth-restore.json',configuration='/etc/daw-one/bluetooth.json',dsp=dspController({run}),write=atomicJson,read=readJson,remove=path=>rmSync(path,{force:true}),exists=existsSync}={}){
  const source=v=>write(directory+'/source.json',v,0o640);
  const service=(action,name)=>run('/usr/bin/systemctl',[action,name]);
+ const rfkill=(...args)=>run('/usr/sbin/rfkill',args);
  const adapter=(action,...args)=>run('/usr/bin/python3',['/usr/local/lib/daw-one-control/deploy/bluetooth/control.py',action,...args]);
  const session=()=>read(journal,null);
  async function closePairing(){remove(directory+'/window.json');remove(directory+'/decision.json');await adapter('close').catch(()=>{});}
@@ -20,12 +24,15 @@ export function bluetoothController({run,directory='/run/daw-one-bluetooth',jour
    const safe=bluetoothGainChanges(controls,controls,0,limit),saved={schema:1,sessionId:randomUUID(),units:[],controls:controls.filter(c=>/^Channel (Left|Right) Gain$/.test(c.name)),volume:0,limit};
    for(const unit of units)if((await service('is-active',unit).catch(()=>'')).trim()==='active')saved.units.push(unit);
    write(journal,saved);source({active:true,sessionId:saved.sessionId,phase:'starting',volume:0,limit});
+   let step='amplifier';
    try{
-    await dsp.set(safe);for(const unit of saved.units)await service('stop',unit);
-    await service('start','daw-one-bluetooth-agent.service');await adapter('ready');
-    await service('start','daw-one-bluealsa.service');await service('start','daw-one-bluetooth-audio.service');
+    await dsp.set(safe);step='player';for(const unit of saved.units)await service('stop',unit);
+    // 3.26: Raspberry Pi OS keeps the radio soft-blocked until something unblocks it (owner's Pi, 2 December 2026).
+    step='radio';await rfkill('unblock','bluetooth').catch(()=>{});
+    step='adapter';await service('start','daw-one-bluetooth-agent.service');await adapter('ready');
+    step='audio';await service('start','daw-one-bluealsa.service');await service('start','daw-one-bluetooth-audio.service');
     source({active:true,sessionId:saved.sessionId,phase:'active',volume:0,limit});return {active:true,volume:0};
-   }catch{source({active:true,phase:'recovery-required',volume:0,limit});await this.stop().catch(()=>{});throw Error('Bluetooth could not start. Check the local receiver service before retrying.');}
+   }catch{source({active:true,phase:'recovery-required',volume:0,limit});await this.stop().catch(()=>{});throw Error(startFailure[step]);}
   },
   async stop({restartPlayers=true}={}){
    const saved=session();await closePairing();
@@ -56,6 +63,7 @@ export function bluetoothController({run,directory='/run/daw-one-bluetooth',jour
    const pending=read(directory+'/pairing.json',{});if(!session()||pending.nonce!==args.nonce||pending.expiresAt<Date.now())throw Error('Pairing request expired');
    write(directory+'/decision.json',{nonce:args.nonce,accept:args.accept},0o600);return {confirmed:true};
   },
+  async media(action){if(!session())throw Error('Choose the Bluetooth source first');if(!mediaActions.includes(action))throw Error('Unsupported media control');try{await adapter(action);}catch{throw Error('The connected device does not accept media controls right now.');}return {sent:action};},
   async device(action,address){if(!session())throw Error('Choose the Bluetooth source first');await adapter(action,address);if(action==='forget')write(directory+'/forget.json',{address},0o600);return {saved:true};},
  };
 }

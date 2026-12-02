@@ -8,10 +8,10 @@ async function openBluetooth(page,state){
  await page.goto(url);await chooseSettingsSection(page,'Connections',{open:true});
  await page.locator('.hub-section[data-section="connections"] .hub-tabs').getByRole('button',{name:'Bluetooth',exact:true}).click();
 }
-test('Bluetooth explains the setup steps until a phone is connected',async({page})=>{
+test('Bluetooth explains the setup steps until a device is connected',async({page})=>{
  await openBluetooth(page,{supported:true,active:false,phase:'off',devices:[]});
- const steps=page.getByRole('list',{name:'How to connect a phone'});await expect(steps.getByRole('listitem')).toHaveCount(5);
- await expect(steps.getByText('On your phone, open Settings → Bluetooth and choose TuneBox.')).toBeVisible();await shot(page,'bluetooth-steps');
+ const steps=page.getByRole('list',{name:'How to connect a device'});await expect(steps.getByRole('listitem')).toHaveCount(4);
+ await expect(steps.getByText('On your device, open Bluetooth and choose TuneBox.')).toBeVisible();await shot(page,'bluetooth-steps');
 });
 test('a connected phone shows its real codec, bitrate and connection stability with an honest quality note',async({page})=>{
  await openBluetooth(page,{supported:true,active:true,phase:'active',sessionId:'00000000-0000-0000-0000-000000000000',devices:[
@@ -21,6 +21,6 @@ test('a connected phone shows its real codec, bitrate and connection stability w
  await expect(pixel.getByText('SBC · up to 328 kbit/s · 44.1 kHz')).toBeVisible();await expect(pixel.getByText(/^Stable · 12 min connected · 0 drop-outs/)).toBeVisible();
  await expect(pixel.getByText(/Bluetooth always compresses audio/)).toBeVisible();
  await expect(iphone.getByText('AAC · 256 kbit/s · 44.1 kHz')).toBeVisible();await expect(iphone.getByText(/^Unstable · 5 min connected · 4 drop-outs/)).toBeVisible();
- await expect(iphone.getByText(/Move the phone closer to TuneBox/)).toBeVisible();
- await expect(page.getByRole('list',{name:'How to connect a phone'})).toHaveCount(0);await pixel.scrollIntoViewIfNeeded();await page.evaluate(()=>document.querySelector('.bluetooth-device')?.scrollIntoView({block:'start'}));await shot(page,'bluetooth-quality');
+ await expect(iphone.getByText(/Move the device closer to TuneBox/)).toBeVisible();
+ await expect(page.getByRole('list',{name:'How to connect a device'})).toHaveCount(0);await pixel.scrollIntoViewIfNeeded();await page.evaluate(()=>document.querySelector('.bluetooth-device')?.scrollIntoView({block:'start'}));await shot(page,'bluetooth-quality');
 });

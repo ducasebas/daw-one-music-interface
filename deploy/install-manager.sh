@@ -95,6 +95,9 @@ UNIT
 python3 "$repo/deploy/host-files.py" file "$stage/local-ma.service" /etc/systemd/system/daw-one-local-ma-install.service
 bash "$repo/deploy/install-sync.sh"
 bash "$repo/deploy/install-power.sh"
+# 3.26: where the Bluetooth receiver was installed and verified before, refresh its files, units and D-Bus rule with
+# the manager (it installs no packages and changes no radio or pairing state; it exits at once when not installed).
+bash "$repo/deploy/install-bluetooth.sh" --refresh
 systemctl daemon-reload
 systemctl enable daw-one-manager.service
 systemctl restart daw-one-manager.service

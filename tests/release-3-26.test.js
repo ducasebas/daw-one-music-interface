@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
+import {validateRequest} from '../shared/device-manager.js';
+import {release,releaseTitle} from '../shared/release.js';
+
+test('3.26 is released as TUNE',()=>{
+ assert.equal(release.label,'GUI 3.26.0 · TUNE');assert.equal(releaseTitle(release),'Tune · GUI 3.26.0');
+});
+test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
+ // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
+ assert.throws(()=>validateRequest({command:'reboot',args:{}}),/Confirm restarting this TuneBox/);
+ assert.doesNotThrow(()=>validateRequest({command:'reboot',args:{confirmed:true}}));
+ assert.match(readFileSync('src/PowerControls.jsx','utf8'),/updates\.action\('reboot',\{confirmed:true\}\)/);
+});
+test('the safe volume level defaults to 60 % and accepts only the offered choices',()=>{
+ assert.equal(defaults.volumeDragLimit,60);assert.equal(settings({}).volumeDragLimit,60);
+ for(const v of volumeDragLimits)assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,v);
+ for(const v of [0,59,101,'60',null])assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,60);
+ assert.ok(volumeDragLimits.includes(100),'No limit is a choice');
+});
+test('TouchVolume stops a drag and a held step at the safe level; single steps go above it',()=>{
+ const src=readFileSync('src/TouchVolume.jsx','utf8');
+ assert.match(src,/const ceiling = \(from\) => \(from > cap \? from : cap\);/);
+ assert.match(src,/if \(g\.value > ceiling\(g\.startValue\)\) \{ g\.value = ceiling\(g\.startValue\);/);
+ assert.match(src,/if \(delta > 0 && buttonRepeat\.current\?\.repeating && next > cap\) \{ stopButton\(\); noteCap\(\); return; \}/);
+ const shell=readFileSync('src/MusicShell.jsx','utf8');
+ assert.match(shell,/dragLimit=\{prefs\.volumeDragLimit\?\?60\}/);assert.match(shell,/compact=\{wall&&page!=='playing'\}/);
+});
+test('when players/get reports no volume, the local player\'s volume comes from the player list',()=>{
+ const src=readFileSync('server/ma-service.js','utf8');
+ assert.match(src,/if\(local&&local\.id===selected&&!this\.playback\.capabilities\.includes\('volume_set'\)&&local\.canVolume&&local\.volume!==null\)\{\n\s+this\.playback\.volume=local\.volume;/);
+});
+test('track radio stops on a tap: the current song stays and no radio source remains',()=>{
+ const lib=readFileSync('server/music-library.js','utf8'),index=readFileSync('server/index.js','utf8'),radio=readFileSync('src/SongRadio.jsx','utf8');
+ assert.match(lib,/async stopRadio\(mediaKey\)\{/);
+ const quiet=lib.indexOf("await this.enqueue(seed.id,'replace_next',{confirmReplace:true});"),check=lib.indexOf('if(Array.isArray(after?.radio_source)&&after.radio_source.length){'),fallback=lib.indexOf("await this.enqueue(seed.id,'replace',{confirmReplace:true});");
+ assert.ok(quiet>0&&quiet<check&&check<fallback,'quiet path first, restart without radio only when Music Assistant still keeps a radio source');
+ assert.match(index,/app\.post\('\/api\/library\/radio\/stop',async\(q,r\)=>\{\n if\(!validDeviceRequest\(q\)\)/);
+ assert.match(radio,/const tap=\(\)=>\{if\(pending\)return;if\(radioOn\)stop\(\);else start\(false\);\};/);
+});
+test('Now Playing look lives in one place (Display), next to the widget choice',()=>{
+ const hub=readFileSync('src/SettingsHub.jsx','utf8');
+ assert.equal(hub.split("tr('Now Playing look')").length-1,2,'one heading and its group label');
+ const display=hub.indexOf("show('display')"),appearance=hub.indexOf("show('appearance')"),look=hub.indexOf("tr('Now Playing look')");
+ assert.ok(display<look&&look<appearance);
+ assert.match(hub,/\{draft\.prefs\.nowPlayingLook==='widgets'&&<><WidgetChooser title="Now Playing widgets"/);
+});
+test('Bluetooth texts speak of devices, and the wizard offers Close once a device is connected',()=>{
+ const bt=readFileSync('src/BluetoothReceiver.jsx','utf8'),shell=readFileSync('src/WizardShell.jsx','utf8'),journeys=readFileSync('src/SetupJourneys.jsx','utf8');
+ assert.doesNotMatch(bt,/tr\('[^']*(your phone|the phone|a phone for|this phone)[^']*'\)/i);
+ assert.match(shell,/\{tr\(done\?'Close':'Finish later'\)\}/);assert.match(journeys,/done=\{connected\}/);
+ const nl=JSON.parse(readFileSync('shared/locales/nl.json','utf8'));
+ for(const key of ['Pair a device','How Bluetooth works','Slide volume freely up to','Above {level}% only step by step with +','Stop track radio'])assert.ok(nl[key]&&nl[key]!==key,key);
+});
+test('the cursor stays hidden over popups, and keyboards outside search use the skin colours',()=>{
+ const css=readFileSync('src/release-3-26.css','utf8'),keyboard=readFileSync('src/release-3-20.css','utf8');
+ assert.match(css,/html\[data-tunebox-kiosk="true"\] ::backdrop/);
+ assert.match(keyboard,/\.fullscreen-keyboard\.search-keyboard\.hub-confirm::before\{/);
+ assert.doesNotMatch(readFileSync('src/appliance-layout.css','utf8'),/overflow:hidden;background:#11171b;color:#f3f0e9\}/);
+});

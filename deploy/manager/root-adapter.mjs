@@ -75,6 +75,7 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
    if((await measurement.status()).running)throw Error('Finish the microphone measurement before switching sources');
    if(command==='bluetooth-stop')return bluetooth.stop();
    if(command==='bluetooth-pair')return bluetooth.pair();
+   if(command==='bluetooth-media')return bluetooth.media(args.action);
    if(command==='bluetooth-close-pairing'){await bluetooth.closePairing();return {closed:true};}
    if(command==='bluetooth-confirm')return bluetooth.confirm(args);
    if(command==='bluetooth-forget')return bluetooth.device('forget',args.address);

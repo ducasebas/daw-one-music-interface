@@ -35,7 +35,7 @@ export function PowerOffButton({offline=false,label=false,onRest=null}){
   async function restart(){
     setError('');setPhase('restarting');
     try{
-      const result=await updates.action('reboot',{});
+      const result=await updates.action('reboot',{confirmed:true});
       setSimulated(result?.simulated===true);setRestarting(true);dialog.current.close();setPhase('shutting-down');
     }catch(e){setError(/stop playback/i.test(e.message)?'Pause the music on this TuneBox first, then restart.':e.message);setPhase('idle');}
   }

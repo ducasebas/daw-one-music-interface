@@ -35,6 +35,8 @@ class BluetoothPairingTest(unittest.TestCase):
     def test_only_audio_profile_uuids_and_bounded_labels(self):
         self.assertNotIn('00001101', agent.AUDIO_SERVICES)  # Serial profile
         self.assertNotIn('0000111e', agent.AUDIO_SERVICES)  # Hands-free microphone
+        # 3.26: BlueZ authorizes the A2DP stream under the generic A2DP service; without it no audio arrives.
+        self.assertIn('0000110d', agent.AUDIO_SERVICES)
         self.assertEqual(agent.clean('Phone\0\n'), 'Phone')
         self.assertEqual(len(agent.clean('a' * 500)), 160)
 

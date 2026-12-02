@@ -27,7 +27,7 @@ export function TrackRadioBadge({playback}){
 
 /** 3.21: Track radio is a mode, not a one-off playlist. One tap starts it: the current song keeps playing and
  * Music Assistant fills the queue after it with similar songs. Only waiting songs need a confirmation. While it is
- * on, the switch stays lit and a tap shows what the radio is based on. */
+ * on, the switch stays lit; since 3.26 a tap stops it. */
 export function SongRadio({snapshot,offline,onSnapshot,variant}){
  const [panel,setPanel]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState(''),[,setTick]=useState(0),busy=useRef(false),updates=useDeviceUpdates();
  const track=snapshot.playback?.queue?.[snapshot.playback?.index||0];
@@ -42,21 +42,26 @@ export function SongRadio({snapshot,offline,onSnapshot,variant}){
   }catch(e){setError(e.name==='TimeoutError'?'The request timed out. Check the queue before trying again.':e.message);setPanel(p=>p||{kind:'error'});}
   finally{setPending(false);busy.current=false;}
  }
- const tap=()=>{if(pending)return;if(radioOn){setError('');setPanel({kind:'on'});}else start(false);};
- const label=tr(radioOn?'Track radio is on':'Start track radio');
+ // 3.26: a tap on the lit switch stops track radio; the current song keeps playing (owner, 2 December 2026).
+ async function stop(){
+  if(busy.current||!track?.mediaKey)return;busy.current=true;setPending(true);setError('');
+  try{const r=await fetch('/api/library/radio/stop',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':updates.info?.controlToken||''},body:JSON.stringify({mediaKey:track.mediaKey}),signal:AbortSignal.timeout(15000)});const v=await r.json();
+   if(!r.ok)throw Error(v.error||'Track radio could not stop.');remember(null);setTick(n=>n+1);onSnapshot?.(v);
+  }catch(e){setError(e.name==='TimeoutError'?'The request timed out. Check the queue before trying again.':e.message);setPanel({kind:'error'});}
+  finally{setPending(false);busy.current=false;}
+ }
+ const tap=()=>{if(pending)return;if(radioOn)stop();else start(false);};
+ const label=tr(radioOn?'Stop track radio':'Start track radio');
  const trigger=variant==='footer'?(available||radioOn?<button className="m2-radio" data-on={radioOn||pending||undefined} data-loading={loading||undefined} aria-label={label} aria-pressed={radioOn} aria-busy={loading||undefined} title={label} disabled={!available&&!radioOn} onClick={tap}>
-   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{(radioOn||pending)&&<span className="track-radio-label">{tr(loading?'Finding songs':'Track radio')}</span>}</button>:null)
-  :<button className="song-radio" data-on={radioOn||undefined} aria-pressed={radioOn} disabled={!available||pending} aria-busy={pending||undefined} onClick={tap}><Icon name="track-radio" size={26}/>{tr(radioOn?'Track radio is on':'Start track radio')}</button>;
+   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{(radioOn||pending)&&<span className="track-radio-label">{tr(pending&&radioOn?'Stopping…':loading?'Finding songs':'Track radio')}</span>}</button>:null)
+  :<button className="song-radio" data-on={radioOn||undefined} aria-pressed={radioOn} disabled={!available||pending} aria-busy={pending||undefined} onClick={tap}><Icon name="track-radio" size={26}/>{tr(radioOn?'Stop track radio':'Start track radio')}</button>;
  return <>{trigger}{panel&&<Modal className="track-radio-dialog" label="Track radio" onCancel={()=>!pending&&setPanel(null)}>
   <header className="track-radio-head"><span className="track-radio-icon" data-on={radioOn||undefined}><Icon name="track-radio" size={40}/></span><div><h3>{tr('Track radio')}</h3>
-   {panel.kind==='on'&&<p>{seed?tr('Based on {song}').replace('{song}',seed):tr('Track radio is on')}</p>}
    {panel.kind==='replace'&&<p>{panel.title}</p>}</div></header>
-  {panel.kind==='on'&&<p>{tr('Similar songs keep being added after the one that plays. Playing an album or playlist ends track radio.')}</p>}
   {panel.kind==='replace'&&<p role="alert">{tr('Songs are waiting in the queue. Track radio replaces them; the current song keeps playing.')}</p>}
   {error&&<p role="alert">{tr(error)}</p>}
   <div className="track-radio-actions">
    {panel.kind==='replace'&&<button className="track-radio-primary" disabled={pending} aria-busy={pending||undefined} onClick={()=>start(true)}>{pending&&<span className="busy-spinner" aria-hidden="true"/>}{tr(pending?'Starting track radio…':'Replace and start track radio')}</button>}
-   {panel.kind==='on'&&available&&<button disabled={pending} aria-busy={pending||undefined} onClick={()=>start(true)}>{pending&&<span className="busy-spinner" aria-hidden="true"/>}{tr(pending?'Starting track radio…':'Restart from this song')}</button>}
    {panel.kind==='error'&&available&&<button disabled={pending} onClick={()=>start(false)}>{tr('Try again')}</button>}
    <button disabled={pending} onClick={()=>setPanel(null)}>{tr(panel.kind==='replace'?'Cancel':'Close')}</button>
   </div>

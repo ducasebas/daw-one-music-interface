@@ -301,7 +301,16 @@ export class LiveMusicService extends EventEmitter {
               if(volume!==null)capabilities.add('volume_set');else capabilities.delete('volume_set');
               if(outputs.length&&outputs.every(p=>p.available&&p.canMute))capabilities.add('volume_mute');else capabilities.delete('volume_mute');
               this.playback.capabilities=[...capabilities];
-            }else this.applySoftMute(selected);
+            }else{
+              // 3.26: right after the local player reconnects (after Bluetooth or a restart), players/get can report no
+              // volume while the player list already has it (owner's Pi, 2 December 2026). Use the list for this
+              // TuneBox's own player, so its volume control does not disappear.
+              if(local&&local.id===selected&&!this.playback.capabilities.includes('volume_set')&&local.canVolume&&local.volume!==null){
+                this.playback.volume=local.volume;
+                this.playback.capabilities=[...this.playback.capabilities,'volume_set'];
+              }
+              this.applySoftMute(selected);
+            }
           }
         }
         this.syncKeepPlaying();
