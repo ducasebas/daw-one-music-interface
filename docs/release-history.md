@@ -2,7 +2,15 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.26.0 TUNE — prepared, not pushed
+## GUI 3.26.0 TUNE — merged, publication in progress
+
+- **Merges.**
+  - PR #48 merged as `321881d`. Its two red Chromium shards were then fixed in tests on `main`, together with sharding CI over 8 runners; app code is unchanged.
+  - PR #49 merged as `8facf21`, fixing the last test (workbench volume within the safe drag level). CI on `8facf21` passed in full.
+- **Publication of `8facf21`.**
+  - The publish job signed it and created release `ota-preview-8facf21…`, which is non-draft and has all three assets.
+  - The channel check failed: the GitHub release list, both authenticated and anonymous, did not include the release after more than 35 minutes, not even after the owner edited it. The channel still selected 3.25.0.
+- **Next step.** This record is committed to trigger a fresh signed publication.
 
 Built on 2 December 2026 on `claude/bouw-3-10-polish-3zwk5f`. The scope is in [update-3-26-0.md](update-3-26-0.md). This is a deliberate system update: the installed planner chooses system maintenance.
 
