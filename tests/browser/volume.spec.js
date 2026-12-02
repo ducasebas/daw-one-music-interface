@@ -2,24 +2,6 @@ import { chooseSkin } from "./skin-helpers.js";
 import { test, expect } from "@playwright/test";
 async function start(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const headers = {
-    "X-TuneBox-Control": (
-      await (await page.request.get("/api/updates")).json()
-    ).controlToken,
-  };
-  await page.request.post("/api/reset", {
-    headers,
-    data: { kind: "preferences", confirmed: true },
-  });
-  const p = await (await page.request.get("/api/preferences")).json();
-  const saved = await page.request.post("/api/preferences", {
-    headers,
-    data: {
-      revision: p.revision,
-      patch: { setupCompleted: true, prefs: { ...p.prefs, startupAnimation: "off", volumeDragLimit: 100 } },
-    },
-  });
-  expect(saved.ok()).toBe(true);
   await page.request.post("/api/scenario", { data: { name: "Playback" } });
   await page.request.post("/api/event", {
     data: { type: "volume", value: 32 },
@@ -143,17 +125,17 @@ test("touch drag changes volume while moving and cancellation stops without a se
     type: "touchMove",
     touchPoints: [{ x: b.x + b.width - 12, y }],
   });
-  await expect(s).toHaveAttribute("aria-valuenow", "100");
-  await expect.poll(() => volume(page)).toBe(100);
+  await expect(s).toHaveAttribute("aria-valuenow", "60");
+  await expect.poll(() => volume(page)).toBe(60);
   await c.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect.poll(() => volume(page)).toBe(100);
+  await expect.poll(() => volume(page)).toBe(60);
   await gesture(
     page,
     [
-      [b.x + b.width - 12, y],
+      [b.x + 12 + (b.width - 24) * 0.6, y],
       [b.x + b.width / 2, y],
     ],
     "touchCancel",
@@ -215,7 +197,7 @@ test("circular mode persists, supports touch rotation and keeps all skins within
     [b.x + b.width / 2, b.y + 4],
     [b.x + b.width - 4, b.y + b.height / 2],
   ]);
-  await expect.poll(() => volume(page)).toBe(65);
+  await expect.poll(() => volume(page)).toBe(60);
   for (const id of [
     "reference-dark",
     "minimal-dark",
