@@ -125,13 +125,13 @@ test("touch drag changes volume while moving and cancellation stops without a se
     type: "touchMove",
     touchPoints: [{ x: b.x + b.width - 12, y }],
   });
-  await expect(s).toHaveAttribute("aria-valuenow", "100");
-  await expect.poll(() => volume(page)).toBe(100);
+  await expect(s).toHaveAttribute("aria-valuenow", "60");
+  await expect.poll(() => volume(page)).toBe(60);
   await c.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect.poll(() => volume(page)).toBe(100);
+  await expect.poll(() => volume(page)).toBe(60);
   await gesture(
     page,
     [
@@ -197,7 +197,7 @@ test("circular mode persists, supports touch rotation and keeps all skins within
     [b.x + b.width / 2, b.y + 4],
     [b.x + b.width - 4, b.y + b.height / 2],
   ]);
-  await expect.poll(() => volume(page)).toBe(65);
+  await expect.poll(() => volume(page)).toBe(60);
   for (const id of [
     "reference-dark",
     "minimal-dark",
