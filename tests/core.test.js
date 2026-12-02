@@ -190,6 +190,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       font: "inter",
       keepPlaying: true,
       sound: { preset: "warm", bass: 0, treble: 0, loudness: false },
+      button: {longPress: 'power-off'},
       startupAnimation: "auto",
       visualizer: "off",
       visualizerBands: 32,

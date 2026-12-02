@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.02-tune.2",
-  label: "GUI 3.26.1 · TUNE",
+  id: "2026.12.02-ready.1",
+  label: "GUI 3.27.0 · READY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Bluetooth shows the album cover and the device it plays from, without buttons that do nothing there. The volume control is back, a restart pauses the music by itself, and the screen moves a little calmer.",
+  notes: "A clear preparation before installing, restarting or shutting down: pause local audio, save your place and wait for the display to dim. Volume stays with the room you chose. Clear loading feedback, a header that follows queue and room changes, and optional Continue listening after a restart. Keeps the calm installer and the latest Bluetooth and volume improvements.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

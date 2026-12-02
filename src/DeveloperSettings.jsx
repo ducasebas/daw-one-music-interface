@@ -49,7 +49,7 @@ export function DeveloperSettings({snapshot,offline,onDirty,actionsRef,onBeforeN
 const playingNow=snapshot=>snapshot?.playback?.playing===true||snapshot?.bluetooth?.active===true&&snapshot?.bluetooth?.playing===true;
 /** Restart the whole device or only the TuneBox service. Both ask first; a reboot waits for silence. */
 export function RestartControls({snapshot,offline}){
- const device=useDeviceUpdates(),dialog=useRef(null),[action,setAction]=useState(null),[notice,setNotice]=useState(''),[pending,setPending]=useState(false);
+ const device=useDeviceUpdates(),dialog=useRef(null),working=useRef(false),[action,setAction]=useState(null),[notice,setNotice]=useState(''),[pending,setPending]=useState(false);
  const manager=device?.info?.manager||{},updating=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(device?.info?.status);
  const usable=!offline&&!device?.info?.offline&&!!device?.info?.controlToken&&!updating&&!pending;
  const playing=playingNow(snapshot);
@@ -59,23 +59,23 @@ export function RestartControls({snapshot,offline}){
  };
  const open=value=>{setNotice('');setAction(value);dialog.current?.showModal();};
  async function run(){
-  if(!action||pending)return;setPending(true);setNotice('');
-  try{const result=await device.action(action,{confirmed:true});dialog.current?.close();setNotice(result?.simulated?'Simulation — nothing will be restarted.':copy[action].done);}
-  catch(e){setNotice(e.message);}
-  finally{setPending(false);}
+  if(!action||working.current)return;working.current=true;const requested=action;setPending(true);setNotice('');if(requested==='reboot')dialog.current?.close();
+  try{const result=await device.action(requested,{confirmed:true});dialog.current?.close();setNotice(result?.simulated?'Simulation — nothing will be restarted.':copy[requested].done);}
+  catch(e){setNotice(e.message);if(requested==='reboot'&&!dialog.current?.open)dialog.current?.showModal();}
+  finally{working.current=false;setPending(false);}
  }
  return <section className="restart-controls" aria-label={tr('Restart')}>
   <h3>{tr('Restart')}</h3>
   <p>{tr('Use a restart when TuneBox behaves unexpectedly. Your settings are kept.')}</p>
   <div className="restart-actions">
    <button disabled={!usable||manager.restartServiceSupported!==true} onClick={()=>open('restart-service')}>{tr('Restart TuneBox service')}</button>
-   <button disabled={!usable||manager.rebootSupported!==true||playing} onClick={()=>open('reboot')}>{tr('Reboot TuneBox')}</button>
+   <button disabled={!usable||manager.rebootSupported!==true} onClick={()=>open('reboot')}>{tr('Reboot TuneBox')}</button>
   </div>
   {manager.managed&&(manager.rebootSupported!==true||manager.restartServiceSupported!==true)&&<p role="note">{tr('Restart controls need the updated device manager on the Pi. Run the appliance update once to install it.')}</p>}
-  {playing&&manager.rebootSupported===true&&<p role="note">{tr('Pause the music to reboot. A reboot never interrupts playback.')}</p>}
+  {playing&&manager.rebootSupported===true&&<p role="note">{tr('TuneBox prepares its own audio output before restarting. Other rooms keep playing.')}</p>}
   {updating&&<p role="note">{tr('Wait for the software update to finish before restarting.')}</p>}
   <p role="status">{tr(notice)}</p>
-  <dialog ref={dialog} className="hub-confirm restart-dialog" aria-label={tr(action?copy[action].title:'Restart')} onClose={()=>{if(!pending)setAction(null);}} onCancel={e=>{if(pending)e.preventDefault();}}>
+  <dialog ref={dialog} className="hub-confirm restart-dialog" aria-label={tr(action?copy[action].title:'Restart')} onClose={()=>{if(!working.current)setAction(null);}} onCancel={e=>{if(pending)e.preventDefault();}}>
    {action&&<><h3>{tr(copy[action].title)}</h3><p>{tr(copy[action].body)}</p>{manager.simulated&&<p>{tr('Simulation — nothing will be restarted.')}</p>}{notice&&<p role="alert">{tr(notice)}</p>}
    <button autoFocus disabled={pending} onClick={()=>dialog.current?.close()}>{tr('Cancel')}</button><button disabled={pending||!usable&&!pending} onClick={run}>{tr(pending?copy[action].busy:copy[action].confirm)}</button></>}
   </dialog>

@@ -5,6 +5,7 @@ import { screenSettings } from "./wall.js";
 import {widgetSelection,widgetDefaults,restWidgetSelection} from "./now-playing.js";
 import {telemetrySelection,telemetryDefaults} from "./telemetry.js";
 import {soundSettings,soundDefaults} from "./dsp-settings.js";
+import {buttonSettings} from './button-settings.js';
 export const defaults = {
   // New TuneBoxes start from the measured reference, not from zero; a device's own measurement overrides it.
   timing: presentationTiming(referenceTiming.timing),
@@ -36,6 +37,7 @@ export const defaults = {
   albumStories: 'on',
   // 3.26: the volume slider drags freely up to this level; above it only step by step (100 = no limit).
   volumeDragLimit: 60,
+  button: buttonSettings(),
 };
 export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
 export function settings(input = {}) {
@@ -55,6 +57,7 @@ export function settings(input = {}) {
     animations: input.animations === 'off' ? 'off' : 'on',
     albumStories: input.albumStories === 'off' ? 'off' : 'on',
     volumeDragLimit: volumeDragLimits.includes(input.volumeDragLimit) ? input.volumeDragLimit : defaults.volumeDragLimit,
+    button: buttonSettings(input.button),
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),
     widgetPlacement: input.widgetPlacement === 'top' ? 'top' : 'bottom',

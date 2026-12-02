@@ -44,18 +44,18 @@ test('the Music Assistant wizard shows the saved address and player while the co
  await expect(wizard.getByRole('button',{name:'TuneBox',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(wizard.getByRole('checkbox')).toBeChecked();
 });
-test('Developer → Services offers a confirmed service restart and a reboot that waits for silence',async({page})=>{
+test('Developer → Services confirms service restart and prepares local silence before reboot',async({page})=>{
  const posts=[];page.on('request',r=>{if(r.url().endsWith('/api/device')&&r.method()==='POST')posts.push(r.postDataJSON().command);});
  await page.goto(url);await chooseDeveloperTopic(page,'Services',{open:true});
  const reboot=page.getByRole('button',{name:'Reboot TuneBox',exact:true}),service=page.getByRole('button',{name:'Restart TuneBox service',exact:true});
- // Music is playing in this scenario: a reboot is not offered until it is paused.
- await expect(reboot).toBeDisabled();await expect(page.getByText('Pause the music to reboot.',{exact:false})).toBeVisible();
+ // A confirmed reboot now prepares its own output; opening/cancelling does not pause music.
+ await expect(reboot).toBeEnabled();await expect(page.getByText('TuneBox prepares its own audio output before restarting. Other rooms keep playing.',{exact:true})).toBeVisible();
  await service.click();const dialog=page.getByRole('dialog',{name:'Restart the TuneBox service?',exact:true});await expect(dialog).toBeVisible();
  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).not.toBeVisible();expect(posts.filter(c=>['reboot','restart-service'].includes(c))).toEqual([]);
  await service.click();await dialog.getByRole('button',{name:'Restart service',exact:true}).click();
  await expect(page.locator('.restart-controls [role=status]')).toHaveText('Simulation — nothing will be restarted.');expect(posts).toContain('restart-service');
- await page.request.post('/api/event',{data:{type:'pause'}});await expect(reboot).toBeEnabled();
+ expect((await(await page.request.get('/api/state')).json()).playback.playing).toBe(true);await expect(reboot).toBeEnabled();
  await reboot.click();const confirm=page.getByRole('dialog',{name:'Restart TuneBox?',exact:true});await confirm.getByRole('button',{name:'Restart TuneBox',exact:true}).click();
- await expect.poll(()=>posts.includes('reboot')).toBe(true);await expect(confirm).not.toBeVisible();
+ await expect.poll(()=>posts.includes('reboot')).toBe(true);await expect(confirm).not.toBeVisible();const preparation=page.getByRole('status',{name:'Preparing TuneBox',exact:true});await expect(preparation).toBeVisible();await expect(preparation).toContainText('TuneBox is restarting…',{timeout:15000});expect((await(await page.request.get('/api/state')).json()).playback.playing).toBe(false);await preparation.getByRole('button',{name:'Return to simulation',exact:true}).click();
  await page.screenshot({path:'test-results/polish-restart.png'});
 });

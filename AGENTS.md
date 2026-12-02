@@ -4,6 +4,8 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
+- GUI 3.27.0 READY is approved for publication on 2 December 2026; see [scope](docs/device-readiness.md), [validation](docs/device-readiness-validation.md) and [approval](docs/release-history.md). Integrated onto main 3.26.1. Preserve its GPU choice, calm installer and strict installed-3.26 light-path test. No physical button wake circuit or GPIO assignment is installed.
+
 Older per-release detail lives in [docs/release-history.md](docs/release-history.md); keep this section short.
 
 - **Installed on the owner's Pi:** GUI 3.26.0 · TUNE (`2026.12.02-tune.1`, main `8facf21`; [scope](docs/update-3-26-0.md)), reported installed by the owner on 2 December 2026. It was a deliberate system update (owner's choice): Bluetooth fixes and media controls, GPU on in `kiosk.sh`, safe volume level. By hand, the owner also set `arm_freq=1000` in `config.txt`. The PCM measurement stays suspended. Power dips at load bursts remain unexplained, and a buck capacitor gets warm; see [docs/hardware-next-session.md](docs/hardware-next-session.md).

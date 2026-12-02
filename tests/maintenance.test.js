@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,readdirSync,copyFileSync,rmSync,statSync} from 'node:fs';
 import {join,dirname,basename} from 'node:path';
 import {tmpdir} from 'node:os';
-import {createHash} from 'node:crypto';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {systemPayload,maintenancePlan,maintenanceBody,maintainSoftware,verifyInstalledBaseline,recordMaintenance,maintenanceState,interruptedMaintenance,updaterFiles} from '../deploy/ota/maintenance.mjs';
 import {maintainAppliance} from '../deploy/ota/appliance.mjs';
@@ -301,4 +301,31 @@ test('the restart step accepts a full-size release manifest (owner Pi: "Invalid 
  assert.ok(statSync(join(dir,'release-manifest.json')).size>60000,'as large as a published manifest');
  assert.deepEqual(restartCandidate(dir),{commit,release:'2026.11.29-test.1'});
  const bad=join(root,'not-a-commit');mkdirSync(bad);put(join(bad,'release-manifest.json'),'{"release":"x"}');assert.throws(()=>restartCandidate(bad),/Invalid restart candidate/);
+});
+
+test('the actual updater reports up to date only when the running backend matches the installed release',{skip:!linux},t=>{
+ const f=fixture(t),worker=join(f.root,'worker'),config=join(f.root,'config.json'),installed=join(f.root,'state/installed.json'),health=join(f.root,'health.json'),key=join(f.root,'public.pem');mkdirSync(worker);
+ const replacements={'/etc/daw-one-updater/config.json':config,'/etc/daw-one-updater/public.pem':key,'/var/lib/daw-one-update-status/status.json':f.paths.status,'/var/lib/daw-one-update-status/history.json':join(f.root,'status/history.json'),'/var/lib/daw-one-updater':join(f.root,'state'),'/opt/daw-one-releases':join(f.root,'slots'),'/opt/daw-one':f.paths.current,'/usr/local/lib/daw-one-updater':f.paths.updater,'/usr/local/lib/daw-one-control':f.paths.manager,'/usr/local/lib/daw-one-display':f.paths.display,'/etc/systemd/system':f.paths.units};
+ for(const name of updaterFiles.filter(n=>n.endsWith('.mjs'))){let text=source('deploy/ota/'+name);for(const from of Object.keys(replacements).sort((a,b)=>b.length-a.length))text=text.replaceAll(from,replacements[from]);put(join(worker,name),text);}
+ put(join(worker,'settings.mjs'),source('shared/update-settings.js'));
+ put(join(worker,'local-http.mjs'),`import {readFileSync} from 'node:fs';export async function localHttp(path){if(path!=='/api/health')throw Error('Unexpected backend request');return {ok:true,status:200,body:Buffer.from(readFileSync(${JSON.stringify(health)}))};}`);
+ const keys=generateKeyPairSync('ed25519');put(key,keys.publicKey.export({type:'spki',format:'pem'}));
+ const commit='a'.repeat(40),manifest={schema:1,repository:'ducasebas/daw-one-music-interface',channel:'preview',sequence:1,commit,release:'old',bytes:1,sha256:'a'.repeat(64)},raw=Buffer.from(JSON.stringify(manifest));
+ const prefix='https://github.com/ducasebas/daw-one-music-interface/releases/download/ota-preview-'+commit+'/';
+ const data=[['https://api.github.com/repos/ducasebas/daw-one-music-interface/releases?per_page=30',Buffer.from(JSON.stringify([{draft:false,tag_name:'ota-preview-'+commit}])).toString('base64')],[prefix+'ota-manifest.json',raw.toString('base64')],[prefix+'ota-manifest.sig',Buffer.from(sign(null,raw,keys.privateKey).toString('base64')).toString('base64')]];
+ const preload=join(f.root,'guard.mjs');put(preload,`import cp from 'node:child_process';import {syncBuiltinESMExports} from 'node:module';const real=cp.execFileSync;cp.execFileSync=(cmd,args,options)=>{if(cmd==='chmod'&&args.at(-1)===${JSON.stringify(f.paths.status)})return real(cmd,args,options);throw Error('Unexpected subprocess: '+cmd);};syncBuiltinESMExports();const data=new Map(${JSON.stringify(data)});globalThis.fetch=async url=>{const name=String(url);if(!data.has(name))throw Error('Unexpected network request');return new Response(Buffer.from(data.get(name),'base64'));};`);
+ put(config,JSON.stringify({channel:'preview',applianceUpdates:false,policy:{mode:'notify'}}));
+ for(const [running,installedState,expected] of [
+  [{ok:true,build:{id:'old'},deploymentCommit:commit},{sequence:1,release:'old',commit},'up-to-date'],
+  [{ok:true,build:{id:'old'},deploymentCommit:null},{sequence:1,release:'old',commit},'error'],
+  [{ok:true,build:{id:'other'},deploymentCommit:commit},{sequence:1,release:'old',commit},'error'],
+  [{ok:false,build:{id:'old'},deploymentCommit:commit},{sequence:1,release:'old',commit},'error'],
+  [{ok:true,build:{id:'newer'},deploymentCommit:'b'.repeat(40)},{sequence:2,release:'newer',commit:'b'.repeat(40)},'up-to-date'],
+ ]){
+  put(health,JSON.stringify(running));put(installed,JSON.stringify(installedState));
+  put(join(f.root,'state/request.json'),JSON.stringify({action:'check'}));
+  const result=spawnSync(process.execPath,['--import',preload,join(worker,'update.mjs')],{encoding:'utf8',timeout:10000});
+  const status=JSON.parse(readFileSync(f.paths.status));assert.equal(status.status,expected,result.stdout+result.stderr);
+  assert.equal(result.status,expected==='error'?1:0,result.stderr);assert.deepEqual(JSON.parse(readFileSync(installed)),installedState);
+ }
 });

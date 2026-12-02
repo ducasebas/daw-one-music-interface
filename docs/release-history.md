@@ -2,6 +2,12 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.27.0 READY — publication approved
+
+On 2 December 2026 the owner approved the reviewed device-readiness update with “Push maar”. Scope: shared preparation for install/restart/shutdown, original-room command binding, pending feedback, queue/room header activity, explicit continuation of a retained local queue, runtime-file checks and the pending button settings. This authorizes the review branch, configured CI and in-scope corrections, merge and signed preview after every required job passes. It does not authorize hardware experiments or establish physical acceptance.
+
+Before publication, the candidate was integrated onto the newer main 3.26.1 (`1beac191398119cd9d2160393bbfb784fd675c75`), preserving its Bluetooth fixes, safe drag limit, GPU choice, 900 MHz install cap, three-second settle steps and low-priority storage work. It must pass the installed-3.26 light-update-path regression. Version `2026.12.02-ready.1`, cache 98; [scope](device-readiness.md) and [validation](device-readiness-validation.md).
+
 ## GUI 3.26.1 TUNE (hotfix) — prepared, not pushed
 
 The scope is in [hotfix-3-26-1.md](hotfix-3-26-1.md):

@@ -47,7 +47,7 @@ function Remote(){
  },[phase,apply]);
  async function act(label,path,body){
   if(busy.current)return null;busy.current=true;setPending(label);setError('');
-  try{const value=await api(path,body);apply(value);return value;}
+  try{const event=path==='/api/remote/event'&&view?.controlTarget&&!view.bluetooth?{...body,target:view.controlTarget}:body;const value=await api(path,event);apply(value);return value;}
   catch(e){if(e.code==='queue-not-empty')return {queueChoice:true,upcoming:e.upcoming||0};if(e.status===401)setPhase('unpaired');if(e.state)apply(e.state);setError(e.message);return null;}
   finally{busy.current=false;setPending('');}
  }

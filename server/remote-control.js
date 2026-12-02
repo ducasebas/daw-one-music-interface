@@ -1,3 +1,4 @@
+import {requireControlTarget} from '../shared/control-target.js';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
@@ -82,7 +83,7 @@ export function remoteView(snapshot,{notifications=[]}={}){
  const volume=bluetooth?(Number.isInteger(snapshot.bluetooth.volume)?snapshot.bluetooth.volume:null):Number.isFinite(p.volume)?p.volume:Number.isFinite(snapshot?.audio?.volume)?snapshot.audio.volume:null;
  const muted=bluetooth?volume===0:typeof p.muted==='boolean'?p.muted:snapshot?.audio?.muted===true;
  return {
-  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='music-assistant'?'music-assistant':'simulation',
+  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='music-assistant'?'music-assistant':'simulation',controlTarget:bluetooth?null:snapshot?.controlTarget||null,
   searchAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth,
   bluetooth,
   playback:{connected:p.connected===true,playing:p.playing===true,position:Number.isFinite(p.position)?p.position:0,observedAt:Number.isFinite(p.observedAt)?p.observedAt:0,
@@ -104,6 +105,7 @@ export function remoteView(snapshot,{notifications=[]}={}){
  */
 export function remoteEvent(body,view){
  if(!body||typeof body!=='object'||Array.isArray(body)||!remoteEvents.includes(body.type))throw Error('This remote can only play, pause, skip and change volume');
+ if(body.target!==undefined){const {target,...event}=body;requireControlTarget(target,{selectedId:view.controlTarget?.playerId,revision:view.controlTarget?.revision});return {...remoteEvent(event,view),target};}
  if(body.type==='volume'){
   if(Object.keys(body).some(k=>!['type','value'].includes(k))||!Number.isFinite(body.value))throw Error('Choose a volume level');
   const current=view.playback.volume,value=Math.max(0,Math.min(view.volumeLimit,Math.round(body.value)));

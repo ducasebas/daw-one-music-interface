@@ -9,10 +9,10 @@ const activePhases=['downloading','verifying','preparing','installing','restarti
 /** Elapsed time and an estimate from this device's previous installs (median of the last five). */
 export function updateTiming(info,now=Date.now()){
  const started=Date.parse(info?.startedAt),typical=Number.isInteger(info?.typicalSeconds)&&info.typicalSeconds>0?info.typicalSeconds:null;
- const elapsed=Number.isFinite(started)&&activePhases.includes(info?.status)?Math.max(0,Math.round((now-started)/1000)):null;
- return {elapsedSeconds:elapsed,typicalSeconds:typical,remainingSeconds:typical&&elapsed!==null?Math.max(0,typical-elapsed):null};
+ const elapsed=activePhases.includes(info?.status)?Number.isFinite(info?.elapsedMs)?Math.max(0,Math.round(info.elapsedMs/1000)):Number.isFinite(started)?Math.max(0,Math.round((now-started)/1000)):null:null;
+ return {elapsedSeconds:elapsed,typicalSeconds:typical,remainingSeconds:typical&&elapsed!==null&&elapsed<typical?typical-elapsed:null};
 }
-export const formatDuration=seconds=>{if(!Number.isFinite(seconds))return '';const m=Math.floor(seconds/60),s=Math.round(seconds%60);return m?`${m}:${String(s).padStart(2,'0')} min`:`${s} s`;};
+export const formatDuration=seconds=>{if(!Number.isFinite(seconds))return '';const whole=Math.max(0,Math.round(seconds)),m=Math.floor(whole/60),s=whole%60;return m?`${m}:${String(s).padStart(2,'0')} min`:`${s} s`;};
 /** Release notes as short list items: "Label — sentence. Sentence." → sentences. */
 export function changelogItems(notes){
  const text=String(notes||'').includes(' — ')?String(notes).split(' — ').slice(1).join(' — '):String(notes||'');

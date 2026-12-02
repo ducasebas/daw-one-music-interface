@@ -4,6 +4,17 @@ import {useDeviceUpdates} from './DeviceUpdates.jsx';
 import {Icon} from './Icon.jsx';
 import {tr} from '../shared/i18n.js';
 
+/** A physical hold needs the same visible shutdown feedback as the screen button. */
+export function PhysicalPowerFeedback({shutdown}){
+  const [dismissed,setDismissed]=useState(null),[dark,setDark]=useState(false),surface=useRef(null);
+  const active=!!shutdown?.id&&shutdown.id!==dismissed;
+  useEffect(()=>{if(!active)return;setDark(false);const app=document.getElementById('root'),previous=app?.inert;if(app)app.inert=true;surface.current?.focus();const timer=setTimeout(()=>setDark(true),3500);return()=>{clearTimeout(timer);if(app)app.inert=previous;};},[active,shutdown?.id]);
+  return active&&createPortal(<div ref={surface} tabIndex={-1} className="power-off-surface" role="status" aria-label={tr('Power off in progress')}>
+    {!dark&&<><Icon name="power" size={48}/><p>{tr('Shutting down…')}</p></>}
+    {shutdown.simulated&&<button onClick={()=>setDismissed(shutdown.id)}>{tr('Return to simulation')}</button>}
+  </div>,document.body);
+}
+
 /** 3.19.2: a destructive action needs a 1.5 s hold, so a stray or misplaced tap (30 November 2026) cannot trigger it.
  * 3.22: shared by power off and restart. */
 function HoldButton({label,idle,busy,working,disabled,onConfirm,className=''}){
@@ -25,19 +36,19 @@ export function PowerOffButton({offline=false,label=false,onRest=null}){
   useEffect(()=>{if(!offActive)return;const app=document.getElementById('root'),wasInert=app?.inert;if(app)app.inert=true;offSurface.current?.focus();return()=>{if(app)app.inert=wasInert;trigger.current?.focus();};},[offActive]);
   useEffect(()=>{if(phase!=='shutting-down')return;const timer=setTimeout(()=>setPhase('dark'),3500);return()=>clearTimeout(timer);},[phase]);
   async function powerOff(){
-    setError('');setPhase('sending');
+    setError('');setPhase('sending');dialog.current.close();
     try{
       const result=await updates.action('power-off',{confirmed:true});
       setSimulated(result.simulated===true);setRestarting(false);dialog.current.close();setPhase('shutting-down');
-    }catch(e){setError(e.message);setPhase('idle');}
+    }catch(e){setError(e.message);setPhase('idle');if(!dialog.current.open)dialog.current.showModal();}
   }
   // 3.22: restart instead of powering off. The device manager only restarts while this TuneBox is silent.
   async function restart(){
-    setError('');setPhase('restarting');
+    setError('');setPhase('restarting');dialog.current.close();
     try{
       const result=await updates.action('reboot',{confirmed:true});
       setSimulated(result?.simulated===true);setRestarting(true);dialog.current.close();setPhase('shutting-down');
-    }catch(e){setError(/stop playback/i.test(e.message)?'Pause the music on this TuneBox first, then restart.':e.message);setPhase('idle');}
+    }catch(e){setError(/stop playback/i.test(e.message)?'Pause the music on this TuneBox first, then restart.':e.message);setPhase('idle');if(!dialog.current.open)dialog.current.showModal();}
   }
   // 3.22: screen off (rest) without stopping anything.
   const rest=()=>{dialog.current.close();onRest?.();};

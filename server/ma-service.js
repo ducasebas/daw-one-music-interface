@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 import {createHash} from 'node:crypto';
 import {youtubeTrackVideoId} from '../shared/youtube.js';
 import {spotifyTrackUrl} from '../shared/share.js';
-import { MusicAssistantTransport } from "./ma-transport.js";
+import { MusicAssistantTransport } from "./playback-transport.js";
 import {normalizeRooms,roomLeader,roomOutputs,groupVolume} from '../shared/multiroom.js';
 const emptyTrack = {
   id: "none",
@@ -23,8 +23,10 @@ export function normalizeMusic(
   now = Date.now(),
 ) {
   const activeQueue = queue && queue.active !== false;
-  const media = activeQueue
-    ? queue.current_item || player.current_media
+  const retainedQueue=queue&&!activeQueue&&queue.queue_id===player.player_id&&(player.playback_state||player.state)!=='playing';
+  const visibleQueue=activeQueue||retainedQueue;
+  const media = visibleQueue
+    ? queue.current_item || items[0] || player.current_media
     : player.current_media;
   const convert = (item) => ({
     id: String(item?.queue_item_id || item?.uri || "current"),
@@ -51,13 +53,13 @@ export function normalizeMusic(
   const track = media ? convert(media) : emptyTrack;
   const format=media?.streamdetails?.audio_format;
   const sourceFormat=format?{codec:typeof format.content_type==='string'?format.content_type.slice(0,40):null,sampleRate:Number.isFinite(format.sample_rate)?format.sample_rate:null,bitDepth:Number.isFinite(format.bit_depth)?format.bit_depth:null}:null;
-  let list = activeQueue ? items.map(convert) : [];
+  let list = visibleQueue ? items.map(convert) : [];
   if (!list.length || list[0].id !== track.id)
     list = [track, ...list.filter((t) => t.id !== track.id)];
   const stamp = activeQueue
     ? queue.elapsed_time_last_updated
     : player.elapsed_time_last_updated;
-  const position = activeQueue ? queue.elapsed_time : player.elapsed_time;
+  const position = visibleQueue ? retainedQueue?(queue.resume_pos||queue.elapsed_time):queue.elapsed_time : player.elapsed_time;
   const volume = Number.isFinite(player.volume_level)
     ? Math.max(0, Math.min(100, player.volume_level))
     : null;
@@ -69,6 +71,7 @@ export function normalizeMusic(
     observedAt: Number.isFinite(stamp) ? Math.min(now, stamp * 1000) : now,
     index: 0,
     queue: list,
+    queueSize:Number.isInteger(queue?.items)&&queue.items>=0?queue.items:list.filter(item=>item.id!=='none').length,
     volume,
     muted: player.volume_muted === true,
     playerName: player.name || player.player_id,
@@ -76,7 +79,7 @@ export function normalizeMusic(
     // A player without native seek (e.g. Squeezelite) can still seek through its active
     // Music Assistant queue, which restarts the stream at the chosen position.
     capabilities: seekCapabilities(player.supported_features, activeQueue ? queue : null, track.duration),
-    queueId: activeQueue && typeof queue.queue_id === "string" ? queue.queue_id : null,
+    queueId: visibleQueue && typeof queue.queue_id === "string" ? queue.queue_id : null,
     // null: this Music Assistant version does not report "Don't stop the music".
     keepPlaying: typeof queue?.dont_stop_the_music_enabled === "boolean" ? queue.dont_stop_the_music_enabled : null,
     // 3.19: radio mode is on while Music Assistant keeps a radio source for this queue (null: not reported).
@@ -260,9 +263,11 @@ export class LiveMusicService extends EventEmitter {
       return this.refreshPromise;
     }
     this.refreshing = true;
+    let passes=0;
     this.refreshPromise = (async () => {
      try {
       do {
+        passes++;
         this.dirty = false;
         const players = await this.transport.command("players/all", {}, {maxItems:256});
         if (!Array.isArray(players)) throw Error("Invalid player list");
@@ -318,10 +323,11 @@ export class LiveMusicService extends EventEmitter {
         }
         this.syncKeepPlaying();
         this.notify();
-      } while (this.dirty && !this.stopped);
+      } while (this.dirty && !this.stopped && passes<2);
      } finally {
       this.refreshing = false;
       this.refreshPromise = null;
+      if(this.dirty&&!this.stopped)this.scheduleRefresh();
      }
     })();
     return this.refreshPromise;
