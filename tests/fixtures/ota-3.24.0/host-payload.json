@@ -1,5 +1,5 @@
 {
- "release": "2026.12.01-radio.4",
+ "release": "2026.12.02-radio.6",
  "files": [
   [
    "deploy/audio/pcm-reader.c",
@@ -311,7 +311,7 @@
   ],
   [
    "deploy/ota/update.mjs",
-   "0129b4455cc8d77fd220332c1532060b0bf18ab47a94ee9571d257857b192403"
+   "0bfb4b49712bcf530d2a6b77b71d4f0ededeb0e9dec04c4e503ae89bb6d280d6"
   ],
   [
    "deploy/ota/verify-tree.mjs",

@@ -2599,5 +2599,5 @@
   "+{count} added by track radio": "+{count} added by track radio",
   "+{count} added by keep playing": "+{count} added by keep playing",
   "+{count} added": "+{count} added",
-  "Updates now install in calm steps: a lower processor speed during the whole install, a short pause after each heavy step, and unpacking at the lowest priority, so the power supply is never asked for a sudden peak. Includes 3.23.0: a calm screen after a cold start and animated queue additions.": "Updates now install in calm steps: a lower processor speed during the whole install, a short pause after each heavy step, and unpacking at the lowest priority, so the power supply is never asked for a sudden peak. Includes 3.23.0: a calm screen after a cold start and animated queue additions."
+  "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle.": "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle."
 }

@@ -5,6 +5,7 @@ import {settingsAttention} from '../shared/interface.js';
 import {LocalAudio} from './local-audio.js';
 import {LocalPauseStore,MusicRecovery,restoreAfterBoot} from './music-recovery.js';
 import {AmpLevelGuard} from './amp-level.js';
+import {InstallDim} from './install-dim.js';
 import {screenOffDue} from '../shared/screen-off.js';
 import {RestPhoto,restPhotoLimits} from './rest-photo.js';
 import {nextPowerHistory,powerDrop} from '../shared/power-history.js';
@@ -323,6 +324,9 @@ async function readUpdates(){
  const status=simulatedManager?simulatedManager.status():updateStatus();
  return {...status,current:status.current?.release?status.current:{release:release.id,commit:deploymentCommit()},manager,controlToken};
 }
+// 3.25: the screen dims to its lowest level while the updater works, and the owner's brightness comes back after.
+const installDim=new InstallDim({directory:stateDirectory,preferences,onChange:()=>{try{applyPreferences(preferences.get());}catch{}broadcast();}});
+setInterval(()=>{try{const status=simulatedManager?simulatedManager.status():updateStatus();installDim.update(status?.status);}catch{}},2000).unref?.();
 const manualUpdate=new ManualUpdate({snapshot,status:readUpdates,manage,music,multiroom,pauseSimulation:()=>{runtime.dispatch({type:'pause'});broadcast();}});
 musicRecovery=new MusicRecovery({
  context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,automatic:localStandby&&localPauseStore.automatic===true,blocked:bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),

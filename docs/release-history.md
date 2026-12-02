@@ -2,7 +2,23 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.24.0 RADIO — approved
+## GUI 3.25.0 RADIO — approved
+
+### Approval
+
+On 2 December 2026 the owner approved with "ja push" (yes, push). The scope is in [update-3-25-0.md](update-3-25-0.md): the screen dims to 5 % while the updater works, and the owner's brightness is restored afterwards, also after a restart or a power cut mid-install. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
+## GUI 3.24.0 RADIO — published
+
+Merged via PR #46 as `115924da8df388e9c1ce12b34da6d742999dbea8` on 2 December 2026, after all six PR CI jobs passed on head `56d1fe1`. The publish workflow passed, including its channel check.
+
+Verified independently from this session: the selector chooses commit `115924d` and release `2026.12.02-radio.6`, with no failed candidates.
+
+**The install.** It was installed on the owner's Pi on 2 December 2026 at 12:08:
+- the CPU was capped by hand at 900 MHz, the screen was at rest and music was paused, on the Apple 90 W supply;
+- the installed updater ran `checking`, `downloading` (2 s), `verifying`, `preparing` with `"runtime":"reused"`, then maintenance step `tools`, and reported `installed` at 12:08:38.
+
+The log showed 3.23.0 (`e9d7d63`) as the current release at 11:53. 3.23.0 had therefore been installed earlier that morning, after the reset at 11:07; how exactly is not recorded.
 
 ### Approval
 
