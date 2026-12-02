@@ -2,6 +2,19 @@ import { chooseSkin } from "./skin-helpers.js";
 import { test, expect } from "@playwright/test";
 async function start(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const headers = {
+    "X-TuneBox-Control": (
+      await (await page.request.get("/api/updates")).json()
+    ).controlToken,
+  };
+  const p = await (await page.request.get("/api/preferences")).json();
+  await page.request.post("/api/preferences", {
+    headers,
+    data: {
+      revision: p.revision,
+      patch: { prefs: { ...p.prefs, volumeDragLimit: 100 } },
+    },
+  });
   await page.request.post("/api/scenario", { data: { name: "Playback" } });
   await page.request.post("/api/event", {
     data: { type: "volume", value: 32 },
@@ -125,13 +138,13 @@ test("touch drag changes volume while moving and cancellation stops without a se
     type: "touchMove",
     touchPoints: [{ x: b.x + b.width - 12, y }],
   });
-  await expect(s).toHaveAttribute("aria-valuenow", "60");
-  await expect.poll(() => volume(page)).toBe(60);
+  await expect(s).toHaveAttribute("aria-valuenow", "100");
+  await expect.poll(() => volume(page)).toBe(100);
   await c.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect.poll(() => volume(page)).toBe(60);
+  await expect.poll(() => volume(page)).toBe(100);
   await gesture(
     page,
     [
@@ -197,7 +210,7 @@ test("circular mode persists, supports touch rotation and keeps all skins within
     [b.x + b.width / 2, b.y + 4],
     [b.x + b.width - 4, b.y + b.height / 2],
   ]);
-  await expect.poll(() => volume(page)).toBe(60);
+  await expect.poll(() => volume(page)).toBe(65);
   for (const id of [
     "reference-dark",
     "minimal-dark",
