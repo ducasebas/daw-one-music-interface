@@ -2,6 +2,12 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.24.0 RADIO — approved
+
+### Approval
+
+On 2 December 2026 the owner approved with "ja push" (yes, push). The scope is in [update-3-24-0.md](update-3-24-0.md): installs in calm steps (a 900 MHz cap, pauses between heavy steps, low-priority extraction, and a settle wait after pausing music). It includes the hardware note on the 2 December resets. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
 ## GUI 3.23.0 RADIO — published
 
 Merged via PR #45 as `e9d7d6306d28740c67c29ded27b406441932ab07` on 2 December 2026, after all six PR CI jobs passed on head `11478da`. The publish workflow passed, including its channel check.
