@@ -2,7 +2,11 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.23.0 RADIO — approved
+## GUI 3.23.0 RADIO — published
+
+Merged via PR #45 as `e9d7d6306d28740c67c29ded27b406441932ab07` on 2 December 2026, after all six PR CI jobs passed on head `11478da`. The publish workflow passed, including its channel check.
+
+Verified independently from this session: the selector chooses commit `e9d7d63` and release `2026.12.02-radio.5`, with no failed candidates. Not yet installed on the owner's Pi.
 
 ### Approval
 
