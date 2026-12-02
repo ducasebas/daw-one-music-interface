@@ -82,6 +82,20 @@ The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the App
 - **Not allowed.** No PD experiments, no forced currents and no attempts to provoke a reset.
 - **18:32, not a crash.** A later "crash" was a normal shutdown: the journal shows `systemd-poweroff` at 18:32:27, the red LED was steady rather than fast-blinking, and the restart watch recorded no new notice.
 
+## 2 December 2026, ~11:07: power resets at "Install now" and right after the next boot
+
+- **Observed by the owner.** The owner tapped Install now for 3.23.0 on the screen, with music playing, and the TuneBox switched off at once ("instant crash"). The update journal of the next boot has no entries; the run did not get far enough to log.
+- **The next boot (−1).** It lasted 23 s (11:07:00–11:07:23):
+  - "Undervoltage detected" 3 s after boot, "Voltage normalised" 3 s later;
+  - then another reset with restart watch `"reason":"power"`.
+- **The current boot.** `get_throttled` is `0x0` at 1 minute uptime. The Pi is still on 3.22.0.
+- **Reading.** The 5 V input dips at load bursts: a boot, and the start of an install (pause, download, verify). This repeats 1 December. The owner had reported the supply as stable, which holds for steady playback but not for bursts. It is not caused by the music.
+- **Requested, read-only:**
+  - the charger in use;
+  - one minute of `tb-power-peaks` at idle (Vmin of the 20 V input);
+  - a visual check, power off, that the HAT is seated straight on the header.
+- **Advice.** No new install attempt until the cause is clearer, to protect the new card.
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.

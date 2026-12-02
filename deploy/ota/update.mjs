@@ -9,6 +9,8 @@ import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
 import {maintainAppliance} from './appliance.mjs';
 import {maintenanceState,interruptedMaintenance,maintenanceFailure} from './maintenance.mjs';
+/** 3.24: install in steps: CPU cap during the install and a pause between heavy steps. */
+const stepCpuKhz=900000,stepPauseMs=3000,settle=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const base='/var/lib/daw-one-updater',slots='/opt/daw-one-releases',app='/opt/daw-one';
 const run=(cmd,args)=>execFileSync(cmd,args,{stdio:'pipe',timeout:180000});
 const json=(path,fallback={})=>{try{return JSON.parse(readFileSync(path,'utf8'));}catch{return fallback;}};
@@ -115,15 +117,20 @@ try{
  if(decision!=='install'){report(decision);process.exit(0);}
  const disk=statfsSync(slots);if(disk.bavail*disk.bsize<268435456)throw Error('At least 256 MiB free staging space required');
  // 3.19: gentle from the download on (the old card stopped right after it): small writeback and a CPU cap.
- const restoreWrites=calmWrites(),restoreCpu=calmCpu();process.on('exit',restoreCpu);process.on('exit',restoreWrites);
+ // 3.24: in steps (owner, 2 December 2026: the Pi reset at the start of an install). A lower CPU cap, a pause after
+ // each heavy step so the supply can settle, and the heavy steps at the lowest CPU and disk priority.
+ const restoreWrites=calmWrites(),restoreCpu=calmCpu({limitKhz:stepCpuKhz});process.on('exit',restoreCpu);process.on('exit',restoreWrites);
+ await settle(stepPauseMs);
  report('downloading',{percent:0});
  const bytes=await download(url+'tunebox-release.tar.gz',33554432,size=>report('downloading',{percent:Math.min(100,100*size/manifest.bytes),downloadedBytes:size,totalBytes:manifest.bytes}));
+ await settle(stepPauseMs);
  report('verifying');verifyArchive(bytes,manifest);
  const dest=slots+'/'+manifest.commit;if(realpathSync(app)===dest)throw Error('Candidate is already active');{const previous=current.previous?.split('/').pop(),active=realpathSync(app).split('/').pop();
   // 3.19: slots left by interrupted attempts are removed first, so they cannot block this install.
   for(const name of readdirSync(slots))if(/^(?:[a-f0-9]{40}|legacy-[0-9]+)$/.test(name)&&name!==active&&name!==previous&&name!==manifest.commit&&lstatSync(slots+'/'+name).isDirectory()&&!lstatSync(slots+'/'+name).isSymbolicLink())rmSync(slots+'/'+name,{recursive:true});}
  if(readdirSync(slots).length>=8)throw Error('Release storage full; remove unused slots through SSH');if(existsSync(dest))rmSync(dest,{recursive:true});mkdirSync(dest,{mode:0o755});
- const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('python3',[new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
+ const archive=base+'/candidate.tar.gz';writeFileSync(archive,bytes,{mode:0o600});run('nice',['-n','19','ionice','-c','3','python3',new URL('./safe-extract.py',import.meta.url).pathname,archive,dest]);rmSync(archive,{force:true});verifyTree(dest,manifest.release);
+ await settle(stepPauseMs);
  report('preparing');prepareSlotRuntime({activeSlot:realpathSync(app),dest,run,prepare:prepareRuntime,log:value=>console.log(JSON.stringify({component:'tunebox-update',...value}))});verifyTree(dest,manifest.release);
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
  kioskGpu(dest+'/kiosk.sh');
@@ -132,6 +139,7 @@ try{
  // Flush node_modules, the helper copies and deployment-ota.json to the card before activation: after a power cut
  // ext4 can otherwise leave these freshly written files empty (owner's Pi, 28 November 2026).
  run('sync',[]);
+ await settle(stepPauseMs);
  const latestPolicy=updateSettings(json(configPath).policy);const finalDecision=installationDecision(latestPolicy,request.action,await idleNow());
  if(finalDecision!=='install'){report(finalDecision);process.exit(0);}
  await prepareDisplay();

@@ -84,7 +84,7 @@ test('the start check hashes the signed files but tolerates files that appear la
 test('3.17.6: after an install the updater keeps only the running and the previous release, and drops the archive',()=>{
  const update=readFileSync('deploy/ota/update.mjs','utf8');
  assert.match(update,/e\.name!==manifest\.commit&&e\.name!==previous\)spares\.add\(e\.name\)/);
- assert.match(update,/safe-extract\.py',import\.meta\.url\)\.pathname,archive,dest\]\);rmSync\(archive,\{force:true\}\);/);
+ assert.match(update,/run\('nice',\['-n','19','ionice','-c','3','python3',new URL\('\.\/safe-extract\.py',import\.meta\.url\)\.pathname,archive,dest\]\);rmSync\(archive,\{force:true\}\);/);
 });
 test('3.17.6: the updater turns the GPU on in the carried kiosk.sh, reversibly, without touching deploy/kiosk.sh',async()=>{
  const {kioskGpuText,KIOSK_GPU}=await import('../deploy/ota/verify-tree.mjs');
@@ -128,7 +128,7 @@ test('3.17.8: installs cap the CPU clock until after the screen restart, and alw
  restore();restore();assert.equal(files.get('/c/policy0/scaling_max_freq'),'1800000');
  assert.doesNotThrow(()=>calmCpu({root:'/missing',list:()=>{throw Error('no cpufreq');}})(),'no cpufreq: nothing happens');
  const update=readFileSync('deploy/ota/update.mjs','utf8');
- const cap=update.indexOf("const restoreWrites=calmWrites(),restoreCpu=calmCpu();process.on('exit',restoreCpu);process.on('exit',restoreWrites);"),prep=update.indexOf("report('downloading',{percent:0})"),kiosk=update.indexOf("run('systemctl',['restart','daw-one-kiosk.service'])"),back=update.indexOf('restoreCpu();restoreWrites();recordDuration()');
+ const cap=update.indexOf("const restoreWrites=calmWrites(),restoreCpu=calmCpu({limitKhz:stepCpuKhz});process.on('exit',restoreCpu);process.on('exit',restoreWrites);"),prep=update.indexOf("report('downloading',{percent:0})"),kiosk=update.indexOf("run('systemctl',['restart','daw-one-kiosk.service'])"),back=update.indexOf('restoreCpu();restoreWrites();recordDuration()');
  assert.ok(cap>0&&cap<prep&&kiosk<back,'3.19: capped before the download, restored after the screen restart');
 });
 test('3.19: installs use small writeback and restore the previous mode; stale slots cannot block an install',async()=>{
@@ -141,4 +141,17 @@ test('3.19: installs use small writeback and restore the previous mode; stale sl
  const update=readFileSync('deploy/ota/update.mjs','utf8'),prune=update.indexOf('slots left by interrupted attempts'),full=update.indexOf("throw Error('Release storage full");
  assert.ok(prune>0&&prune<full,'stale slots are removed before the storage check');
  assert.match(update,/name!==active&&name!==previous&&name!==manifest\.commit/);
+});
+test('3.24: the updater installs in steps: a 900 MHz cap, a pause after each heavy step, extraction at the lowest priority',()=>{
+ const update=readFileSync('deploy/ota/update.mjs','utf8');
+ assert.match(update,/const stepCpuKhz=900000,stepPauseMs=3000/);
+ const at=label=>update.indexOf(label);
+ const cap=at('calmCpu({limitKhz:stepCpuKhz})'),download=at("report('downloading',{percent:0})"),verify=at("report('verifying')"),prepare=at("report('preparing')"),display=update.lastIndexOf('await prepareDisplay()');
+ assert.ok(cap>0&&cap<download&&download<verify&&verify<prepare&&prepare<display);
+ const pauses=[...update.matchAll(/await settle\(stepPauseMs\)/g)].map(m=>m.index);
+ assert.ok(pauses.some(i=>i>cap&&i<download),'a pause after the cap, before the download');
+ assert.ok(pauses.some(i=>i>download&&i<verify),'a pause after the download');
+ assert.ok(pauses.some(i=>i>verify&&i<prepare),'a pause after the extraction');
+ assert.ok(pauses.some(i=>i>prepare&&i<display),'a pause before activation');
+ assert.match(readFileSync('server/manual-update.js','utf8'),/if\(paused\)await this\.sleep\(3000\);/);
 });
