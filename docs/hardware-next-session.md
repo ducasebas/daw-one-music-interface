@@ -96,6 +96,14 @@ The owner chose to test the measurement again (`DAW_PCM_ANALYSIS=on`) on the App
   - a visual check, power off, that the HAT is seated straight on the header.
 - **Advice.** No new install attempt until the cause is clearer, to protect the new card.
 
+## 2 December 2026: Bluetooth installer blocked by the idle clock fault
+
+- **What happened.** `deploy/install-bluetooth.sh` refused with "Resolve amplifier faults first". It checks `faults.some(f=>f.active)` and so counts the latched `Fault Clock`, which the rest of TuneBox ignores through `blockingFaults` and `idleFaults` in `deploy/manager/dsp.mjs`.
+- **The owner's read-out.** Only `Fault Clock` was on, also while music played. All overcurrent, DC, temperature and PVDD faults and warnings were off.
+- **Not fixed in the light path.** Changing the installer is a host-file change, so the installed planner would choose full system maintenance; `tests/runtime-integrity.test.js` confirms this. The fix (use `blockingFaults`) belongs in the next deliberate system update.
+- **Workaround given.** Run the installer from a temporary symlink copy of `/opt/daw-one` in which only that check ignores `Fault Clock`, then remove the copy. The installer only uses its own folder to copy files into `/usr/local/lib/daw-one-control`, so no unit points at the temporary path.
+- **The `update-appliance.sh --apply` run.** The same day it completed without a reset: "Complete device update applied".
+
 ## Retained observations
 
 - Two self-built wall speakers, each with one driver.
