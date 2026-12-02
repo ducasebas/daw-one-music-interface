@@ -7,8 +7,9 @@
  color:var(--text,#f3f0e9);
  -webkit-backdrop-filter:blur(28px) saturate(1.3) brightness(.8);backdrop-filter:blur(28px) saturate(1.3) brightness(.8);
 }
-/* The current cover, blurred, gives the keyboard the colours of what is playing. */
-.music2[style*="--now-art"] .fullscreen-keyboard.hub-confirm::before{content:"";position:absolute;inset:-60px;z-index:-1;background:var(--now-art) center/cover;filter:blur(48px) saturate(1.35) brightness(.5);opacity:.85}
+/* The current cover, blurred, gives the search keyboard the colours of what is playing. 3.26: only search; the
+ * keyboards for Wi-Fi, PIN and names stay in the skin's own colours (owner, 2 December 2026). */
+.music2[style*="--now-art"] .fullscreen-keyboard.search-keyboard.hub-confirm::before{content:"";position:absolute;inset:-60px;z-index:-1;background:var(--now-art) center/cover;filter:blur(48px) saturate(1.35) brightness(.5);opacity:.85}
 .music2 .fullscreen-keyboard.hub-confirm::backdrop{background:transparent}
 .music2 .fullscreen-keyboard button,
 .music2 .search-keyboard .keyboard-suggestions button{

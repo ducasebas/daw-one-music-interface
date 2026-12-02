@@ -8,11 +8,11 @@ test.beforeEach(async({page})=>{const t=(await(await page.request.get('/api/upda
 test('clean default, large skin previews, and the widget look is chosen and saved under Display',async({page})=>{
  await page.goto(url);await expect(page.locator('.m2-playing')).toBeVisible();await expect(page.locator('.np-widgets')).toHaveCount(0);
  await chooseSettingsSection(page,'Appearance',{open:true});
- await expect(page.getByRole('group',{name:'Now Playing look',exact:true})).toHaveCount(0);
+ await expect(page.locator('[data-section=appearance]').getByRole('group',{name:'Now Playing look',exact:true})).toHaveCount(0);
  const skins=page.getByRole('group',{name:'Skins',exact:true});const cards=skins.getByRole('button');expect(await cards.count()).toBeGreaterThanOrEqual(6);
  for(const card of await cards.all()){const box=await card.locator('.skin-preview').boundingBox();expect(box.width).toBeGreaterThanOrEqual(380);expect(box.height).toBeGreaterThanOrEqual(230);}
  await chooseSettingsSection(page,'Display');
- const looks=page.getByRole('group',{name:'Now Playing look',exact:true});await expect(looks.getByRole('button')).toHaveCount(2);
+ const looks=page.locator('[data-section=display]').getByRole('group',{name:'Now Playing look',exact:true});await expect(looks.getByRole('button')).toHaveCount(2);
  await expect(looks.getByRole('button',{name:'Clean',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true})).toHaveCount(0);
  await looks.getByRole('button',{name:'With widgets',exact:true}).click();await expect(looks.locator('.skin-preview[data-look=widgets]')).toHaveCount(1);

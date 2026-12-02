@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.02-radio.7",
-  label: "GUI 3.25.0 · RADIO",
+  id: "2026.12.02-tune.1",
+  label: "GUI 3.26.0 · TUNE",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle.",
+  notes: "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

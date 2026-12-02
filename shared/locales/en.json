@@ -2599,7 +2599,6 @@
   "+{count} added by track radio": "+{count} added by track radio",
   "+{count} added by keep playing": "+{count} added by keep playing",
   "+{count} added": "+{count} added",
-  "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle.": "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle.",
   "Play music with clear beats on TuneBox. The microphone listens for 12 seconds.": "Play music with clear beats on TuneBox. The microphone listens for 12 seconds.",
   "Pause the music and leave any group. A test sound then measures the room.": "Pause the music and leave any group. A test sound then measures the room.",
   "Too quiet to measure. Turn the volume up a little, move the microphone closer and try again.": "Too quiet to measure. Turn the volume up a little, move the microphone closer and try again.",
@@ -2658,5 +2657,8 @@
   "Bluetooth could not start: the music player on this TuneBox did not stop.": "Bluetooth could not start: the music player on this TuneBox did not stop.",
   "Bluetooth could not start: the Bluetooth radio is switched off.": "Bluetooth could not start: the Bluetooth radio is switched off.",
   "Bluetooth could not start: the Bluetooth radio did not switch on. Restart TuneBox and try again.": "Bluetooth could not start: the Bluetooth radio did not switch on. Restart TuneBox and try again.",
-  "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again."
+  "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.",
+  "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.": "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.",
+  "Bluetooth always compresses audio. For full quality, play through Music Assistant.": "Bluetooth always compresses audio. For full quality, play through Music Assistant.",
+  "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen.": "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen."
 }

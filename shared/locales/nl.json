@@ -2599,7 +2599,6 @@
   "+{count} added by track radio": "+{count} toegevoegd door trackradio",
   "+{count} added by keep playing": "+{count} toegevoegd door blijven spelen",
   "+{count} added": "+{count} toegevoegd",
-  "During an update the screen dims to its lowest level, so the power supply carries less while TuneBox installs; your own brightness comes back afterwards, even after a power cut in the middle.": "Tijdens een update dimt het scherm naar de laagste stand, zodat de voeding minder hoeft te leveren terwijl TuneBox installeert; je eigen helderheid komt daarna terug, ook na een stroomuitval halverwege.",
   "Play music with clear beats on TuneBox. The microphone listens for 12 seconds.": "Speel muziek met duidelijke beats op TuneBox. De microfoon luistert 12 seconden mee.",
   "Pause the music and leave any group. A test sound then measures the room.": "Pauzeer de muziek en verlaat een groep. Een testgeluid meet daarna de kamer.",
   "Too quiet to measure. Turn the volume up a little, move the microphone closer and try again.": "Te zacht om te meten. Zet het volume iets hoger, zet de microfoon dichterbij en probeer opnieuw.",
@@ -2658,5 +2657,8 @@
   "Bluetooth could not start: the music player on this TuneBox did not stop.": "Bluetooth kon niet starten: de muziekspeler op deze TuneBox stopte niet.",
   "Bluetooth could not start: the Bluetooth radio is switched off.": "Bluetooth kon niet starten: de Bluetooth-radio staat uit.",
   "Bluetooth could not start: the Bluetooth radio did not switch on. Restart TuneBox and try again.": "Bluetooth kon niet starten: de Bluetooth-radio ging niet aan. Herstart TuneBox en probeer opnieuw.",
-  "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth kon niet starten: de audio-ontvanger startte niet. Herstart TuneBox en probeer opnieuw."
+  "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth kon niet starten: de audio-ontvanger startte niet. Herstart TuneBox en probeer opnieuw.",
+  "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.": "Leg het apparaat dichter bij TuneBox, weg van wifi-routers en magnetrons.",
+  "Bluetooth always compresses audio. For full quality, play through Music Assistant.": "Bluetooth comprimeert audio altijd. Voor volledige kwaliteit speel je via Music Assistant af.",
+  "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen.": "Bluetooth speelt nu geluid af en heeft afspelen, pauze en overslaan op TuneBox. Het volume schuift vrij tot 60 % en gaat daarboven stap voor stap omhoog. Grotere, kortere wizards, één tik stopt track radio, en de GPU tekent het scherm."
 }

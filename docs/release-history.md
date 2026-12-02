@@ -2,6 +2,27 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.26.0 TUNE — prepared, not pushed
+
+Built on 2 December 2026 on `claude/bouw-3-10-polish-3zwk5f`. The scope is in [update-3-26-0.md](update-3-26-0.md). This is a deliberate system update: the installed planner chooses system maintenance.
+
+### Owner's instructions so far
+
+- The owner listed the wishes on 2 December 2026 and asked for one combined update ("voeg dit allemaal samen en maak 1 grote update!").
+- Asked whether host-file changes should wait, the owner chose "Alles in één, zware route" (everything in one, the heavy route).
+
+### Approval
+
+On 2 December 2026 the owner approved with "push now!". The scope is in [update-3-26-0.md](update-3-26-0.md), including the deliberate system update the owner chose ("Alles in één, zware route").
+
+The approval covers:
+- the review branch;
+- required CI and fixes within this scope;
+- merge;
+- signed preview publication after the full configured CI passes.
+
+It authorizes no hardware experiment and no physical confirmation.
+
 ## GUI 3.25.0 RADIO — published
 
 Merged via PR #47 as `db21ab8dd8f50f4e127a90b7c53ca4468d5473ac` on 2 December 2026, after all six PR CI jobs passed on head `bb9d972`. The publish workflow passed, including its channel check.

@@ -17,7 +17,7 @@ export function SetupCards({snapshot,network,ids,onOpen}){
 }
 export function SetupJourney({id,snapshot,offline=false,onClose,onComplete,advanced=false}){
  const props={snapshot,offline,advanced,onClose,onComplete:onComplete||onClose};
- if(id==='network')return <WizardShell title="Wi-Fi & network" steps={['Connection','Ready']} onClose={onClose} onNext={onComplete||onClose} nextLabel="Return to setup"><NetworkWizard offline={offline} onContinue={onComplete||onClose}/><p>{tr('Wi-Fi, Ethernet and Bluetooth can be used together. No music source is selected here.')}</p></WizardShell>;
+ if(id==='network')return <WizardShell title="Wi-Fi & network" steps={['Connection','Ready']} onClose={onClose} onNext={onComplete||onClose} nextLabel="Return to setup"><NetworkWizard offline={offline} onContinue={onComplete||onClose}/></WizardShell>;
  if(id==='remote')return <RemoteWizard {...props}/>;
  if(id==='bluetooth'){const connected=snapshot.bluetooth?.devices?.some(d=>d.connected);return <WizardShell title="Bluetooth" steps={['Switch on','Pair','Listen']} step={connected?2:snapshot.bluetooth?.active?1:0} done={connected} onClose={onClose} onNext={onComplete||onClose} nextLabel={connected?'Done':'Return to setup'}><BluetoothReceiver {...props}/></WizardShell>;}
  return <Suspense fallback={<WizardShell title="Setup" busy steps={['Opening setup…']} onClose={onClose}><p>{tr('Opening setup…')}</p></WizardShell>}>{id==='music'?<MusicWizard {...props}/>:id==='music-local'?<MusicWizard {...props} suggestedUrl="http://127.0.0.1:8095"/>:id==='sound'?<SoundWizard {...props}/>:id==='sync'?<SyncWizard {...props}/>:id==='room'?<RoomCorrectionWizard {...props}/>:null}</Suspense>;
