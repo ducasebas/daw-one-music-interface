@@ -1,5 +1,5 @@
 {
- "release": "2026.12.02-radio.6",
+ "release": "2026.12.02-radio.7",
  "files": [
   [
    "deploy/audio/pcm-reader.c",

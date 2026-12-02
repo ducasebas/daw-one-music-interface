@@ -6,7 +6,7 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 Merged via PR #47 as `db21ab8dd8f50f4e127a90b7c53ca4468d5473ac` on 2 December 2026, after all six PR CI jobs passed on head `bb9d972`. The publish workflow passed, including its channel check.
 
-Verified independently from this session: the selector chooses commit `db21ab8` and release `2026.12.02-radio.7`, with no failed candidates. Not yet installed on the owner's Pi. The owner reported an immediate crash at an install attempt afterwards; the phase is being checked.
+Verified independently from this session: the selector chooses commit `db21ab8` and release `2026.12.02-radio.7`, with no failed candidates. The owner first reported an immediate crash at an install attempt; the phase was not recorded. The owner then reported 3.25.0 installed successfully on 2 December 2026 ("hij is geinstalleerd succesvol").
 
 ### Approval
 
