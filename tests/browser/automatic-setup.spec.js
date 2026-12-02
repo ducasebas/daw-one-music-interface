@@ -27,7 +27,7 @@ test.afterEach(async({page})=>{await page.unrouteAll({behavior:'wait'});await pa
 test('unsupported hardware permits leaving optional sound setup and never claims a DSP application',async({page})=>{
  await open(page,'Open sound setup');const wizard=page.getByRole('dialog',{name:'Sound & DSP setup',exact:true});
  await visibleControls(wizard);await wizard.getByRole('button',{name:'Continue',exact:true}).click();await wizard.getByRole('button',{name:'Continue',exact:true}).click();
- await expect(wizard.getByRole('button',{name:'Apply sound settings',exact:true})).toBeDisabled();await expect(wizard).toContainText('real Louder equalizer');
+ await expect(wizard.getByRole('button',{name:'Apply sound settings',exact:true})).toBeDisabled();await expect(wizard).toContainText('The sound settings are not available yet. You can finish and come back later.');
  await wizard.getByRole('button',{name:'Skip for now',exact:true}).click();await expect(wizard).not.toBeVisible();await expect(page.locator('[data-section="audio"]')).toBeVisible();
 });
 
