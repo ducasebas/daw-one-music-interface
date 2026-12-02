@@ -2,10 +2,10 @@
 
 /* Safe volume: a marker where free dragging stops; above it the level is shown in a warning colour. */
 .touch-volume{position:relative}
-.touch-volume[style*="--touch-volume-cap"] .touch-volume-track::after{content:"";position:absolute;top:-7px;bottom:-7px;left:var(--touch-volume-cap);width:3px;margin-left:-1px;border-radius:2px;background:#e08a4f;opacity:.9;pointer-events:none}
-.touch-volume[data-above-cap] .touch-volume-track>span{background:#e08a4f}
-.touch-volume[data-above-cap] .touch-volume-readout strong{color:#f0a066}
-.touch-volume-note{position:absolute;right:0;bottom:calc(100% + 12px);z-index:40;margin:0;padding:12px 18px;border-radius:14px;border:2px solid #e08a4f;background:var(--surface,#1b1b1b);color:var(--text,#fff);font-size:20px;line-height:1.3;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.45)}
+.touch-volume[style*="--touch-volume-cap"] .touch-volume-track::after{content:"";position:absolute;top:-7px;bottom:-7px;left:var(--touch-volume-cap);width:3px;margin-left:-1px;border-radius:2px;background:var(--text,#fff);opacity:.55;pointer-events:none}
+.touch-volume[data-above-cap] .touch-volume-track>span{background:color-mix(in srgb,var(--accent,#c9a674) 65%,var(--text,#fff))}
+.touch-volume[data-above-cap] .touch-volume-readout strong{color:color-mix(in srgb,var(--accent,#c9a674) 65%,var(--text,#fff))}
+.touch-volume-note{position:absolute;right:0;bottom:calc(100% + 12px);z-index:40;margin:0;padding:12px 18px;border-radius:14px;border:2px solid var(--accent,#c9a674);background:var(--surface,#1b1b1b);color:var(--text,#fff);font-size:20px;line-height:1.3;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.45)}
 
 /* Compact footer (every page except Now Playing): no tiny slider, large − and + with the level between them. */
 .touch-volume[data-compact]{display:flex;align-items:center;gap:10px;flex:none}
@@ -20,7 +20,8 @@
 
 /* Bluetooth Now Playing: settings and a question mark for the instructions. */
 .bluetooth-playing-actions{display:flex;align-items:center;gap:14px;margin-top:18px}
-.bluetooth-help{display:inline-grid;place-items:center;width:60px;height:60px;min-width:60px;padding:0;border-radius:50%}
+.music2 .bluetooth-playing .bluetooth-help{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;min-width:64px;min-height:64px;padding:0!important;gap:0;border-radius:50%;line-height:0}
+.music2 .bluetooth-playing .bluetooth-help .tb-icon{margin:0;display:block;flex:none}
 .bluetooth-help-dialog ul{margin:8px 0 22px;padding-left:24px;display:grid;gap:12px;font-size:22px;line-height:1.4}
 
 /* The cursor stays invisible over popups too: ::backdrop and generated content are not matched by `*`. */
@@ -48,3 +49,32 @@ html body .first-start select,html body .first-start input{font-size:22px;min-he
 .setup-journey .network-wizard>p:not([role]){margin:6px 0 10px}
 .setup-journey .wifi-networks{margin:12px 0}
 .setup-journey .wifi-networks button{min-height:72px!important}
+
+/* 3.26.1 · Header on Now Playing: "DAW TuneBox" stays faintly visible while the menu is hidden, and a tap anywhere
+   in the top band brings the menu back (owner, 2 December 2026). */
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header{pointer-events:auto}
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header>.m2-brand{opacity:.38;transform:none}
+.music2[data-panel="wall-16-10"][data-header-layout=overlay]>.m2-header>.m2-brand,.music2[data-panel="wall-16-10"][data-header-layout=overlay]>.m2-header>nav{transition:opacity 340ms ease,transform 380ms cubic-bezier(.2,.8,.2,1)}
+
+/* 3.26.1 · Calmer motion: the main animations run about a quarter slower. */
+::view-transition-group(tunebox-content){animation-duration:240ms}
+::view-transition-old(tunebox-content){animation-duration:180ms}
+::view-transition-new(tunebox-content){animation-duration:240ms}
+@media (prefers-reduced-motion:no-preference){
+ .music2[data-animations="on"][data-navigated][data-performance] .m2-content{animation-duration:440ms!important}
+ .music2[data-animations="on"][data-navigated] .m2-content :is(.m2-list,.live-media-grid,.live-library-results,.settings-categories)>:nth-child(-n+12){animation-duration:480ms}
+ .music2[data-animations="on"][data-entering] .m2-track,.music2[data-animations="on"][data-entering] .m2-artwork-controls,.music2[data-animations="on"][data-entering] .np-widgets{animation-duration:700ms}
+ .music2[data-animations="on"][data-entering] .m2-player{animation-duration:750ms}
+ .music2[data-animations="on"][data-entering]>.m2-header{animation-duration:620ms}
+ .music2[data-animations="on"] dialog:is(.share-dialog,.playback-recovery-dialog,.track-radio-dialog,.bluetooth-help-dialog)[open]{animation:tb-pop 360ms cubic-bezier(.2,.8,.2,1)}
+ .music2[data-animations="on"] .real-artwork img.artwork-fade-in{animation-duration:650ms}
+ .music2[data-animations="on"] .album-back>*{animation-duration:520ms}
+}
+.wall-tray{animation-duration:240ms}
+
+/* 3.26.1 · Bluetooth Now Playing: the source device above the title, and the cover from Music Assistant when found. */
+.bluetooth-source{display:block;margin-bottom:8px;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#aab)}
+.bluetooth-playing[data-art] .real-artwork,.bluetooth-playing[data-art]>.m2-cover{width:300px;height:300px;min-width:300px;flex:none;border-radius:var(--radius,10px);overflow:hidden}
+/* 3.26.1 · With Bluetooth the footer has no mute, keep-playing or radio buttons; the volume takes their room. */
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player:not(:has(>.m2-mute)){grid-template-columns:304px minmax(0,1fr)}
+.music2[data-panel="wall-16-10"] .m2-player:not(:has(>.m2-mute)){grid-template-columns:minmax(200px,1fr) 284px auto}

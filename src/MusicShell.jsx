@@ -88,6 +88,9 @@ export function MusicShell({
   onReplayStartup,
 }) {
   const deviceUpdates=useDeviceUpdates();
+  // 3.26.1: popups drawn outside the main screen (the global busy notice, the power-off surface) take the skin's
+  // colours too; without this they fell back to the default gold (owner: the Wi-Fi search notice was yellow).
+  useEffect(()=>{const root=document.documentElement,vars={...themeVariables(theme),'--panel':'var(--surface)'};for(const [k,v] of Object.entries(vars))if(typeof v==='string'||typeof v==='number')root.style.setProperty(k,String(v));},[theme]);
   const [startupReady,setStartupReady]=useState(false);
   const [security,setSecurity]=useState(null);
   useEffect(()=>{let live=true;const read=()=>fetch('/api/security/status').then(r=>r.ok?r.json():null).then(v=>{if(live)setSecurity(v);}).catch(()=>{});read();const timer=setInterval(read,15000);return()=>{live=false;clearInterval(timer);};},[]);
@@ -391,9 +394,9 @@ export function MusicShell({
         boot={snapshot.boot}
         onComplete={setStartupReady}
       />
-      <StartupJoin active={wall&&startupReady&&!offline&&!sleeping&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
+      <StartupJoin active={wall&&startupReady&&!offline&&!sleeping&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
       {autoHideHeader&&<button className="m2-header-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="back" size={30} className="m2-header-pull-icon"/></button>}
-      <header className="m2-header" onPointerDownCapture={autoHideHeader&&!headerHidden?showHeader:undefined}>
+      <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>
@@ -751,7 +754,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
@@ -805,8 +808,8 @@ export function MusicShell({
       </section>
       {party&&<PartySheet snapshot={snapshot} onClose={()=>setParty(false)} onRooms={()=>go('rooms')}/>}
       <BluetoothPairing state={snapshot.bluetooth}/>
-      {snapshot.playerBlocked&&page!=='settings'&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
-      {page!=='settings'&&<LocalControl showDialog={startupReady} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
+      {snapshot.playerBlocked&&page!=='settings'&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
+      {page!=='settings'&&!bluetoothActive&&<LocalControl showDialog={startupReady} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
       <footer className="m2-player">
         {!(wall&&page==='playing')&&(
         <button
@@ -876,8 +879,8 @@ export function MusicShell({
                     ? "SIMULATIE · GEEN AUDIO"
                     : ""))}
         </div>
-        {wall&&snapshot.mode==='music-assistant'&&<SongRadio variant="footer" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
-        {wall&&snapshot.mode==='music-assistant'&&<button
+        {wall&&snapshot.mode==='music-assistant'&&!bluetoothActive&&<SongRadio variant="footer" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
+        {wall&&snapshot.mode==='music-assistant'&&!bluetoothActive&&<button
           className="m2-keep-playing"
           aria-label={tr("Keep playing")}
           aria-pressed={prefs.keepPlaying!==false}
@@ -887,7 +890,7 @@ export function MusicShell({
         >
           <Icon name="infinity" />
         </button>}
-        <button
+        {!bluetoothActive&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
           aria-pressed={!!muted}
@@ -899,7 +902,7 @@ export function MusicShell({
           onClick={() => command({ type: "mute", value: !muted })}
         >
           <Icon name={muted ? "mute" : "volume"} />
-        </button>
+        </button>}
         <TouchVolume
           value={volume}
           muted={muted}
@@ -918,9 +921,9 @@ export function MusicShell({
   );
 }
 /** 3.26: Now Playing with Bluetooth as the source. The instructions sit behind a question mark (owner, 2 December 2026). */
-function BluetoothPlaying({track,onSettings}){
-  const [help,setHelp]=useState(false);
-  return <div className="bluetooth-playing"><Icon name="bluetooth" size={90}/><div><h2>{track.title}</h2><p>{track.artist}</p>
+function BluetoothPlaying({track,device,onSettings}){
+  const [help,setHelp]=useState(false),art=useBluetoothArtwork(track);
+  return <div className="bluetooth-playing" data-art={art?true:undefined}>{art?<Artwork src={art} alt={track.title}/>:<Icon name="bluetooth" size={90}/>}<div>{device?.name&&<small className="bluetooth-source">{translateFormat('Playing from {device}',{device:device.name})}</small>}<h2>{track.title}</h2><p>{track.artist}</p>
     <div className="bluetooth-playing-actions"><button onClick={onSettings}>{tr('Bluetooth settings')}</button><button className="bluetooth-help" aria-label={tr('How Bluetooth works')} onClick={()=>setHelp(true)}><Icon name="help" size={28}/></button></div></div>
     {help&&<Modal className="bluetooth-help-dialog" label="How Bluetooth works" onCancel={()=>setHelp(false)}><h3>{tr('How Bluetooth works')}</h3><ul>
       <li>{tr('Choose music on your device.')}</li>
@@ -929,4 +932,16 @@ function BluetoothPlaying({track,onSettings}){
       <li>{tr('Back to Music Assistant: Bluetooth settings → Switch back to Music Assistant.')}</li>
     </ul><button onClick={()=>setHelp(false)}>{tr('Close')}</button></Modal>}
   </div>;
+}
+/** 3.26.1: cover art for Bluetooth. The device sends title and artist; Music Assistant is asked for the matching song
+ * and its cover. Nothing is shown when it is not found (podcasts, videos), then the Bluetooth icon stays. */
+function useBluetoothArtwork(track){
+  const key=track?.title&&track.title!=='Bluetooth audio'?track.title+'\u0000'+(track.artist||''):'';
+  const [art,setArt]=useState(null);
+  useEffect(()=>{
+    setArt(null);if(!key)return;const controller=new AbortController();
+    const t=setTimeout(()=>{fetch('/api/library/artwork-for?'+new URLSearchParams({title:track.title,artist:track.artist||''}),{cache:'no-store',signal:controller.signal}).then(r=>r.ok?r.json():null).then(v=>{if(typeof v?.artwork==='string'&&/^\/api\/artwork\/[a-f0-9]{64}$/.test(v.artwork))setArt(v.artwork);}).catch(()=>{});},400);
+    return()=>{clearTimeout(t);controller.abort();};
+  },[key]);
+  return art;
 }

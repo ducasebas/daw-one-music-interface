@@ -55,11 +55,11 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
  assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites\} from '\.\/verify-tree\.mjs';/);
 });
-// 3.26 is a deliberate system update (owner, 2 December 2026: "Alles in één, zware route"): the Bluetooth fixes
-// and media controls live in host files. This test pins exactly which host files change, so nothing else slips in.
-export const systemUpdateFiles=Object.freeze(['deploy/bluetooth/agent.py','deploy/bluetooth/audio.mjs','deploy/bluetooth/control.py','deploy/install-bluetooth.sh','deploy/install-manager.sh','deploy/kiosk.sh','deploy/manager/bluetooth.mjs','deploy/manager/root-adapter.mjs','shared/bluetooth.js']);
-test('from the release installed on the owner\'s Pi (3.25.0), 3.26 changes only the planned host files (deliberate system update)',()=>{
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.25.0/host-payload.json','utf8'));
+test('the candidate reaches the release installed on the owner\'s Pi (3.26.0) through the light update-tools refresh, never full system maintenance',()=>{
+ // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
+ // Pi reset (28 November 2026). 3.26.0 was a deliberate system update; from it on, hotfixes take the light path again.
+ // The installed planner decides, so compare against the published payload of 3.26.0 (installed on 2 December 2026).
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.26.0/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
@@ -67,9 +67,8 @@ test('from the release installed on the owner\'s Pi (3.25.0), 3.26 changes only 
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
   const after=systemPayload(root),withoutPublished=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
   const plan=maintenancePlan(withoutPublished(before),withoutPublished(after));
-  assert.equal(plan.kind,'system',JSON.stringify(plan.changed));
-  const unexpected=plan.changed.filter(p=>!systemUpdateFiles.includes(p)&&!p.startsWith('deploy/ota/'));
-  assert.deepEqual(unexpected,[],'only the planned host files change');
+  assert.ok(['none','update-tools'].includes(plan.kind),plan.kind+' '+JSON.stringify(plan.changed));
+  assert.ok(plan.changed.every(p=>p.startsWith('deploy/ota/')),JSON.stringify(plan.changed));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{

@@ -224,6 +224,28 @@ export class MusicLibrary {
       this.pages.delete(this.pages.keys().next().value);
     return result;
   }
+  /** 3.26.1: cover art for a Bluetooth song. The device sends only title and artist; Music Assistant's search finds the
+   * matching track. Only a close match counts (same title, and the artist when one is given); otherwise null. */
+  async artworkFor(title,artist=''){
+    if(this.service.status!=='connected')return null;
+    if(typeof title!=='string'||typeof artist!=='string')return null;
+    title=title.trim().slice(0,160);artist=artist.trim().slice(0,160);if(!title)return null;
+    const norm=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\s*[\(\[][^)\]]*[\)\]]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const key=norm(title)+'|'+norm(artist);
+    this.artworkCache??=new Map();if(this.artworkCache.has(key))return this.artworkCache.get(key);
+    let found=null;
+    try{
+      const result=await this.service.transport.command('music/search',{search_query:(artist?artist+' ':'')+title,media_types:['track'],limit:8});
+      const rows=Array.isArray(result?.tracks)?result.tracks:[];
+      const wantTitle=norm(title),wantArtist=norm(artist);
+      const artistsOf=t=>(Array.isArray(t?.artists)?t.artists:[]).map(a=>norm(a?.name)).filter(Boolean);
+      const match=rows.find(t=>norm(t?.name)===wantTitle&&(!wantArtist||artistsOf(t).some(a=>a===wantArtist||wantArtist.includes(a)||a.includes(wantArtist))));
+      const item=match&&this.remember(match);
+      found=typeof item?.artwork==='string'&&/^\/api\/artwork\/[a-f0-9]{64}$/.test(item.artwork)?item.artwork:null;
+    }catch{found=null;}
+    this.artworkCache.set(key,found);while(this.artworkCache.size>60)this.artworkCache.delete(this.artworkCache.keys().next().value);
+    return found;
+  }
   /** Tracks queued after the one that plays now (what a replace would throw away). */
   upcoming() {
     const q = this.service.playback?.queue;

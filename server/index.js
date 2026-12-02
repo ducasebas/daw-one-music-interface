@@ -321,7 +321,11 @@ app.get("/api/network",async(_q,r)=>{
 });
 async function readUpdates(){
  let manager;try{manager=await manage({command:"status"});}catch{manager={managed:false,simulated:false,configured:false};}
- const status=simulatedManager?simulatedManager.status():updateStatus();
+ let status=simulatedManager?simulatedManager.status():updateStatus();
+ // 3.26.1: after an install and restart the updater's last record can still name the release that is now running
+ // (owner, 2 December 2026: "update beschikbaar" popped up for the update just installed). Never offer the running build.
+ const running=deploymentCommit();
+ if(status.available&&(status.available.release===release.id||running&&status.available.commit===running))status={...status,available:null,...(status.status==='available'?{status:'up-to-date'}:{})};
  return {...status,current:status.current?.release?status.current:{release:release.id,commit:deploymentCommit()},manager,controlToken};
 }
 // 3.25: the screen dims to its lowest level while the updater works, and the owner's brightness comes back after.
@@ -385,6 +389,15 @@ app.post("/api/device",async(q,r)=>{
     const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'power'});
     if(stopped.length){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);broadcast();await new Promise(r=>setTimeout(r,stopped.includes('playback')?800:0));}
     value={...await manage({command:'power-discover-20v',args:{}}),stopped};
+   }else if(q.body.command==='reboot'&&q.body.args?.confirmed===true){
+    // 3.26.1 (owner: "laat dit de box dan zelf doen!"): a restart stops Bluetooth, leaves the group and pauses this
+    // TuneBox by itself, then asks the device manager, which still only restarts while the output is silent.
+    const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'restart'});
+    if(stopped.length){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);broadcast();}
+    let last=null;
+    for(let attempt=0;attempt<12;attempt++){try{value=await manage(q.body);last=null;break;}catch(e){last=e;if(!/stop playback/i.test(e.message))throw e;await new Promise(r=>setTimeout(r,2000));}}
+    if(last)throw last;
+    value={...value,stopped};
    }else value=await manage(q.body);if(q.body.command==='hotspot-start'){
    if(!value.simulated&&!phoneServer){phoneServer=createServer((request,response)=>{request.provisioning=true;app(request,response);});await new Promise((resolve,reject)=>{phoneServer.once('error',reject);phoneServer.listen(3003,'10.42.0.1',resolve);});}
    value.pairingToken=security.createPair();value.setupUrl=(value.url||'http://10.42.0.1:3003/?setup=phone')+'#pair='+value.pairingToken;
@@ -511,6 +524,10 @@ app.get('/api/share/playlist',async(q,r)=>{
  if(!url)return r.json({playlist:null});
  if(!library)return r.json({playlist:null,url});
  try{r.set('Cache-Control','no-store').json({playlist:await library.sharePlaylist(url),url});}catch{r.json({playlist:null,url});}
+});
+app.get('/api/library/artwork-for',async(q,r)=>{
+ r.set('Cache-Control','no-store');
+ try{r.json({artwork:library&&bluetoothState().active?await library.artworkFor(typeof q.query.title==='string'?q.query.title:'',typeof q.query.artist==='string'?q.query.artist:''):null});}catch{r.json({artwork:null});}
 });
 app.get('/api/library/about',async(q,r)=>{
  r.set('Cache-Control','no-store');

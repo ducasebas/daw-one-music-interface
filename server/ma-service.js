@@ -305,8 +305,11 @@ export class LiveMusicService extends EventEmitter {
               // 3.26: right after the local player reconnects (after Bluetooth or a restart), players/get can report no
               // volume while the player list already has it (owner's Pi, 2 December 2026). Use the list for this
               // TuneBox's own player, so its volume control does not disappear.
-              if(local&&local.id===selected&&!this.playback.capabilities.includes('volume_set')&&local.canVolume&&local.volume!==null){
-                this.playback.volume=local.volume;
+              // 3.26.1: take the selected player from the list itself; on the owner's Pi the configured local id did
+              // not match the selected player, so 3.26.0 skipped this fallback.
+              const own=selectedRoom&&selectedRoom.type!=='group'?selectedRoom:null;
+              if(own&&!this.playback.capabilities.includes('volume_set')&&own.available&&own.canVolume&&own.volume!==null){
+                this.playback.volume=own.volume;
                 this.playback.capabilities=[...this.playback.capabilities,'volume_set'];
               }
               this.applySoftMute(selected);

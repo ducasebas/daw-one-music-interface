@@ -1,5 +1,5 @@
 {
- "release": "2026.12.02-radio.7",
+ "release": "2026.12.02-tune.1",
  "files": [
   [
    "deploy/audio/pcm-reader.c",
@@ -15,7 +15,7 @@
   ],
   [
    "deploy/bluetooth/agent.py",
-   "17219644ebc5e1bc79607a9676ad9e51a0d6ef29bd8a5acb23544e9a38443cb6"
+   "fe1de1ece210d4f3a14b965cf330cc77ba4ddb8f1511ff92a18c2c2539b246f8"
   ],
   [
    "deploy/bluetooth/approved.py",
@@ -23,11 +23,11 @@
   ],
   [
    "deploy/bluetooth/audio.mjs",
-   "16dd3e58526f8362c6f365bee988d76639c7b63f2c4345c061a16c4ac4c36c86"
+   "adda3b25c41a3f5231d694a28076e289974d1407535be0753cf19c659913af2e"
   ],
   [
    "deploy/bluetooth/control.py",
-   "db97c95047ae1d28966a51f4cffec493186729101e95da8bc694d97cd76dbe54"
+   "cff13a7e83d84da7d5fca0ea964cc33cb3aaf060b9cffd890553d7adeab76be6"
   ],
   [
    "deploy/bluetooth/recover.mjs",
@@ -91,7 +91,7 @@
   ],
   [
    "deploy/install-bluetooth.sh",
-   "933803510e78db89da0339e81687cdb1b9d1d6c6f15cd114cf4eaca628e1833c"
+   "34e300dbf41bd510afe3980cbc86eed3e2d3775b9361d60cd528ba4112af2b61"
   ],
   [
    "deploy/install-button.sh",
@@ -103,7 +103,7 @@
   ],
   [
    "deploy/install-manager.sh",
-   "c7955f8ec6583665d4f2d1731ed959afe3dc1a777e84c91ac745e17f1aa8d8cb"
+   "82a44ee2ae3b8a2926b2ae8309f6f1fd50d10192a5d87ddd0d53a6880d672193"
   ],
   [
    "deploy/install-measurement.sh",
@@ -139,7 +139,7 @@
   ],
   [
    "deploy/kiosk.sh",
-   "43d1c226b5b41f0dae1534e5097ff7a02f2fedc98b5b00e613c45b17f25b3f1d"
+   "bf8e8c74c3c28630b93dba2a6d1d397c9b1f78b50835a7f4ef7c5377124d37d4"
   ],
   [
    "deploy/manager/audio-idle.mjs",
@@ -151,7 +151,7 @@
   ],
   [
    "deploy/manager/bluetooth.mjs",
-   "39fbd6a872037184d65849c75d2ccfeb48544fb5c9ce51f5a0d7cdc2ad39c3a5"
+   "78a19dc20e26329bafe6c6a8d0e90a9ea1862ff61277592593cdd1d22be65b5f"
   ],
   [
    "deploy/manager/check-imports.mjs",
@@ -215,7 +215,7 @@
   ],
   [
    "deploy/manager/root-adapter.mjs",
-   "e364d9ee96b5e67029872af2a3410800cd4af16ff18a198c6e9be0e2f7db6168"
+   "8492c91d9daeb44dfabd3a18a73835582191808684da27b4392874586c91f5c8"
   ],
   [
    "deploy/manager/service.mjs",
@@ -311,7 +311,7 @@
   ],
   [
    "deploy/ota/update.mjs",
-   "0bfb4b49712bcf530d2a6b77b71d4f0ededeb0e9dec04c4e503ae89bb6d280d6"
+   "e7cd3ae4a43146f7ec912ee5ab7d309976168e87dc27b91687a32ba0ce2f744c"
   ],
   [
    "deploy/ota/verify-tree.mjs",
@@ -391,7 +391,7 @@
   ],
   [
    "shared/bluetooth.js",
-   "68b49c0a0deea68fbdc5cca97c1514d4d0d535f962b23e9fdeb05a35e44068e0"
+   "ad3f24ab158e3828fcf0a35f5c74521de390576ab014db7c76bccaa84b40a916"
   ],
   [
    "shared/device-manager.js",

@@ -5,8 +5,8 @@ import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
-test('3.26 is released as TUNE',()=>{
- assert.equal(release.label,'GUI 3.26.0 · TUNE');assert.equal(releaseTitle(release),'Tune · GUI 3.26.0');
+test('3.26.1 is released as TUNE',()=>{
+ assert.equal(release.label,'GUI 3.26.1 · TUNE');assert.equal(releaseTitle(release),'Tune · GUI 3.26.1');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -28,9 +28,19 @@ test('TouchVolume stops a drag and a held step at the safe level; single steps g
  const shell=readFileSync('src/MusicShell.jsx','utf8');
  assert.match(shell,/dragLimit=\{prefs\.volumeDragLimit\?\?60\}/);assert.match(shell,/compact=\{wall&&page!=='playing'\}/);
 });
-test('when players/get reports no volume, the local player\'s volume comes from the player list',()=>{
- const src=readFileSync('server/ma-service.js','utf8');
- assert.match(src,/if\(local&&local\.id===selected&&!this\.playback\.capabilities\.includes\('volume_set'\)&&local\.canVolume&&local\.volume!==null\)\{\n\s+this\.playback\.volume=local\.volume;/);
+test('when players/get reports no volume, the selected player\'s volume comes from the player list (3.26.1: also when the configured local id differs)',async()=>{
+ const {LiveMusicService}=await import('../server/ma-service.js');
+ const id='b8:27:eb:29:72:2b',player={player_id:id,name:'DAW TuneBox v1',type:'player',available:true,enabled:true,supported_features:['set_members','play_media','pause','power','enqueue','volume_mute']};
+ const listed={...player,volume_level:22,supported_features:[...player.supported_features,'volume_set']};
+ const transport={command:async name=>name==='players/all'?[listed]:[],snapshot:async()=>({player,queue:null,items:[]}),subscribe:()=>()=>{},close(){}};
+ for(const configured of [id,'another-id']){
+  const s=new LiveMusicService({url:'http://192.0.2.1:8095',token:'fixture-not-real',playerId:configured,controlEnabled:true,volumeLimit:40},{transport});
+  s.playerId=id;s.status='connected';await s.refresh();
+  assert.equal(s.playback.volume,22,configured);assert.ok(s.playback.capabilities.includes('volume_set'),configured);
+  s.stop?.();
+ }
+ // A group never borrows a member's level this way.
+ const src=readFileSync('server/ma-service.js','utf8');assert.match(src,/const own=selectedRoom&&selectedRoom\.type!=='group'\?selectedRoom:null;/);
 });
 test('track radio stops on a tap: the current song stays and no radio source remains',()=>{
  const lib=readFileSync('server/music-library.js','utf8'),index=readFileSync('server/index.js','utf8'),radio=readFileSync('src/SongRadio.jsx','utf8');
@@ -59,4 +69,26 @@ test('the cursor stays hidden over popups, and keyboards outside search use the 
  assert.match(css,/html\[data-tunebox-kiosk="true"\] ::backdrop/);
  assert.match(keyboard,/\.fullscreen-keyboard\.search-keyboard\.hub-confirm::before\{/);
  assert.doesNotMatch(readFileSync('src/appliance-layout.css','utf8'),/overflow:hidden;background:#11171b;color:#f3f0e9\}/);
+});
+test('3.26.1: the running build is never offered as an update after a restart',()=>{
+ const src=readFileSync('server/index.js','utf8');
+ assert.match(src,/if\(status\.available&&\(status\.available\.release===release\.id\|\|running&&status\.available\.commit===running\)\)status=\{\.\.\.status,available:null/);
+});
+test('3.26.1: Bluetooth hides controls that do nothing there, names the device and looks up the cover',()=>{
+ const shell=readFileSync('src/MusicShell.jsx','utf8'),index=readFileSync('server/index.js','utf8'),lib=readFileSync('server/music-library.js','utf8');
+ for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{!bluetoothActive&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ assert.match(shell,/translateFormat\('Playing from \{device\}',\{device:device\.name\}\)/);
+ assert.match(index,/app\.get\('\/api\/library\/artwork-for'/);assert.match(index,/library&&bluetoothState\(\)\.active\?await library\.artworkFor\(/);
+ assert.match(lib,/media_types:\['track'\],limit:8/);
+});
+test('3.26.1: popups outside the main screen get the skin colours; the volume limit marker uses skin tokens',()=>{
+ const shell=readFileSync('src/MusicShell.jsx','utf8'),css=readFileSync('src/release-3-26.css','utf8');
+ assert.match(shell,/root=document\.documentElement,vars=\{\.\.\.themeVariables\(theme\),'--panel':'var\(--surface\)'\}/);
+ assert.doesNotMatch(css,/#e08a4f|#f0a066/);
+});
+test('3.26.1: a restart stops Bluetooth, leaves the group and pauses by itself before asking the manager',()=>{
+ const src=readFileSync('server/index.js','utf8');
+ const branch=src.indexOf("}else if(q.body.command==='reboot'&&q.body.args?.confirmed===true){"),prep=src.indexOf("purpose:'restart'",branch),ask=src.indexOf('value=await manage(q.body);last=null;break;',branch);
+ assert.ok(branch>0&&prep>branch&&ask>prep,'prepare first, then the manager decides');
+ assert.match(readFileSync('server/measurement-prepare.js','utf8'),/purpose==='restart'\?'Pause music on this TuneBox before restarting'/);
 });
