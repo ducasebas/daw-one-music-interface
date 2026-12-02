@@ -6,7 +6,7 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 Merged via PR #44 as `69e0e1aa24b49d8799db8b39b1bd5a6cf54a2901` on 1 December 2026, after all six PR CI jobs passed on head `7d080f5`. The publish workflow passed, including its channel check.
 
-Verified independently from this session: the selector chooses commit `69e0e1a` and release `2026.12.01-radio.4`, with no failed candidates. The anonymous release list showed it. Not yet installed on the owner's Pi.
+Verified independently from this session: the selector chooses commit `69e0e1a` and release `2026.12.01-radio.4`, with no failed candidates. The anonymous release list showed it. The owner reported a successful install on 2 December 2026 ("Installatie is gelukt").
 
 ### Approval
 
