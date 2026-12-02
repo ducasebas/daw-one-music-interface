@@ -33,13 +33,15 @@ export function TouchVolume({
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
     gesture = useRef(null),
+    buttonRepeat = useRef(null),
     latest = useRef({ value, disabled, limit,scope });
   latest.current = { value, disabled, limit,scope };
   const actual = Number.isFinite(value) ? value : null,
     shown = draft ?? target ?? actual;
   useEffect(() => {
-    if (disabled||gesture.current&&gesture.current.scope!==scope) {
+    if (disabled||gesture.current&&gesture.current.scope!==scope||buttonRepeat.current&&buttonRepeat.current.scope!==scope) {
       clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
+      clearTimeout(buttonRepeat.current?.hold);clearInterval(buttonRepeat.current?.repeat);buttonRepeat.current=null;
       gesture.current = null;
       setDraft(null);
     }
@@ -80,13 +82,15 @@ export function TouchVolume({
     if (disabled) return;
     stopButton();
     let current = shown ?? 0;
+    const actionScope=scope;
     const once = () => {
+      if(latest.current.disabled||latest.current.scope!==actionScope){stopButton();return;}
       const next = clampVolume(current + delta, max);
       if (delta > 0 && buttonRepeat.current?.repeating && next > cap) { stopButton(); noteCap(); return; }
       current = next; change(next);
     };
     once();
-    buttonRepeat.current = { hold: setTimeout(() => { if (!buttonRepeat.current) return; buttonRepeat.current.repeating = true; buttonRepeat.current.repeat = setInterval(once, 160); }, 450) };
+    buttonRepeat.current = { scope:actionScope,hold: setTimeout(() => { if (!buttonRepeat.current) return; buttonRepeat.current.repeating = true; buttonRepeat.current.repeat = setInterval(once, 160); }, 450) };
   };
   const above = cap < max && (shown ?? 0) > cap;
   const tapStep = 5;
