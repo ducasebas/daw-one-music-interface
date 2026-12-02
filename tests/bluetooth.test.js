@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {validateRequest} from '../shared/device-manager.js';
@@ -12,7 +12,7 @@ import {audioArguments,approvedPhones} from '../deploy/bluetooth/audio.mjs';
 const gains=()=>[{id:2,name:'Channel Left Gain',type:'INTEGER',min:-110,max:0,value:-6},{id:3,name:'Channel Right Gain',type:'INTEGER',min:-110,max:0,value:-6}];
 test('receiver never starts with an empty or wildcard MAC list and plays only approved peers',()=>{
  assert.equal(audioArguments([]),null);assert.equal(audioArguments(['00:00:00:00:00:00','FF:FF:FF:FF:FF:FF','--pcm=other']),null);
- const args=audioArguments(['AA:BB:CC:DD:EE:FF','AA:BB:CC:DD:EE:FF']);assert.deepEqual(args.slice(-1),['AA:BB:CC:DD:EE:FF']);assert.ok(args.includes('--volume=software'));assert.ok(args.includes('--pcm=plughw:CARD=LouderRaspberry,DEV=0'));assert.deepEqual(approvedPhones({}),[]);
+ const args=audioArguments(['AA:BB:CC:DD:EE:FF','AA:BB:CC:DD:EE:FF']);assert.deepEqual(args.slice(-1),['AA:BB:CC:DD:EE:FF']);assert.ok(args.includes('--volume=none'),'TuneBox is the only volume control (3.26)');assert.ok(args.includes('--pcm=plughw:CARD=LouderRaspberry,DEV=0'));assert.deepEqual(approvedPhones({}),[]);
 });
 function fixture(){
  const files=new Map([['config',{verified:true,output:'plughw:CARD=LouderRaspberry,DEV=0'}]]),calls=[],controls=gains();let failRestore=false;
@@ -64,4 +64,36 @@ test('Bluetooth link quality comes from the negotiated codec, never a guess; sta
   assert.deepEqual(s.devices[0].link,{connectedSeconds:90,dropsLastHour:1});assert.deepEqual(s.devices[0].transport,{codec:0,configuration:[0x21,0x15,2,53],state:'active'});
   assert.equal(s.devices[1].link,null);assert.equal(s.devices[1].transport,null);assert.equal(JSON.stringify(s).includes('private'),false);
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('3.26: Bluetooth unblocks the radio before switching the adapter on, and says which part failed',async()=>{
+ const f=fixture();await f.bt.start(40);
+ const unblock=f.calls.findIndex(c=>c[0]==='/usr/sbin/rfkill'&&c[1]==='unblock'&&c[2]==='bluetooth'),agent=f.calls.findIndex(c=>c[1]==='start'&&c[2]==='daw-one-bluetooth-agent.service');
+ assert.ok(unblock>0&&unblock<agent);await f.bt.stop();
+ const {bluetoothController:make,startFailure}=await import('../deploy/manager/bluetooth.mjs');
+ const files=new Map([['config',{verified:true,output:'plughw:CARD=LouderRaspberry,DEV=0'}]]),controls=gains();
+ const bt=make({directory:'/runtime',journal:'journal',configuration:'config',read:(p,d)=>files.get(p)??d,write:(p,v)=>files.set(p,structuredClone(v)),remove:p=>files.delete(p),run:async(p,a)=>{if(p==='/usr/bin/python3'&&a[1]==='ready')throw Error('rfkill');return '';},dsp:{get:async()=>({supported:true,controls,faults:[]}),set:async c=>{for(const v of c)controls.find(x=>x.id===v.id).value=v.value;}}});
+ await assert.rejects(bt.start(40),e=>e.message===startFailure.adapter);
+ assert.equal(files.has('journal'),false,'the failed start restored the player');
+});
+test('3.26: media controls are bounded, need the Bluetooth source and reach only the confirmed device',async()=>{
+ assert.deepEqual(validateRequest({command:'bluetooth-media',args:{action:'next'}}),{command:'bluetooth-media',args:{action:'next'}});
+ for(const args of [{action:'volume-up'},{action:'next',address:'AA:BB:CC:DD:EE:FF'},{}])assert.throws(()=>validateRequest({command:'bluetooth-media',args}));
+ const f=fixture();await assert.rejects(f.bt.media('play'),/Choose the Bluetooth source first/);
+ await f.bt.start(40);f.calls.length=0;await f.bt.media('pause');
+ assert.deepEqual(f.calls,[['/usr/bin/python3','/usr/local/lib/daw-one-control/deploy/bluetooth/control.py','pause']]);
+ await assert.rejects(f.bt.media('stop'),/Unsupported/);
+ const control=readFileSync('deploy/bluetooth/control.py','utf8');
+ assert.match(control,/MEDIA = \{'play': 'Play', 'pause': 'Pause', 'next': 'Next', 'previous': 'Previous'\}/);
+ assert.match(control,/in approved\]/,'only a connected device on the approved list');
+});
+test('3.26: the receiver install gives the audio player D-Bus access, ignores the idle clock fault, and system maintenance refreshes it',()=>{
+ const install=readFileSync('deploy/install-bluetooth.sh','utf8'),appliance=readFileSync('deploy/update-appliance.sh','utf8');
+ assert.match(install,/<policy user="dawbluetooth">\n    <allow send_destination="org\.bluealsa\.TuneBox"\/>/);
+ assert.match(install,/if\(blockingFaults\(faults\)\.length\)throw Error/);assert.doesNotMatch(install,/faults\.some\(f=>f\.active\)/);
+ assert.match(install,/StateDirectory=bluealsa/);
+ const refresh=install.indexOf('mode=refresh'),apt=install.indexOf('apt-get install');
+ assert.ok(refresh>0&&apt>refresh&&install.slice(install.lastIndexOf('if [[ $mode == install ]]; then',apt),apt).length>0,'packages only in a real install');
+ assert.match(install,/if \[\[ \$mode == refresh \]\]; then systemctl daemon-reload; echo 'Bluetooth receiver refreshed\.'; exit 0; fi/);
+ assert.match(appliance,/if \[\[ -f \/etc\/daw-one\/bluetooth\.json \]\]; then\n  bash "\$repo\/deploy\/install-bluetooth\.sh" --refresh\nfi/);
+ assert.match(readFileSync('deploy/bluetooth/audio.mjs','utf8'),/stdio:\['ignore','inherit','inherit'\]/);
 });

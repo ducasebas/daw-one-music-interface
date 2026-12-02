@@ -55,21 +55,21 @@ test('the updater flushes before activation and after install, and checks the ac
  assert.ok(recover>0&&recover<repair&&repair<maintenance,'after the activation journal, before anything that could stop the run');
  assert.match(update,/import \{verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites\} from '\.\/verify-tree\.mjs';/);
 });
-test('the candidate reaches the release installed on the owner\'s Pi (3.25.0) through the light update-tools refresh, never full system maintenance',()=>{
- // 3.17.2's new updater files made the installed planner choose full system maintenance, during which the owner's
- // Pi reset (28 November 2026). The installed planner decides, so compare against the published payload of the
- // release that is actually installed (3.25.0 since 2 December 2026).
+// 3.26 is a deliberate system update (owner, 2 December 2026: "Alles in één, zware route"): the Bluetooth fixes
+// and media controls live in host files. This test pins exactly which host files change, so nothing else slips in.
+export const systemUpdateFiles=Object.freeze(['deploy/bluetooth/agent.py','deploy/bluetooth/audio.mjs','deploy/bluetooth/control.py','deploy/install-bluetooth.sh','deploy/kiosk.sh','deploy/manager/bluetooth.mjs','deploy/manager/root-adapter.mjs','deploy/update-appliance.sh','shared/bluetooth.js']);
+test('from the release installed on the owner\'s Pi (3.25.0), 3.26 changes only the planned host files (deliberate system update)',()=>{
  const before=JSON.parse(readFileSync('tests/fixtures/ota-3.25.0/host-payload.json','utf8'));
  const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
   const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).split('\n').filter(Boolean).map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
-  // dist/ and the release public key are added when publishing; both are identical between these releases.
   const after=systemPayload(root),withoutPublished=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
   const plan=maintenancePlan(withoutPublished(before),withoutPublished(after));
-  assert.ok(['none','update-tools'].includes(plan.kind),plan.kind+' '+JSON.stringify(plan.changed));
-  assert.ok(plan.changed.every(p=>p.startsWith('deploy/ota/')),JSON.stringify(plan.changed));
+  assert.equal(plan.kind,'system',JSON.stringify(plan.changed));
+  const unexpected=plan.changed.filter(p=>!systemUpdateFiles.includes(p)&&!p.startsWith('deploy/ota/'));
+  assert.deepEqual(unexpected,[],'only the planned host files change');
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{
@@ -86,15 +86,18 @@ test('3.17.6: after an install the updater keeps only the running and the previo
  assert.match(update,/e\.name!==manifest\.commit&&e\.name!==previous\)spares\.add\(e\.name\)/);
  assert.match(update,/run\('nice',\['-n','19','ionice','-c','3','python3',new URL\('\.\/safe-extract\.py',import\.meta\.url\)\.pathname,archive,dest\]\);rmSync\(archive,\{force:true\}\);/);
 });
-test('3.17.6: the updater turns the GPU on in the carried kiosk.sh, reversibly, without touching deploy/kiosk.sh',async()=>{
+test('3.26: the GPU is on in the host kiosk script itself, and the updater keeps the choice after system maintenance',async()=>{
  const {kioskGpuText,KIOSK_GPU}=await import('../deploy/ota/verify-tree.mjs');
- const original=readFileSync('deploy/kiosk.sh','utf8');assert.match(original,/ --kiosk --disable-gpu \\/,'the host script itself is unchanged (system maintenance)');
- assert.equal(KIOSK_GPU,true);const on=kioskGpuText(original,true);
- assert.doesNotMatch(on,/--disable-gpu/);assert.equal(kioskGpuText(on,true),on,'idempotent');
- assert.equal(kioskGpuText(on,false),original,'a later release can restore the flag exactly');
+ // Owner, 2 December 2026: "zeker weten gpu aan!". 3.26 is a deliberate system update, so the host script changes too.
+ const original=readFileSync('deploy/kiosk.sh','utf8');assert.match(original,/ --kiosk \\\n/);assert.doesNotMatch(original,/--disable-gpu/);
+ assert.equal(KIOSK_GPU,true);assert.equal(kioskGpuText(original,true),original,'nothing to remove');
+ const off=kioskGpuText(original,false);assert.match(off,/ --kiosk --disable-gpu \\/);assert.equal(kioskGpuText(off,true),original,'reversible');
  const update=readFileSync('deploy/ota/update.mjs','utf8');
  const copy=update.indexOf("copyFileSync(app+'/'+file,dest+'/'+file)"),gpu=update.indexOf("kioskGpu(dest+'/kiosk.sh')"),sync=update.indexOf("run('sync',[]);");
  assert.ok(copy>0&&copy<gpu&&gpu<sync,'set in the new slot after copying and before the flush and activation');
+ // System maintenance (update-appliance.sh) installs kiosk.sh from the release; the choice is applied again after it.
+ const maintain=update.indexOf('const applianceChanged=maintainAppliance('),again=update.indexOf("kioskGpu(dest+'/kiosk.sh')",maintain),activate=update.indexOf('await activate(host,manifest,report);');
+ assert.ok(maintain>0&&maintain<again&&again<activate);
 });
 test('3.17.7: an unchanged, intact runtime is linked instead of rebuilt; anything else still runs npm ci',async()=>{
  const {reusableRuntime,prepareSlotRuntime}=await import('../deploy/ota/verify-tree.mjs');

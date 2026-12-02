@@ -1,12 +1,13 @@
-export const bluetoothCommands=['bluetooth-start','bluetooth-stop','bluetooth-pair','bluetooth-close-pairing','bluetooth-confirm','bluetooth-forget','bluetooth-disconnect','bluetooth-volume'];
+export const bluetoothCommands=['bluetooth-start','bluetooth-stop','bluetooth-pair','bluetooth-close-pairing','bluetooth-confirm','bluetooth-forget','bluetooth-disconnect','bluetooth-volume','bluetooth-media'];
 export function bluetoothRequest(command,args){
- const allowed={'bluetooth-start':['confirmed'],'bluetooth-stop':[],'bluetooth-pair':[],'bluetooth-close-pairing':[],'bluetooth-confirm':['nonce','accept'],'bluetooth-forget':['address','confirmed'],'bluetooth-disconnect':['address'],'bluetooth-volume':['value','sessionId']}[command];
+ const allowed={'bluetooth-start':['confirmed'],'bluetooth-stop':[],'bluetooth-pair':[],'bluetooth-close-pairing':[],'bluetooth-confirm':['nonce','accept'],'bluetooth-forget':['address','confirmed'],'bluetooth-disconnect':['address'],'bluetooth-volume':['value','sessionId'],'bluetooth-media':['action']}[command];
  if(!allowed||Object.keys(args).some(k=>!allowed.includes(k)))throw Error('Invalid Bluetooth action');
  if(command==='bluetooth-start'&&args.confirmed!==true)throw Error('Confirm switching this local audio source');
  if(command==='bluetooth-confirm'&&(!/^[a-f0-9]{32}$/.test(args.nonce)||typeof args.accept!=='boolean'))throw Error('Pairing request expired; open it again');
  if(['bluetooth-forget','bluetooth-disconnect'].includes(command)&&!/^([A-F0-9]{2}:){5}[A-F0-9]{2}$/.test(args.address))throw Error('Choose a detected Bluetooth device');
  if(command==='bluetooth-forget'&&args.confirmed!==true)throw Error('Confirm forgetting this device');
  if(command==='bluetooth-volume'&&(!Number.isInteger(args.value)||args.value<0||args.value>100||typeof args.sessionId!=='string'||!/^[-a-f0-9]{36}$/.test(args.sessionId)))throw Error('Invalid local Bluetooth volume or expired source');
+ if(command==='bluetooth-media'&&!['play','pause','next','previous'].includes(args.action))throw Error('Unsupported media control');
  return args;
 }
 export function bluetoothGainChanges(controls,saved,value,limit){

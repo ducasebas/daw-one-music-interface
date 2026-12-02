@@ -9,7 +9,8 @@ import time
 from approved import load as approved_load, save as approved_save
 
 ROOT = Path('/run/daw-one-bluetooth')
-AUDIO_SERVICES = {'0000110a', '0000110b', '0000110c', '0000110e', '0000110f'}
+# 0000110d is the generic A2DP service: BlueZ asks the agent to authorize the audio stream under it (3.26, owner's Pi).
+AUDIO_SERVICES = {'0000110a', '0000110b', '0000110c', '0000110d', '0000110e', '0000110f'}
 
 def read(name):
     try:
@@ -172,7 +173,7 @@ def main():
                         continue
                     players = [p['org.bluez.MediaPlayer1'] for key, p in objects.items() if str(key).startswith(str(path) + '/') and 'org.bluez.MediaPlayer1' in p]
                     track = players[0].get('Track', {}) if players else {}
-                    devices.append({'address': str(data.get('Address', '')), 'name': clean(data.get('Alias', 'Phone')), 'connected': bool(data.get('Connected')), 'paired': bool(data.get('Paired')), 'title': clean(track.get('Title', '')), 'artist': clean(track.get('Artist', '')), 'link': HISTORY.update(str(data.get('Address', '')), bool(data.get('Connected')), now), 'transport': transport_info(objects, path)})
+                    devices.append({'address': str(data.get('Address', '')), 'name': clean(data.get('Alias', 'Phone')), 'connected': bool(data.get('Connected')), 'paired': bool(data.get('Paired')), 'title': clean(track.get('Title', '')), 'artist': clean(track.get('Artist', '')), 'status': str(players[0].get('Status', '')) if players else '', 'controls': bool(players), 'link': HISTORY.update(str(data.get('Address', '')), bool(data.get('Connected')), now), 'transport': transport_info(objects, path)})
                 write('audio-phones.json', [d['address'] for d in devices])
                 write('telemetry.json', {'available': any(a.get('Powered') for a in adapters), 'discoverable': any(a.get('Discoverable') for a in adapters), 'devices': devices[:16], 'observedAt': int(time.time() * 1000)})
             except Exception:

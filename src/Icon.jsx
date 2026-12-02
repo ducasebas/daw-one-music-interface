@@ -20,6 +20,8 @@ const paths = {
   alert: "M12 3 2 21h20ZM12 9v5M12 18h.01",
   mail: "M3 5h18v14H3ZM3 5l9 8 9-8",
   tutorial: "M4 4h7l1 2 1-2h7v16h-7l-1 2-1-2H4ZM12 6v14",
+  // 3.26: help, for instructions behind a question mark.
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01",
   sunset: "M3 18h18M1 22h22M7 18a5 5 0 0 1 10 0M12 3v7M9 7l3 3 3-3M3 12l2 2M19 14l2-2",
 
   wifi: "M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01",

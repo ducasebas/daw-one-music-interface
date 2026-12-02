@@ -145,6 +145,8 @@ try{
  await prepareDisplay();
  if(realpathSync(app)===app){const old=slots+'/legacy-'+Date.now();atomic(base+'/pending.json',{previous:old,candidate:manifest.commit,kiosk:false});renameSync(app,old);symlinkSync(old,app);}
  const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true);
+ // 3.26: system maintenance rewrites kiosk.sh from the release; apply the GPU choice again afterwards.
+ kioskGpu(dest+'/kiosk.sh');
  await activate(host,manifest,report);
  if(applianceChanged&&kiosk)run('systemctl',['restart','daw-one-kiosk.service']);
  run('sync',[]);restoreCpu();restoreWrites();recordDuration();report('installed');

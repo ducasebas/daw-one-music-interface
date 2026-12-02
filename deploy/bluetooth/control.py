@@ -4,6 +4,8 @@ import re
 import sys
 from approved import load as approved_load
 
+MEDIA = {'play': 'Play', 'pause': 'Pause', 'next': 'Next', 'previous': 'Previous'}
+
 def main():
     import dbus
     bus = dbus.SystemBus()
@@ -45,6 +47,17 @@ def main():
                 dbus.Interface(bus.get_object('org.bluez', path), 'org.bluez.Adapter1').RemoveDevice(device, timeout=5)
             elif data.get('Connected'):
                 dbus.Interface(bus.get_object('org.bluez', device), 'org.bluez.Device1').Disconnect(timeout=5)
+    elif action in MEDIA:
+        # 3.26: play, pause, next and previous for the connected, confirmed device (AVRCP), on its own media player.
+        approved = approved_load()
+        devices = [device for device, value in list(objects.items())[:256]
+                   if str(device).startswith(str(path) + '/') and value.get('org.bluez.Device1', {}).get('Connected')
+                   and str(value['org.bluez.Device1'].get('Address')) in approved]
+        players = [key for key, value in objects.items() for device in devices[:1]
+                   if str(key).startswith(str(device) + '/') and 'org.bluez.MediaPlayer1' in value]
+        if not players:
+            raise RuntimeError('No media controls on the connected device')
+        getattr(dbus.Interface(bus.get_object('org.bluez', players[0]), 'org.bluez.MediaPlayer1'), MEDIA[action])(timeout=5)
     else:
         raise ValueError('Unsupported Bluetooth action')
 
