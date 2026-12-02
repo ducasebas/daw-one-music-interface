@@ -36,7 +36,7 @@ jobs:
   # matching package-lock.json, so no apt mirror is involved. Keep the tag in step with
   # @playwright/test; the guard step fails fast when they drift apart.
   chromium:
-    name: chromium (${{ matrix.shard }}/3)
+    name: chromium (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -59,7 +59,7 @@ jobs:
       - name: Playwright image matches the locked version
         run: test "$(node -p "require('@playwright/test/package.json').version")" = "1.64.1"
       # Each shard has its own simulator; within a shard tests stay serial (workers: 1).
-      - run: npx playwright test --shard=${{ matrix.shard }}/3 --max-failures=1
+      - run: npx playwright test --shard=${{ matrix.shard }}/8 --max-failures=1
         timeout-minutes: 11
 
   production:
