@@ -5,8 +5,8 @@ import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
-test('3.26.1 is released as TUNE',()=>{
- assert.equal(release.label,'GUI 3.26.1 · TUNE');assert.equal(releaseTitle(release),'Tune · GUI 3.26.1');
+test('the current release is READY and retains the 3.26 behavior',()=>{
+ assert.equal(release.label,'GUI 3.27.0 · READY');assert.equal(releaseTitle(release),'Ready · GUI 3.27.0');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -86,9 +86,9 @@ test('3.26.1: popups outside the main screen get the skin colours; the volume li
  assert.match(shell,/root=document\.documentElement,vars=\{\.\.\.themeVariables\(theme\),'--panel':'var\(--surface\)'\}/);
  assert.doesNotMatch(css,/#e08a4f|#f0a066/);
 });
-test('3.26.1: a restart stops Bluetooth, leaves the group and pauses by itself before asking the manager',()=>{
- const src=readFileSync('server/index.js','utf8');
- const branch=src.indexOf("}else if(q.body.command==='reboot'&&q.body.args?.confirmed===true){"),prep=src.indexOf("purpose:'restart'",branch),ask=src.indexOf('value=await manage(q.body);last=null;break;',branch);
- assert.ok(branch>0&&prep>branch&&ask>prep,'prepare first, then the manager decides');
- assert.match(readFileSync('server/measurement-prepare.js','utf8'),/purpose==='restart'\?'Pause music on this TuneBox before restarting'/);
+test('a restart still prepares local audio before asking the manager, through the shared readiness flow',()=>{
+ const server=readFileSync('server/index.js','utf8'),flow=readFileSync('server/device-preparation.js','utf8');
+ assert.match(server,/await prepareAudio\(\);await prepareInstall\(\);return manage\(request\)/);
+ assert.match(flow,/bluetooth\(\)\.active/);assert.match(flow,/bluetooth-stop/);
+ assert.match(flow,/action:'leave'/);assert.match(flow,/action:'pause'/);
 });

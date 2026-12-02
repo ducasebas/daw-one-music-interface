@@ -36,19 +36,19 @@ export function PowerOffButton({offline=false,label=false,onRest=null}){
   useEffect(()=>{if(!offActive)return;const app=document.getElementById('root'),wasInert=app?.inert;if(app)app.inert=true;offSurface.current?.focus();return()=>{if(app)app.inert=wasInert;trigger.current?.focus();};},[offActive]);
   useEffect(()=>{if(phase!=='shutting-down')return;const timer=setTimeout(()=>setPhase('dark'),3500);return()=>clearTimeout(timer);},[phase]);
   async function powerOff(){
-    setError('');setPhase('sending');
+    setError('');setPhase('sending');dialog.current.close();
     try{
       const result=await updates.action('power-off',{confirmed:true});
       setSimulated(result.simulated===true);setRestarting(false);dialog.current.close();setPhase('shutting-down');
-    }catch(e){setError(e.message);setPhase('idle');}
+    }catch(e){setError(e.message);setPhase('idle');if(!dialog.current.open)dialog.current.showModal();}
   }
   // 3.22: restart instead of powering off. The device manager only restarts while this TuneBox is silent.
   async function restart(){
-    setError('');setPhase('restarting');
+    setError('');setPhase('restarting');dialog.current.close();
     try{
       const result=await updates.action('reboot',{confirmed:true});
       setSimulated(result?.simulated===true);setRestarting(true);dialog.current.close();setPhase('shutting-down');
-    }catch(e){setError(/stop playback/i.test(e.message)?'Pause the music on this TuneBox first, then restart.':e.message);setPhase('idle');}
+    }catch(e){setError(/stop playback/i.test(e.message)?'Pause the music on this TuneBox first, then restart.':e.message);setPhase('idle');if(!dialog.current.open)dialog.current.showModal();}
   }
   // 3.22: screen off (rest) without stopping anything.
   const rest=()=>{dialog.current.close();onRest?.();};
