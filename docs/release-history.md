@@ -4,7 +4,18 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 ## GUI 3.26.1 TUNE (hotfix) — prepared, not pushed
 
-The scope is in [hotfix-3-26-1.md](hotfix-3-26-1.md): the volume fallback uses the selected player from Music Assistant's player list. Light path. It needs the owner's approval before it is pushed.
+The scope is in [hotfix-3-26-1.md](hotfix-3-26-1.md):
+- the volume fallback uses the selected player from Music Assistant's player list;
+- Bluetooth cover art via Music Assistant, "Playing from" and only the controls that work;
+- no stale update offer after a restart;
+- skin colours for the busy notice and the volume limit;
+- a faint brand, tap-to-show header and calmer motion.
+
+It takes the light path.
+
+### Approval
+
+On 2 December 2026 the owner answered "ja" to pushing the volume hotfix and asked for the listed fixes to be added first ("… daarna pushen"; "ja optie 1" for cover art via Music Assistant). The cursor fix is not included: it waits for the device read-out. The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
 
 ## GUI 3.26.0 TUNE — published and installed
 

@@ -2660,5 +2660,8 @@
   "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth kon niet starten: de audio-ontvanger startte niet. Herstart TuneBox en probeer opnieuw.",
   "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.": "Leg het apparaat dichter bij TuneBox, weg van wifi-routers en magnetrons.",
   "Bluetooth always compresses audio. For full quality, play through Music Assistant.": "Bluetooth comprimeert audio altijd. Voor volledige kwaliteit speel je via Music Assistant af.",
-  "The volume control on TuneBox is back when Music Assistant reports the level only in its player list.": "De volumeregeling op TuneBox is terug wanneer Music Assistant het niveau alleen in zijn spelerslijst doorgeeft."
+  "The volume control on TuneBox is back when Music Assistant reports the level only in its player list.": "De volumeregeling op TuneBox is terug wanneer Music Assistant het niveau alleen in zijn spelerslijst doorgeeft.",
+  "Playing from {device}": "Speelt vanaf {device}",
+  "Connect Music Assistant, or pause music on this TuneBox, before restarting": "Verbind Music Assistant, of pauzeer de muziek op deze TuneBox, voordat je herstart",
+  "Pause music on this TuneBox before restarting": "Pauzeer de muziek op deze TuneBox voordat je herstart"
 }

@@ -70,3 +70,25 @@ test('the cursor stays hidden over popups, and keyboards outside search use the 
  assert.match(keyboard,/\.fullscreen-keyboard\.search-keyboard\.hub-confirm::before\{/);
  assert.doesNotMatch(readFileSync('src/appliance-layout.css','utf8'),/overflow:hidden;background:#11171b;color:#f3f0e9\}/);
 });
+test('3.26.1: the running build is never offered as an update after a restart',()=>{
+ const src=readFileSync('server/index.js','utf8');
+ assert.match(src,/if\(status\.available&&\(status\.available\.release===release\.id\|\|running&&status\.available\.commit===running\)\)status=\{\.\.\.status,available:null/);
+});
+test('3.26.1: Bluetooth hides controls that do nothing there, names the device and looks up the cover',()=>{
+ const shell=readFileSync('src/MusicShell.jsx','utf8'),index=readFileSync('server/index.js','utf8'),lib=readFileSync('server/music-library.js','utf8');
+ for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{!bluetoothActive&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ assert.match(shell,/translateFormat\('Playing from \{device\}',\{device:device\.name\}\)/);
+ assert.match(index,/app\.get\('\/api\/library\/artwork-for'/);assert.match(index,/library&&bluetoothState\(\)\.active\?await library\.artworkFor\(/);
+ assert.match(lib,/media_types:\['track'\],limit:8/);
+});
+test('3.26.1: popups outside the main screen get the skin colours; the volume limit marker uses skin tokens',()=>{
+ const shell=readFileSync('src/MusicShell.jsx','utf8'),css=readFileSync('src/release-3-26.css','utf8');
+ assert.match(shell,/root=document\.documentElement,vars=\{\.\.\.themeVariables\(theme\),'--panel':'var\(--surface\)'\}/);
+ assert.doesNotMatch(css,/#e08a4f|#f0a066/);
+});
+test('3.26.1: a restart stops Bluetooth, leaves the group and pauses by itself before asking the manager',()=>{
+ const src=readFileSync('server/index.js','utf8');
+ const branch=src.indexOf("}else if(q.body.command==='reboot'&&q.body.args?.confirmed===true){"),prep=src.indexOf("purpose:'restart'",branch),ask=src.indexOf('value=await manage(q.body);last=null;break;',branch);
+ assert.ok(branch>0&&prep>branch&&ask>prep,'prepare first, then the manager decides');
+ assert.match(readFileSync('server/measurement-prepare.js','utf8'),/purpose==='restart'\?'Pause music on this TuneBox before restarting'/);
+});

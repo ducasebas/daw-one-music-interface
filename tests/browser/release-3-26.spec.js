@@ -51,12 +51,18 @@ test('Bluetooth Now Playing: instructions behind a question mark, and play, paus
  await page.route('**/api/state',r=>r.fulfill({json:{...state,bluetooth}}));
  await page.route('**/api/device',async r=>{const body=r.request().postDataJSON();posts.push(body);if(body.command==='bluetooth-media')return r.fulfill({json:{sent:body.args.action}});return r.continue();});
  await page.goto(url);
+ await page.route('**/api/library/artwork-for**',r=>r.fulfill({json:{artwork:null}}));
  const playing=page.locator('.bluetooth-playing');await expect(playing).toContainText('Holocene');
+ // 3.26.1: where the music comes from, and only controls that work with Bluetooth.
+ await expect(playing.locator('.bluetooth-source')).toHaveText('Playing from iPad');
+ await expect(page.locator('.m2-player .m2-mute')).toHaveCount(0);await expect(page.locator('.m2-player .m2-keep-playing')).toHaveCount(0);await expect(page.locator('.m2-player .m2-radio')).toHaveCount(0);
+ const help=await playing.locator('.bluetooth-help').boundingBox(),icon=await playing.locator('.bluetooth-help .tb-icon').boundingBox();
+ expect(Math.abs((help.x+help.width/2)-(icon.x+icon.width/2))).toBeLessThanOrEqual(1.5);expect(Math.abs((help.y+help.height/2)-(icon.y+icon.height/2))).toBeLessThanOrEqual(1.5);
  await expect(playing).not.toContainText('amplifier');
  await playing.getByRole('button',{name:'How Bluetooth works',exact:true}).click();
- const help=page.getByRole('dialog',{name:'How Bluetooth works',exact:true});await expect(help).toContainText('Set the volume on TuneBox');
+ const helpDialog=page.getByRole('dialog',{name:'How Bluetooth works',exact:true});await expect(helpDialog).toContainText('Set the volume on TuneBox');
  await page.screenshot({path:test.info().outputPath('bluetooth-help.png')});
- await help.getByRole('button',{name:'Close',exact:true}).click();await expect(help).toHaveCount(0);
+ await helpDialog.getByRole('button',{name:'Close',exact:true}).click();await expect(helpDialog).toHaveCount(0);
  const play=page.locator('.m2-transport .m2-play');await expect(play).toBeEnabled();await play.click();
  await page.locator('.m2-transport').getByRole('button',{name:'Next track',exact:true}).click();
  await expect.poll(()=>posts.filter(p=>p.command==='bluetooth-media').map(p=>p.args.action)).toEqual(['play','next']);
@@ -96,4 +102,25 @@ test('the Bluetooth wizard talks about devices and offers Close once a device is
  }else{
   const receiver=page.locator('.bluetooth-receiver');await expect(receiver).toContainText('Play from your device');await expect(receiver).not.toContainText(/your phone|the phone|a phone for|this phone/i);
  }
+});
+test('3.26.1: Bluetooth shows the cover Music Assistant finds for the song from the device',async({page})=>{
+ await prefs(page);
+ const state=await(await page.request.get('/api/state')).json(),asked=[];
+ const bluetooth={supported:true,active:true,sessionId:'0f0e0d0c-0b0a-4908-8706-050403020100',phase:'active',volume:20,limit:40,available:true,discoverable:false,devices:[{address:'AA:BB:CC:DD:EE:FF',name:'iPad',connected:true,paired:true,title:'Holocene',artist:'Bon Iver',status:'playing',controls:true,link:null,transport:null}],pairing:null};
+ const art='/api/artwork/'+'c'.repeat(64);
+ await page.route('**/api/events',r=>r.abort());
+ await page.route('**/api/state',r=>r.fulfill({json:{...state,bluetooth}}));
+ await page.route('**/api/library/artwork-for**',r=>{asked.push(new URL(r.request().url()).searchParams.toString());return r.fulfill({json:{artwork:art}});});
+ await page.route('**/api/artwork/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#3b7"/></svg>'}));
+ await page.goto(url);
+ const playing=page.locator('.bluetooth-playing');await expect(playing).toHaveAttribute('data-art','true');
+ await expect(playing.locator('img').first()).toHaveAttribute('src',art);
+ expect(asked[0]).toBe('title=Holocene&artist=Bon+Iver');
+ await page.waitForTimeout(500);await page.screenshot({path:test.info().outputPath('bluetooth-art.png')});
+});
+test('3.26.1: a tap in the top band brings the hidden menu back, and the name stays faintly visible',async({page})=>{
+ await prefs(page,{headerAutoHide:true});await page.goto(url);
+ const shell=page.locator('.music2');await page.locator('.m2-header-pull').click();await expect(shell).toHaveAttribute('data-header','hidden');
+ const brand=page.locator('.m2-header .m2-brand');await expect.poll(async()=>Number(await brand.evaluate(e=>getComputedStyle(e).opacity))).toBeGreaterThan(.3);
+ await page.mouse.click(420,30);await expect(shell).toHaveAttribute('data-header','shown');
 });
