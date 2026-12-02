@@ -76,6 +76,8 @@ export class ManualUpdate {
       }else if(!this.music&&state.playback.playing){
         await this.pauseSimulation();paused=true;
       }
+      // 3.24: let the amplifier and the supply settle after the pause before the heavy install steps start.
+      if(paused)await this.sleep(3000);
       if(!canUpdate(this.snapshot()))throw conflict('Playback or device state changed. The update has not started.');
       const result=await this.manage({command:'install',args:{}});
       return {...result,pausedForUpdate:paused};
