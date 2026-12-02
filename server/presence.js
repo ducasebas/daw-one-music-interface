@@ -13,7 +13,7 @@ export class PresencePolicy{
   const value=presenceReading(raw,settings.presence,settings.clock,now);this.value=value;
   if(value.status!=='ok'){this.present=false;this.absentSince=null;return;}
   if(value.present){if(!this.present)runtime.dispatch({type:'activity'},now);runtime.lastActivity=now;this.absentSince=null;}
-  else{if(this.absentSince===null)this.absentSince=now;if(now-Math.max(this.absentSince,runtime.lastActivity)>settings.presence.absenceSeconds*1000&&runtime.device.displayAwake)runtime.dispatch({type:'display-timeout'},now);}
+  else{if(this.absentSince===null)this.absentSince=now;if(now>=(runtime.restHoldUntil||0)&&now-Math.max(this.absentSince,runtime.lastActivity,runtime.restHoldUntil||0)>settings.presence.absenceSeconds*1000&&runtime.device.displayAwake)runtime.dispatch({type:'display-timeout'},now);}
   this.present=value.present;
  }
 }

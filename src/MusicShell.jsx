@@ -1,4 +1,4 @@
-import {SongRadio,TrackRadioBadge} from './SongRadio.jsx';
+import {SongRadio,TrackRadioBadge,trackRadioOn} from './SongRadio.jsx';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
 import { panelProfile } from "../shared/display.js";
@@ -193,6 +193,20 @@ export function MusicShell({
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
   // 3.22: the number of songs waiting, as a badge on Queue (Music Assistant's full count, else the visible window).
   const queueCount=bluetoothActive?0:Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
+  // 3.23: songs that keep playing or track radio add to the queue arrive with an animation and a short note.
+  const queueSeen=useRef(null),[queueAdded,setQueueAdded]=useState({ids:new Set(),count:0,by:null,at:0});
+  const queueIds=(playback?.queue||[]).map(t=>t.id).filter(id=>id&&id!=='none');
+  const queueKey=queueIds.join('|');
+  useEffect(()=>{
+   const seen=queueSeen.current;queueSeen.current={ids:new Set(queueIds),queueId:playback?.queueId||null};
+   if(!seen||seen.queueId!==(playback?.queueId||null))return;
+   const fresh=queueIds.filter(id=>!seen.ids.has(id));
+   // Only additions after the songs already known (a replaced queue has nothing in common and is not an addition).
+   if(!fresh.length||!queueIds.some(id=>seen.ids.has(id)))return;
+   const by=trackRadioOn(playback)?'radio':playback?.keepPlaying===true?'keep':null;
+   setQueueAdded({ids:new Set(fresh),count:fresh.length,by,at:Date.now()});
+  },[queueKey]);
+  useEffect(()=>{if(!queueAdded.count)return;const t=setTimeout(()=>setQueueAdded({ids:new Set(),count:0,by:null,at:0}),4000);return()=>clearTimeout(t);},[queueAdded.at]);
   // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
@@ -389,7 +403,7 @@ export function MusicShell({
             >
               <Icon name={id} />
               {tr(label)}
-              {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" aria-hidden="true" title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
+              {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" key={queueAdded.at||0} data-bump={queueAdded.count>0||undefined} aria-hidden="true" title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
             </button>
           ))}
         </nav>
@@ -667,10 +681,11 @@ export function MusicShell({
                   ? "Gedeelde simulatorwachtrij"
                   : "Music Assistant queue")}
               </span>
+              {queueAdded.count>0&&<span className="m2-queue-added" role="status" key={queueAdded.at}>{translateFormat(queueAdded.by==='radio'?'+{count} added by track radio':queueAdded.by==='keep'?'+{count} added by keep playing':'+{count} added',{count:queueAdded.count})}</span>}
             </div>
             <div className="m2-list">
               {(wall?playback.queue:playback.queue.slice(offset, offset + 3)).map((t, i) => (
-                <div className="m2-queue-row" key={t.id} data-current={(wall?i:offset+i)===playback.index}>
+                <div className="m2-queue-row" key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
                   <span>
                     {tr(offset + i === playback.index
                       ? "▶"

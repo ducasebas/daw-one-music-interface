@@ -2589,12 +2589,15 @@
   "{count} songs waiting": "{count} nummers in de wachtrij",
   "Finding songs": "Nummers zoeken",
   "Finding similar songs": "Vergelijkbare nummers zoeken",
-  "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.": "Wachtrij toont hoeveel nummers er wachten. Trackradio licht meteen op en beweegt terwijl hij nummers zoekt. De helderheidsschuif volgt de automatische helderheid en schakelt naar handmatig als je hem beweegt. De aan/uit-knop biedt ook scherm uit en herstarten. En de versterker blijft na hervatten, herstarten of een stroomuitval nooit meer per ongeluk stil.",
   "The two PINs are not the same.": "De twee pincodes zijn niet gelijk.",
   "Ready: tap Save PIN.": "Klaar: tik op Pincode opslaan.",
   "Enter your PIN. Playback remains available.": "Voer je pincode in. Afspelen blijft beschikbaar.",
   "Choose a PIN of 4 to 6 digits.": "Kies een pincode van 4 tot 6 cijfers.",
   "Enter the same digits again under Confirm PIN.": "Typ dezelfde cijfers nog een keer bij Pincode bevestigen.",
   "Use a PIN of 4 to 6 digits": "Gebruik een pincode van 4 tot 6 cijfers",
-  "Enter the same PIN of 4 to 6 digits twice": "Typ twee keer dezelfde pincode van 4 tot 6 cijfers"
+  "Enter the same PIN of 4 to 6 digits twice": "Typ twee keer dezelfde pincode van 4 tot 6 cijfers",
+  "+{count} added by track radio": "+{count} toegevoegd door trackradio",
+  "+{count} added by keep playing": "+{count} toegevoegd door blijven spelen",
+  "+{count} added": "+{count} toegevoegd",
+  "After a cold start the screen stays awake for at least 15 minutes, and screen rest and screen off count from then. Songs added by keep playing or track radio slide into the queue with a short note, and the Queue count pops.": "Na een koude start blijft het scherm minstens 15 minuten wakker, en schermrust en scherm uit tellen pas vanaf dan. Nummers die blijven spelen of trackradio toevoegt schuiven de wachtrij in met een korte melding, en het wachtrijgetal popt op."
 }

@@ -17,6 +17,8 @@ export function useTrackRadio(playback){
  const waiting=Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
  return {on:state.on,seed:playback?.radioSeed||state.memory?.seed||null,filling:state.on&&waiting===0};
 }
+/** Whether track radio is on, without a hook (for code that only reads it). */
+export function trackRadioOn(playback){return radioMemory(remembered,playback).on;}
 export function TrackRadioBadge({playback}){
  const {on,seed,filling}=useTrackRadio(playback);
  if(!on)return null;

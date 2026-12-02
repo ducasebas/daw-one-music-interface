@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.01-radio.4",
-  label: "GUI 3.22.0 · RADIO",
+  id: "2026.12.02-radio.5",
+  label: "GUI 3.23.0 · RADIO",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Queue shows how many songs wait. Track radio lights up at once and animates while it finds songs. The brightness slider follows automatic brightness and switches to manual when you move it. The power button also offers screen off and restart. And the amplifier is never left silent by accident after a resume, restart or power cut.",
+  notes: "After a cold start the screen stays awake for at least 15 minutes, and screen rest and screen off count from then. Songs added by keep playing or track radio slide into the queue with a short note, and the Queue count pops.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

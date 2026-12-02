@@ -123,3 +123,12 @@ test('3.22 PIN: 4, 5 or 6 digits are accepted and verified; 3 or 7 digits and le
   for(const pin of ['482','4826193','48a6']){const s=new DeviceSecurity(pj(dir,'x'+pin));assert.throws(()=>s.setPin(pin,pin,request,response),/4 to 6 digits/);}
   assert.throws(()=>new DeviceSecurity(pj(dir,'m')).setPin('4826','4827',request,response),/4 to 6 digits twice/);
 });
+// 3.23: after a cold boot the screen stays awake at least 15 minutes; the rest timer counts from then.
+import {DeviceRuntime} from '../shared/runtime.js';
+test('3.23 cold boot: no screen rest during the hold, the timer starts after it, input still counts',()=>{
+  const t0=1_000_000,r=new DeviceRuntime(t0);r.displayTimeoutMs=120000;r.restHoldUntil=t0+15*60*1000;
+  r.dispatch({type:'tick'},t0+200000);assert.equal(r.device.displayAwake,true,'normal timeout passed, but the hold applies');
+  r.dispatch({type:'tick'},t0+15*60*1000+60000);assert.equal(r.device.displayAwake,true,'the timer counts from the end of the hold');
+  r.dispatch({type:'tick'},t0+15*60*1000+120001);assert.equal(r.device.displayAwake,false);
+  const n=new DeviceRuntime(t0);n.displayTimeoutMs=120000;n.dispatch({type:'tick'},t0+120001);assert.equal(n.device.displayAwake,false,'without a hold nothing changes');
+});
