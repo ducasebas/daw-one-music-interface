@@ -2,17 +2,21 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.26.0 TUNE — merged, publication in progress
+## GUI 3.26.1 TUNE (hotfix) — prepared, not pushed
+
+The scope is in [hotfix-3-26-1.md](hotfix-3-26-1.md): the volume fallback uses the selected player from Music Assistant's player list. Light path. It needs the owner's approval before it is pushed.
+
+## GUI 3.26.0 TUNE — published and installed
 
 - **Merges.**
   - PR #48 merged as `321881d`. Its two red Chromium shards were then fixed in tests on `main`, together with sharding CI over 8 runners; app code is unchanged.
-  - PR #49 merged as `8facf21`, fixing the last test (workbench volume within the safe drag level). CI on `8facf21` passed in full.
-- **Publication of `8facf21`.**
+  - PR #49 merged as `8facf2152b3320016d4d65fe517fe88a4b594558` (the last test fix). CI on `8facf21` passed in full.
+- **Publication.**
   - The publish job signed it and created release `ota-preview-8facf21…`, which is non-draft and has all three assets.
-  - The channel check failed: the GitHub release list, both authenticated and anonymous, did not include the release after more than 35 minutes, not even after the owner edited it. The channel still selected 3.25.0.
-- **Next step.** This record is committed to trigger a fresh signed publication.
-
-Built on 2 December 2026 on `claude/bouw-3-10-polish-3zwk5f`. The scope is in [update-3-26-0.md](update-3-26-0.md). This is a deliberate system update: the installed planner chooses system maintenance.
+  - The channel check failed because of a GitHub incident from about 16:55 UTC (database-related; Actions, webhooks and lists were delayed). The release list did not include the release until 18:13 UTC.
+  - Then the channel selected `2026.12.02-tune.1`, commit `8facf21`, with no failed candidates (checked independently from this session).
+  - PR #50, a docs-only republish, was closed unmerged, so devices are not offered a second build.
+- **Installed.** The owner reported 3.26.0 installed on 2 December 2026 ("installeren is gelukt"). It was a deliberate system update. The local volume control was still missing; see 3.26.1.
 
 ### Owner's instructions so far
 

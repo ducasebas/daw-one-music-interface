@@ -2660,5 +2660,5 @@
   "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.": "Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.",
   "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.": "Move the device closer to TuneBox, away from Wi-Fi routers and microwaves.",
   "Bluetooth always compresses audio. For full quality, play through Music Assistant.": "Bluetooth always compresses audio. For full quality, play through Music Assistant.",
-  "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen.": "Bluetooth now plays sound and has play, pause and skip on TuneBox. The volume slides freely up to 60 % and goes higher one step at a time. Larger, shorter wizards, a tap stops track radio, and the GPU draws the screen."
+  "The volume control on TuneBox is back when Music Assistant reports the level only in its player list.": "The volume control on TuneBox is back when Music Assistant reports the level only in its player list."
 }
