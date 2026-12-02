@@ -2,6 +2,16 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.23.0 RADIO — approved
+
+### Approval
+
+On 2 December 2026 the owner approved with "yes". The scope is in [update-3-23-0.md](update-3-23-0.md):
+- the cold-boot screen hold of 15 minutes, with the rest and screen-off timers counting from its end;
+- an animation for songs added by keep playing or track radio.
+
+The approval covers the review branch, required CI, merge and signed preview publication. It authorizes no hardware experiment.
+
 ## GUI 3.22.0 RADIO — published
 
 Merged via PR #44 as `69e0e1aa24b49d8799db8b39b1bd5a6cf54a2901` on 1 December 2026, after all six PR CI jobs passed on head `7d080f5`. The publish workflow passed, including its channel check.
