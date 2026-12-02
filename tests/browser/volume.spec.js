@@ -339,10 +339,11 @@ test("scaled workbench volume uses the same touch geometry as the product", asyn
     inset = (12 * b.width) / logical;
   await gesture(page, [
     [b.x + inset, b.y + b.height / 2],
-    [b.x + inset + (b.width - 2 * inset) * 0.43, b.y + b.height / 2],
+    [b.x + inset + (b.width - 2 * inset) * 0.2, b.y + b.height / 2],
   ]);
-  // Subpixel touch coordinates quantize by up to one percentage step across engines.
-  await expect.poll(async () => Math.abs((await volume(page))-75)).toBeLessThanOrEqual(1);
+  // Subpixel touch coordinates quantize by up to one percentage step across engines. 3.26: the drag stays below the
+  // default safe level (60 %), above which the volume only goes up in steps.
+  await expect.poll(async () => Math.abs((await volume(page))-52)).toBeLessThanOrEqual(1);
 });
 
 test("mute greys both volume presentations without changing the stored volume or position", async ({
