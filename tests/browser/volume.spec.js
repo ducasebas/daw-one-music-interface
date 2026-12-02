@@ -7,14 +7,19 @@ async function start(page) {
       await (await page.request.get("/api/updates")).json()
     ).controlToken,
   };
+  await page.request.post("/api/reset", {
+    headers,
+    data: { kind: "preferences", confirmed: true },
+  });
   const p = await (await page.request.get("/api/preferences")).json();
-  await page.request.post("/api/preferences", {
+  const saved = await page.request.post("/api/preferences", {
     headers,
     data: {
       revision: p.revision,
-      patch: { prefs: { ...p.prefs, volumeDragLimit: 100 } },
+      patch: { setupCompleted: true, prefs: { ...p.prefs, startupAnimation: "off", volumeDragLimit: 100 } },
     },
   });
+  expect(saved.ok()).toBe(true);
   await page.request.post("/api/scenario", { data: { name: "Playback" } });
   await page.request.post("/api/event", {
     data: { type: "volume", value: 32 },
