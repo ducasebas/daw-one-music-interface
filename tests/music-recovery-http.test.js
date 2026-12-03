@@ -9,7 +9,8 @@ import {bootId} from '../server/boot-rooms.js';
 
 test('the real backend automatically pauses its own amplifier, lifts that pause once Music Assistant is back, and sends no room commands',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'tunebox-ma-recovery-')),socket=join(directory,'manager.sock'),calls=[];
- const manager=createServer(c=>{let raw='';c.on('data',chunk=>{raw+=chunk;if(!raw.includes('\n'))return;const request=JSON.parse(raw);calls.push(request);c.end(JSON.stringify({ok:true,result:request.command==='local-standby'?{muted:request.args.enabled}:{managed:true,configured:false,setupComplete:true}})+'\n');});});
+ const peers=new Set(),closing=new WeakSet();
+ const manager=createServer(c=>{peers.add(c);c.on('close',()=>peers.delete(c));c.on('error',e=>{assert.ok(closing.has(c)&&['ECONNRESET','EPIPE'].includes(e.code),'Unexpected manager socket error: '+e.code);});let raw='';c.on('data',chunk=>{raw+=chunk;if(!raw.includes('\n'))return;const request=JSON.parse(raw);calls.push(request);c.end(JSON.stringify({ok:true,result:request.command==='local-standby'?{muted:request.args.enabled}:{managed:true,configured:false,setupComplete:true}})+'\n');});});
  // Same boot as before: the boot-time amplifier restore is covered in music-recovery.test.js.
  writeFileSync(join(directory,'local-pause.json'),JSON.stringify({schema:1,bootId:bootId(),standby:false}));
  await new Promise(r=>manager.listen(socket,r));
@@ -28,6 +29,7 @@ process.on('message',m=>{if(m.action==='offline'){online=false;current?.close();
 `);
  const launch=()=>spawn(process.execPath,['--import',preload,'server/index.js'],{env:{...process.env,NODE_ENV:'production',HOST:'127.0.0.1',PORT:String(port),DAW_STATE_DIR:directory,DAW_PLAYBACK_MODE:'music-assistant',DAW_MANAGER_SOCKET:socket,MA_URL:'http://fixture.invalid:8095',MA_PLAYER_ID:'tb',MA_TOKEN:'',MA_TOKEN_FILE:'',MA_ALLOW_CONTROL:'true'},stdio:['ignore','ignore','pipe','ipc']});
  let child=launch();
+ const stopChild=async()=>{for(const peer of peers)closing.add(peer);child.kill('SIGTERM');if(child.exitCode===null)await new Promise(r=>child.once('exit',r));};
  let errors='';child.stderr.on('data',c=>errors+=c);const origin='http://127.0.0.1:'+port;
  const get=async path=>(await fetch(origin+path)).json();
  const post=(path,body,token)=>fetch(origin+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'X-TuneBox-Control':token}:{})},body:JSON.stringify(body)});
@@ -50,8 +52,8 @@ process.on('message',m=>{if(m.action==='offline'){online=false;current?.close();
   const resumed=await wait(async()=>{const s=await get('/api/state');return s.localControl.standby===false&&s;});assert.equal(resumed.localControl.needed,false);
   assert.deepEqual(calls.filter(c=>c.command==='local-standby'),[{command:'local-standby',args:{enabled:true}},{command:'local-standby',args:{enabled:false}}]);
   const records=await signal('stats');assert.equal(records.commands.some(c=>c.startsWith('players/cmd/')||c.startsWith('player_queues/cmd/')),false);
-  child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));child=launch();child.stderr.on('data',c=>errors+=c);
+  await stopChild();child=launch();child.stderr.on('data',c=>errors+=c);
   const restarted=await wait(async()=>{const s=await get('/api/state');return s.musicAssistant?.connected&&s;});assert.equal(restarted.localControl.standby,false);assert.equal(restarted.localControl.needed,false);
   assert.equal(calls.filter(c=>c.command==='local-standby').length,2,'nothing more after a restart');
- }finally{child.kill('SIGTERM');if(child.exitCode===null)await new Promise(r=>child.once('exit',r));await new Promise(r=>manager.close(r));rmSync(directory,{recursive:true,force:true});}
+ }finally{await stopChild();await new Promise(r=>manager.close(r));rmSync(directory,{recursive:true,force:true});}
 });
