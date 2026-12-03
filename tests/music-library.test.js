@@ -47,6 +47,23 @@ test("bounded library pages hide provider URI and expose safe thumbnail IDs", as
   await lib.browse({ kind: "albums" });
   assert.equal(calls.length, 1);
 });
+test('touch browsing requests twelve items and keeps its cache separate from compact pages',async()=>{
+ const {lib,s,calls}=fixture();
+ s.transport.command=async(c,a)=>{calls.push([c,a]);return Array.from({length:a.limit},(_,i)=>({...album,item_id:String(a.offset+i),uri:'library://album/'+(a.offset+i)}));};
+ const compact=await lib.browse({});const touch=await lib.browse({pageSize:12});
+ assert.equal(compact.items.length,3);assert.equal(touch.items.length,12);assert.equal(touch.limit,12);assert.equal(touch.hasMore,true);
+ assert.deepEqual(calls.map(c=>c[1].limit),[4,13]);
+ await lib.browse({pageSize:12});assert.equal(calls.length,2);
+ const next=await lib.browse({pageSize:12,offset:12});assert.equal(next.offset,12);assert.equal(calls.at(-1)[1].offset,12);
+ for(const size of [0,4,50,1000,3.5,'12'])await assert.rejects(lib.browse({pageSize:size}),/query|bibliotheek/);
+});
+test('touch source filtering retains the unreturned lookahead item for the next page',async()=>{
+ const {lib,s}=fixture(),rows=Array.from({length:45},(_,i)=>({...album,item_id:String(i),uri:'library://album/'+i,name:'Album '+i,provider_mappings:[{provider_domain:i%2?'spotify':'tidal'}]}));
+ s.transport.command=async(_c,a)=>rows.slice(a.offset,a.offset+a.limit);
+ const first=await lib.browse({source:'spotify',pageSize:12});assert.equal(first.items.length,12);assert.equal(first.hasMore,true);assert.equal(first.nextOffset,25);
+ const next=await lib.browse({source:'spotify',pageSize:12,offset:first.nextOffset});assert.equal(next.items[0].name,'Album 25');assert.equal(next.items.length,10);assert.equal(next.hasMore,false);
+ assert.equal(new Set([...first.items,...next.items].map(i=>i.id)).size,22);
+});
 test('favorites use registered server items and clear catalogue cache after acknowledgement',async()=>{
  const {lib,calls,s}=fixture();const page=await lib.browse({});await lib.favorite(page.items[0].id,true);assert.deepEqual(calls.at(-1),['music/favorites/add_item',{item:album.uri}]);assert.equal(lib.pages.size,0);
  await lib.favorite(page.items[0].id,false);assert.deepEqual(calls.at(-1),['music/favorites/remove_item',{media_type:'album',library_item_id:'1'}]);

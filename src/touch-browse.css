@@ -1,0 +1,36 @@
+/* Browse headings repeat the selected header tab. Give that row back to the library. */
+.music2.clean-browse{grid-template-rows:58px minmax(0,1fr) 76px}
+.music2.clean-browse>.m2-content{grid-row:2}
+.music2.clean-browse>.m2-player{grid-row:3}
+.music2[data-panel="wall-16-10"].clean-browse:not(.compact-header):not([data-header-layout="overlay"]){grid-template-rows:112px minmax(0,1fr) 178px}
+
+/* A single scroll surface; controls size themselves instead of overlapping the first result. */
+.music2[data-panel="wall-16-10"] .live-library-main{grid-template-rows:auto minmax(0,1fr) auto;gap:12px;overflow:hidden}
+.music2[data-panel="wall-16-10"] .live-library-main:has(.live-search-filters){grid-template-rows:auto auto minmax(0,1fr) auto}
+.music2[data-panel="wall-16-10"] .live-library-results{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--accent) transparent;scroll-padding-bottom:16px}
+.music2[data-panel="wall-16-10"] .live-media-grid{height:auto;grid-auto-rows:minmax(220px,auto);align-content:start;padding-bottom:12px}
+.music2[data-panel="wall-16-10"] .live-library-footer{min-height:56px}
+.music2[data-panel="wall-16-10"] .live-search-field{min-width:0}
+
+/* Keep the query above suggestions, with no second Search title. Only the list scrolls. */
+.search-keyboard.fullscreen-keyboard .keyboard-entry{flex:0 0 62px;min-height:62px;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
+.search-keyboard .keyboard-entry input{min-width:0;width:100%;height:62px;box-sizing:border-box}
+.search-keyboard .keyboard-entry button{min-width:80px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px}
+.search-keyboard.fullscreen-keyboard .keyboard-suggestions{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.search-keyboard .keyboard-suggestions button{grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto;column-gap:12px}
+.search-keyboard .keyboard-suggestions button>.tb-icon{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--accent)}
+
+/* Dempen shares the existing readout. Transport and the large step targets keep their size. */
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]{display:flex;gap:12px}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.m2-current{flex:1 1 0;min-width:140px}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.m2-transport{flex:0 0 284px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player[data-combined-mute]>.m2-transport{flex-basis:304px}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.touch-volume:not([data-compact]){flex:1 1 0;min-width:0;gap:8px}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-slider{flex:1 1 0;width:auto;min-width:0}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] button.touch-volume-readout{flex:0 0 76px;width:76px;min-width:76px;min-height:76px;max-width:76px;padding:4px 0!important;gap:4px;border:0!important;background:transparent;color:inherit;border-radius:12px;align-items:center;justify-content:center}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-readout>span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1.2;min-height:20px}
+.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-track{left:18px;right:18px}
+.touch-volume-step{touch-action:none}
+.touch-volume[data-mute-holding] .touch-volume-step{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.touch-volume-readout[aria-pressed=true]{color:var(--accent)!important}
+.touch-volume-readout:focus-visible{outline:3px solid var(--accent);outline-offset:3px}

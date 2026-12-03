@@ -41,8 +41,8 @@ test('track radio starts in one tap, keeps the song, shows a label and stays lit
  await page.goto(url);
  const radio=page.locator('.m2-player>.m2-radio');await expect(radio).toHaveAttribute('aria-pressed','false');
  await radio.click();
- await expect(radio).toHaveAttribute('aria-pressed','true');await expect(radio).toContainText('Track radio');
- const badge=page.locator('.m2-track .track-radio-badge');await expect(badge).toContainText('Track radio');await expect(badge).toContainText('from Skinny Love');
+ await expect(radio).toHaveAttribute('aria-pressed','true');await expect(radio).toContainText('Radio');
+ const badge=page.locator('.m2-track .track-radio-badge');await expect(badge).toContainText('Radio');await expect(badge).toContainText('from Skinny Love');
  await page.waitForTimeout(700);await page.screenshot({path:test.info().outputPath('track-radio.png')});
  // A tap while it is on shows what it is based on, without starting anything.
  // Music Assistant fills the queue with the radio songs (old window still in the reply), then plays on.
@@ -90,7 +90,7 @@ test('Queue shows how many songs wait, and track radio animates while songs are 
  await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveCount(0);
  box.queue=[song('q1','Skinny Love'),song('r2','Holocene'),song('r3','Re: Stacks')];
  await expect(page.locator('.track-radio-badge')).not.toHaveAttribute('data-loading','true',{timeout:10000});
- await expect(radio).not.toHaveAttribute('data-loading','true');await expect(radio).toContainText('Track radio');
+ await expect(radio).not.toHaveAttribute('data-loading','true');await expect(radio).toContainText('Radio');
 });
 test('the power dialog offers screen off and a hold-to-restart next to power off',async({page})=>{
  await prefs(page);await page.goto(url);

@@ -592,6 +592,7 @@ app.get("/api/library", async (q, r) => {
         parent: q.query.parent || "",
         favorite: q.query.favorite === "true",
         source:q.query.source||"all",
+        pageSize:Number(q.query.pageSize||3),
       }),
     );
   } catch {

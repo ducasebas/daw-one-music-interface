@@ -235,6 +235,9 @@ export function MusicShell({
     (snapshot.outputVolume?.supported?!offline:control) &&
     Number.isFinite(volume) &&
     (snapshot.outputVolume?.supported||simulated || playback.capabilities?.includes("volume_set"));
+  const hasMute=!!snapshot.outputVolume?.supported||!bluetoothActive&&(simulated||["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)));
+  const canMute=snapshot.outputVolume?.supported?!offline&&!mutePending:control&&!pending&&hasMute;
+  const toggleMute=()=>{if(canMute)return snapshot.outputVolume?.supported?localMute():command({type:'mute',value:!muted});};
   const animation = useRef(null);
   const returnTo = useRef({ page: "discover", detail: null });
   const [direction, setDirection] = useState("crossfade");
@@ -361,7 +364,7 @@ export function MusicShell({
   );
   return (
     <main
-      className={"music2"+(page==="settings"&&(wall||settingsPage>=12)?" immersive-settings":"")+(page==="settings"&&wall?" compact-header":"")}
+      className={"music2"+(page==="settings"&&(wall||settingsPage>=12)?" immersive-settings":"")+(page==="settings"&&wall?" compact-header":"")+(wall&&!detail&&['discover','library','search'].includes(page)?' clean-browse':'')}
       data-panel={wall ? "wall-16-10" : "legacy-wide"}
       onContextMenu={e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();}}
       onDragStart={e=>{if(e.target.tagName==='IMG')e.preventDefault();}}
@@ -442,7 +445,7 @@ export function MusicShell({
           <Icon name="settings" />{(deviceUpdates?.info?.available||security?.enabled&&!security.unlocked)&&<i className="attention-dot"/>}
         </button>
       </header>
-      <div className="m2-heading" data-detail={detail?"true":undefined}>
+      {(detail||!wall||!['discover','library','search'].includes(page))&&<div className="m2-heading" data-detail={detail?"true":undefined}>
         <div>
           {detail && (
             <button
@@ -457,10 +460,7 @@ export function MusicShell({
               <Icon name="back" />
             </button>
           )}
-          <h1>{tr(title)}</h1>
-          {page === "discover" && !detail && (
-            <span>{tr("Jouw volgende ontdekking.")}</span>
-          )}
+          {(detail||!['discover','library','search'].includes(page))&&<h1>{tr(title)}</h1>}
         </div>
         <div className="m2-version-status" hidden={wall}>
           <div className="m2-build-boot">
@@ -486,7 +486,7 @@ export function MusicShell({
                 : "● MUSIC ASSISTANT · LIVE BIBLIOTHEEK")}
           </small>
         </div>
-      </div>
+      </div>}
       <section
         className="m2-content"
         aria-label={tr(title)}
@@ -824,7 +824,7 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!bluetoothActive&&<LocalControl showDialog={startupReady} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer className="m2-player">
+      <footer className="m2-player" data-combined-mute={wall&&hasMute||undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -904,17 +904,13 @@ export function MusicShell({
         >
           <Icon name="infinity" />
         </button>}
-        {(!bluetoothActive||snapshot.outputVolume?.supported)&&<button
+        {!wall&&hasMute&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
           aria-busy={mutePending||pendingAction==='mute'}
           aria-pressed={!!muted}
-          disabled={
-            snapshot.outputVolume?.supported?offline||mutePending:!control ||
-            pending ||
-            (!simulated && !["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)))
-          }
-          onClick={() => snapshot.outputVolume?.supported?localMute():command({ type: "mute", value: !muted })}
+          disabled={!canMute}
+          onClick={toggleMute}
         >
           <Icon name={muted ? "mute" : "volume"} />
         </button>}
@@ -922,6 +918,9 @@ export function MusicShell({
           scope={volumeScope(snapshot)}
           value={volume}
           muted={muted}
+          onMute={wall&&hasMute?toggleMute:undefined}
+          muteBusy={mutePending||pendingAction==='mute'}
+          muteDisabled={!canMute}
           target={volumeRequests.target}
           onValue={volumeRequests.request}
           disabled={!canVolume}

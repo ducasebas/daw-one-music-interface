@@ -20,7 +20,7 @@ test('MA outage and a missing local player do not disable local volume or mute',
  await expect(slider).toHaveAttribute('aria-valuenow','12');await expect(slider).toHaveAttribute('aria-disabled','false');
  await slider.focus();await page.keyboard.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','17');
  expect(f.calls.at(-1)).toEqual({type:'volume',value:17,outputId:sessionId,sourceId:null});
- await expect(footer.locator('.m2-mute')).toBeEnabled();await footer.locator('.m2-mute').click();await expect(footer.locator('.m2-mute')).toHaveAttribute('aria-pressed','true');
+ await expect(footer.locator('button.touch-volume-readout')).toBeEnabled();await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.at(-1)).toEqual({type:'mute',value:true,outputId:sessionId,sourceId:null});
 });
 test('a pending skip and changing group leave the amplifier controls usable and local',async({page})=>{
@@ -30,7 +30,7 @@ test('a pending skip and changing group leave the amplifier controls usable and 
  f.state.controlTarget={playerId:'remote',revision:'b'.repeat(64)};await emit(page,f.state);
  const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');
  await slider.focus();await page.keyboard.press('ArrowLeft');await expect(slider).toHaveAttribute('aria-valuenow','7');
- await footer.locator('.m2-mute').click();await expect(footer.locator('.m2-mute')).toHaveAttribute('aria-pressed','true');
+ await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.filter(e=>['mute','volume'].includes(e.type)).every(e=>e.outputId===sessionId&&!e.target)).toBe(true);release();
 });
 test('a manager restart cancels an active drag and ignores its old reply',async({page})=>{

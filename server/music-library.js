@@ -143,11 +143,13 @@ export class MusicLibrary {
     parent = "",
     favorite = false,
     source = "all",
+    pageSize = 3,
   }) {
     if (this.service.status !== "connected")
       throw Error("Music Assistant is niet verbonden");
     if (
-      !(mediaKinds.includes(kind) || (kind === "all" && q.trim())) || !musicSources.includes(source) ||
+      typeof q !== "string" || !(mediaKinds.includes(kind) || (kind === "all" && q.trim())) || !musicSources.includes(source) ||
+      ![3,12].includes(pageSize) ||
       !Number.isInteger(offset) ||
       offset < 0 ||
       offset > 100000 ||
@@ -155,9 +157,10 @@ export class MusicLibrary {
       q.length > 120
     )
       throw Error("Ongeldige bibliotheekquery");
-    const key = JSON.stringify([kind, q, offset, parent, favorite, source]);
+    const key = JSON.stringify([kind, q, offset, parent, favorite, source, pageSize]);
     const cached = this.pages.get(key);
     if (cached && Date.now() - cached.at < 20000) return cached.result;
+    const page = q.trim() && !parent ? searchPage : pageSize;
     let raw,nextOffset,sourceMore;
     if (parent) {
       const item = this.get(parent);
@@ -176,7 +179,7 @@ export class MusicLibrary {
         },
         { maxItems: 1000 },
       );
-      raw = (Array.isArray(rows) ? rows : []).slice(offset, offset + 4);
+      raw = (Array.isArray(rows) ? rows : []).slice(offset, offset + page + 1);
     } else if (q.trim()) {
       // 3.17.6: search shows real result pages (12 at a time) and can be filtered to one kind.
       const types = kind === "all" ? ["tracks","albums","artists","playlists","radios"] : [kind];
@@ -190,16 +193,16 @@ export class MusicLibrary {
         .slice(offset, offset + searchPage + 1);
     } else if(source!=='all'){
       raw=[];let cursor=offset,ended=false;
-      for(let pass=0;pass<10&&raw.length<4&&!ended;pass++){
+      for(let pass=0;pass<10&&raw.length<page+1&&!ended;pass++){
         const response=await this.service.transport.command(`music/${kind}/library_items`,{limit:20,offset:cursor,...(favorite?{favorite:true}:{})});const rows=Array.isArray(response)?response:response?.items;if(!Array.isArray(rows))throw Error('Unexpected library response');
-        for(let i=0;i<rows.length;i++){if(mediaSources(rows[i]).includes(source)){raw.push(rows[i]);if(raw.length===4){nextOffset=cursor+i;break;}}}
-        if(raw.length<4){cursor+=rows.length;nextOffset=cursor;ended=rows.length<20;}
+        for(let i=0;i<rows.length;i++){if(mediaSources(rows[i]).includes(source)){raw.push(rows[i]);if(raw.length===page+1){nextOffset=cursor+i;break;}}}
+        if(raw.length<page+1){cursor+=rows.length;nextOffset=cursor;ended=rows.length<20;}
       }
-      sourceMore=raw.length>3||!ended;
+      sourceMore=raw.length>page||!ended;
     } else
       raw = await this.service.transport.command(
         `music/${kind}/library_items`,
-        { limit: 4, offset, ...(favorite ? { favorite: true } : {}) },
+        { limit: page + 1, offset, ...(favorite ? { favorite: true } : {}) },
       );
     if(source!=='all'&&(parent||q.trim()))raw=(Array.isArray(raw)?raw:raw?.items||[]).filter(i=>mediaSources(i).includes(source));
     const list = Array.isArray(raw)
@@ -208,7 +211,6 @@ export class MusicLibrary {
         ? raw.items
         : null;
     if (!list) throw Error("Onverwacht bibliotheekantwoord");
-    const page = q.trim() && !parent ? searchPage : 3;
     const result = {
       items: list
         .slice(0, page)

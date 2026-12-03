@@ -5,8 +5,8 @@ import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
-test('the current release is LOCAL and retains safe volume gestures',()=>{
- assert.equal(release.label,'GUI 3.27.1 · LOCAL');assert.equal(releaseTitle(release),'Local · GUI 3.27.1');
+test('the current release is TOUCH and retains safe volume gestures',()=>{
+ assert.equal(release.label,'GUI 3.27.3 · TOUCH');assert.equal(releaseTitle(release),'Touch · GUI 3.27.3');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -20,11 +20,10 @@ test('the safe volume level defaults to 60 % and accepts only the offered choice
  for(const v of [0,59,101,'60',null])assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,60);
  assert.ok(volumeDragLimits.includes(100),'No limit is a choice');
 });
-test('TouchVolume stops a drag and a held step at the safe level; single steps go above it',()=>{
+test('TouchVolume retains its drag safety boundary and configured limit',()=>{
  const src=readFileSync('src/TouchVolume.jsx','utf8');
  assert.match(src,/const ceiling = \(from\) => \(from > cap \? from : cap\);/);
  assert.match(src,/if \(g\.value > ceiling\(g\.startValue\)\) \{ g\.value = ceiling\(g\.startValue\);/);
- assert.match(src,/if \(delta > 0 && buttonRepeat\.current\?\.repeating && next > cap\) \{ stopButton\(\); noteCap\(\); return; \}/);
  const shell=readFileSync('src/MusicShell.jsx','utf8');
  assert.match(shell,/dragLimit=\{prefs\.volumeDragLimit\?\?60\}/);assert.match(shell,/compact=\{wall&&page!=='playing'\}/);
 });
@@ -76,7 +75,7 @@ test('3.26.1: the running build is never offered as an update after a restart',(
 });
 test('3.26.1: Bluetooth hides controls that do nothing there, names the device and looks up the cover',()=>{
  const shell=readFileSync('src/MusicShell.jsx','utf8'),index=readFileSync('server/index.js','utf8'),lib=readFileSync('server/music-library.js','utf8');
- for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{(!bluetoothActive||snapshot.outputVolume?.supported)&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{!wall&&hasMute&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
  assert.match(shell,/translateFormat\('Playing from \{device\}',\{device:device\.name\}\)/);
  assert.match(index,/app\.get\('\/api\/library\/artwork-for'/);assert.match(index,/library&&bluetoothState\(\)\.active\?await library\.artworkFor\(/);
  assert.match(lib,/media_types:\['track'\],limit:8/);

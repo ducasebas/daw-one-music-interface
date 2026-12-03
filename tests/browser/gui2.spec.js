@@ -127,7 +127,7 @@ test("GUI2 reduced motion and delayed command feedback keep navigation available
   ).toBeDisabled();
   await page.getByRole("button", { name: "My music", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "My music", exact: true }),
+    page.getByRole("region", { name: "My music", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".m2-player-status")).toHaveAttribute(
     "data-feedback",

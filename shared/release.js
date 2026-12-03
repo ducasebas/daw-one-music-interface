@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.03-local.1",
-  label: "GUI 3.27.1 · LOCAL",
+  id: "2026.12.03-touch.1",
+  label: "GUI 3.27.3 · TOUCH",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Volume and mute always control the amplifier in this TuneBox, independently of Music Assistant, the selected room or a busy setup task. One-time quiet setup fixes the Music Assistant input level; music and multiroom stay available through Music Assistant. Other players keep their volume. Requires a device-service refresh and starts local volume at 0 after setup.",
+  notes: "More room for precise volume: hold minus and plus together to mute, or tap the percentage. Shorter Radio label, clean browse pages, touch scrolling through twelve library items and a search field that stays above tappable song suggestions. Keeps independent local volume and the calm installer. Does not change multiroom audio timing.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

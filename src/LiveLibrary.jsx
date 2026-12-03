@@ -43,7 +43,7 @@ export function LiveLibrary({
     [error, setError] = useState(""),
     [pending, setPending] = useState(false),
     [message, setMessage] = useState(""),[pendingId,setPendingId]=useState(null),[replaceChoice,setReplaceChoice]=useState(null),[keyboardCycle,setKeyboardCycle]=useState(0);
-  const mounted = useRef(true);
+  const mounted = useRef(true),resultsRef=useRef(null);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const generation = useRef(0),
     lock = useRef(false),
@@ -59,6 +59,7 @@ export function LiveLibrary({
   const searching = view === "search" && !parent;
   const term = view === "search" ? searchTerm(q) : "";
   const type = searching && term ? searchType : kind;
+  useEffect(()=>{if(resultsRef.current)resultsRef.current.scrollTop=0;},[view,kind,offset,parent?.id,source,favorite,term]);
   useEffect(() => {
     const id = ++generation.current,
       abort = new AbortController();
@@ -92,6 +93,7 @@ export function LiveLibrary({
             offset: String(offset),
           });
           if (term) params.set("q", term);
+          if (touch) params.set('pageSize','12');
           if (parent) params.set("parent", parent.id);
           if (favorite) params.set("favorite", "true");
           if(source!=="all")params.set("source",source);
@@ -133,6 +135,7 @@ export function LiveLibrary({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: item.id, option, ...(confirmReplace ? {confirmReplace: true} : {}) }),
+        signal:AbortSignal.timeout(15000),
       });
       const data = await r.json();
       // Music is waiting in the queue: ask before throwing it away.
@@ -243,7 +246,7 @@ export function LiveLibrary({
         )}
       </div>
       {searching&&term&&<div className="live-search-filters" role="group" aria-label={tr('Filter results')}>{searchKinds.map(([id,label])=><button key={id} aria-pressed={searchType===id} onClick={()=>change({searchType:id,offset:0})}>{tr(label)}</button>)}</div>}
-      <div className="live-library-results" aria-busy={loading}>
+      <div className="live-library-results" ref={resultsRef} aria-busy={loading}>
         {searching && searchTooShort(q) && <p className="live-search-hint" role="status">{tr("Type at least 3 characters")}</p>}
         {loading && !result.items.length ? (
           <p role="status">{tr("Muziek laden…")}</p>
