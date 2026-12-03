@@ -17,13 +17,14 @@ export function bluetoothController({run,directory='/run/daw-one-bluetooth',jour
  async function closePairing(){remove(directory+'/window.json');remove(directory+'/decision.json');await adapter('close').catch(()=>{});}
  return {
   active:()=>!!session(),
-  async start(limit){
+  async start(limit,{fixedOutput=false}={}){
    const config=read(configuration,{});if(!config.verified||config.output!=='plughw:CARD=LouderRaspberry,DEV=0')throw Error('Install and verify the local Bluetooth receiver first');
    if(session())throw Error('Bluetooth is active or needs restoration; switch back to Music Assistant first');
    const current=await dsp.get(),controls=current.controls;if(!current.supported||blockingFaults(current.faults).length)throw Error('Resolve amplifier faults first');
-   const safe=bluetoothGainChanges(controls,controls,0,limit),saved={schema:1,sessionId:randomUUID(),units:[],controls:controls.filter(c=>/^Channel (Left|Right) Gain$/.test(c.name)),volume:0,limit};
+   const initial=fixedOutput?100:0;
+   const safe=bluetoothGainChanges(controls,controls,initial,limit),saved={schema:1,sessionId:randomUUID(),units:[],controls:controls.filter(c=>/^Channel (Left|Right) Gain$/.test(c.name)),volume:initial,limit,fixedOutput};
    for(const unit of units)if((await service('is-active',unit).catch(()=>'')).trim()==='active')saved.units.push(unit);
-   write(journal,saved);source({active:true,sessionId:saved.sessionId,phase:'starting',volume:0,limit});
+   write(journal,saved);source({active:true,sessionId:saved.sessionId,phase:'starting',volume:initial,limit});
    let step='amplifier';
    try{
     await dsp.set(safe);step='player';for(const unit of saved.units)await service('stop',unit);
@@ -31,7 +32,7 @@ export function bluetoothController({run,directory='/run/daw-one-bluetooth',jour
     step='radio';await rfkill('unblock','bluetooth').catch(()=>{});
     step='adapter';await service('start','daw-one-bluetooth-agent.service');await adapter('ready');
     step='audio';await service('start','daw-one-bluealsa.service');await service('start','daw-one-bluetooth-audio.service');
-    source({active:true,sessionId:saved.sessionId,phase:'active',volume:0,limit});return {active:true,volume:0};
+    source({active:true,sessionId:saved.sessionId,phase:'active',volume:initial,limit});return {active:true,volume:initial};
    }catch{source({active:true,phase:'recovery-required',volume:0,limit});await this.stop().catch(()=>{});throw Error(startFailure[step]);}
   },
   async stop({restartPlayers=true}={}){

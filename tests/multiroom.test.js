@@ -123,29 +123,29 @@ test('stale topology, static members, incompatible and high-volume joins cannot 
   await assert.rejects(()=>f.rooms.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true,revision}),/Rooms changed/);
   f.transport.players[1].available=true;await f.music.refresh();
   await assert.rejects(()=>f.act({action:'group',playerId:'pi',members:['airplay'],confirmed:true}),/compatible/);
-  f.transport.players[1].volume_level=75;
+  f.transport.players[0].volume_level=75;
   await assert.rejects(()=>f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true}),/volume limit/);
-  f.transport.players[0].group_members=['pi','rivo'];f.transport.players[0].static_group_members=['rivo'];f.transport.players[1].synced_to='pi';await f.music.refresh();
+  f.transport.players[0].volume_level=20;f.transport.players[0].group_members=['pi','rivo'];f.transport.players[0].static_group_members=['rivo'];f.transport.players[1].synced_to='pi';await f.music.refresh();
   await assert.rejects(()=>f.act({action:'group',playerId:'pi',members:[],confirmed:true}),/Permanent/);
   await assert.rejects(()=>f.act({action:'leave',playerId:'rivo',confirmed:true}),/Permanent/);
   assert.equal(f.writes().length,0);
  }finally{f.music.stop();}
 });
-test('room selection is view-only even in read-only mode and volume changes keep their explicit target',async()=>{
+test('room selection stays view-only and no room endpoint may change any player volume',async()=>{
  const f=await fixture({controlEnabled:false});try{
-  await f.act({action:'select',playerId:'rivo'});assert.equal(f.music.playerId,'rivo');assert.equal(f.writes().length,0);
-  await assert.rejects(()=>f.act({action:'volume',playerId:'pi',value:10}),/read-only/);
-  f.music.config.controlEnabled=true;await f.act({action:'volume',playerId:'pi',value:12});assert.deepEqual(f.writes().at(-1).args,{player_id:'pi',volume_level:12});assert.equal(f.music.playerId,'rivo');
-  await assert.rejects(()=>f.act({action:'volume',playerId:'rivo',value:41}),/limit/);
+  await f.act({action:'select',playerId:'rivo'});assert.equal(f.music.playerId,'rivo');
+  for(const playerId of ['pi','rivo'])for(const action of ['volume','mute']){
+   await assert.rejects(()=>f.act({action,playerId,value:action==='volume'?12:true}),/local amplifier/);
+  }
+  assert.equal(f.writes().length,0);
  }finally{f.music.stop();}
 });
-test('group volume and mute affect only group outputs; unmute checks each member ceiling',async()=>{
+test('legacy group volume and group mute requests never emit a volume command',async()=>{
  const f=await fixture();try{
   await f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true});
-  await f.act({action:'group-volume',playerId:'pi',value:40});const changes=f.writes().filter(c=>c.name.endsWith('volume_set'));assert.equal(changes.length,2);assert.ok(changes.every(c=>c.args.volume_level<=40));assert.deepEqual(changes.map(c=>c.args.player_id).sort(),['pi','rivo']);
-  await f.act({action:'group-mute',playerId:'pi',value:true});assert.equal(f.transport.players[0].volume_muted,true);assert.equal(f.transport.players[1].volume_muted,true);
-  f.transport.players[1].volume_level=70;await f.music.refresh();const before=f.writes().length;
-  await assert.rejects(()=>f.act({action:'group-mute',playerId:'pi',value:false}),/volume limit/);assert.equal(f.writes().length,before);
+  const before=f.writes().length;
+  for(const action of ['group-volume','group-mute'])await assert.rejects(()=>f.act({action,playerId:'pi',value:action==='group-volume'?40:true}),/local amplifier/);
+  assert.equal(f.writes().length,before);assert.equal(f.transport.players[1].volume_level,30);
  }finally{f.music.stop();}
 });
 test('moving the queue preserves playing or paused state and selects the confirmed destination',async()=>{
@@ -170,17 +170,17 @@ test('only one room mutation runs at a time, while reads remain available and co
   const waiting=new Promise(r=>release=r);f.transport.beforeCommand=async name=>{if(name==='players/cmd/set_members')await waiting;};
   const pending=f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true});
   await new Promise(r=>setTimeout(r,0));assert.equal((await f.rooms.read()).busy,true);
-  await assert.rejects(()=>f.act({action:'volume',playerId:'pi',value:1}),/in progress/);release();await pending;
-  f.transport.beforeCommand=async(name,args)=>{if(name==='players/cmd/volume_set'&&args.player_id==='rivo')throw Error('private upstream details');};
-  await assert.rejects(()=>f.act({action:'group-volume',playerId:'pi',value:5}),e=>e.message.includes('could not be confirmed')&&!e.message.includes('private'));
-  assert.equal(f.writes().filter(c=>c.name==='players/cmd/volume_set'&&c.args.player_id==='rivo').length,1);assert.equal(f.rooms.status().busy,false);
+  await assert.rejects(()=>f.act({action:'leave',playerId:'rivo',confirmed:true}),/in progress/);release();await pending;
+  f.transport.beforeCommand=async(name,args)=>{if(name==='players/cmd/set_members')throw Error('private upstream details');};
+  await assert.rejects(()=>f.act({action:'leave',playerId:'rivo',confirmed:true}),e=>e.message.includes('could not be confirmed')&&!e.message.includes('private'));
+  assert.equal(f.writes().filter(c=>c.name==='players/cmd/set_members').length,2);assert.equal(f.rooms.status().busy,false);
  }finally{release?.();f.music.stop();}
 });
 test('external room events refresh the inventory and disconnect prevents all room changes',async()=>{
  const f=await fixture();try{
   for(const listener of f.transport.listeners)listener({event:'player_updated',object_id:'rivo'});assert.ok(f.music.timer);
   f.music.failed('Connection lost');const count=f.writes().length;
-  await assert.rejects(()=>f.act({action:'volume',playerId:'pi',value:1}),/Connect Music Assistant/);assert.equal(f.writes().length,count);
+  await assert.rejects(()=>f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true}),/Connect Music Assistant/);assert.equal(f.writes().length,count);
  }finally{f.music.stop();}
 });
 
@@ -190,14 +190,17 @@ test('accepted commands remain pending until delayed player state arrives and bl
   const pending=f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true});await new Promise(r=>setTimeout(r,0));
   await assert.rejects(()=>f.music.control({type:'next'}),/Wait for the room change/);await assert.rejects(()=>f.music.selectPlayer('rivo'),/Wait for the room change/);
   release();await pending;assert.equal(f.music.roomCommandBusy,false);
-  const before=f.transport.command.bind(f.transport);f.transport.command=async(name,args,...rest)=>{if(name==='players/cmd/volume_set'){f.transport.calls.push({name,args});setTimeout(()=>{f.transport.players.find(p=>p.player_id===args.player_id).volume_level=args.volume_level;},180);return null;}return before(name,args,...rest);};
-  const started=Date.now();await f.act({action:'volume',playerId:'rivo',value:8});assert.ok(Date.now()-started>=150);assert.equal(f.rooms.status().rooms.find(p=>p.id==='rivo').volume,8);
+  assert.deepEqual(f.rooms.status().rooms.find(p=>p.id==='pi').members,['rivo']);
+  assert.equal(f.writes().filter(c=>c.name==='players/cmd/set_members').length,1);
+
  }finally{release?.();f.music.stop();}
 });
-test('an unconfirmed provider state is not reported as a successful room change and is never retried',async()=>{
+test('an unconfirmed group change is not reported as success and is never retried',async()=>{
  const f=await fixture();try{
-  f.rooms.settleMs=10;const base=f.transport.command.bind(f.transport);f.transport.command=async(name,args,...rest)=>{if(name==='players/cmd/volume_set'){f.transport.calls.push({name,args});return null;}return base(name,args,...rest);};
-  await assert.rejects(()=>f.act({action:'volume',playerId:'pi',value:7}),/could not be confirmed/);assert.equal(f.writes().length,1);assert.equal(f.rooms.status().rooms.find(p=>p.id==='pi').volume,20);assert.equal(f.music.roomCommandBusy,false);
+  f.rooms.settleMs=10;const base=f.transport.command.bind(f.transport);
+  f.transport.command=async(name,args,...rest)=>{if(name==='players/cmd/set_members'){f.transport.calls.push({name,args});return null;}return base(name,args,...rest);};
+  await assert.rejects(()=>f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true}),/could not be confirmed/);
+  assert.equal(f.writes().length,1);assert.deepEqual(f.rooms.status().rooms.find(p=>p.id==='pi').members,[]);assert.equal(f.music.roomCommandBusy,false);
  }finally{f.music.stop();}
 });
 
@@ -217,7 +220,7 @@ test('grouped member queue actions use the verified parent and respect the volum
  const f=await fixture();try{
   await f.act({action:'group',playerId:'pi',members:['rivo'],confirmed:true});await f.act({action:'select',playerId:'rivo'});
   const id=f.music.playback.queue[0].id;await f.music.control({type:'queue-select',id});assert.deepEqual(f.transport.calls.find(c=>c.name==='player_queues/play_index').args,{queue_id:'pi',index:id});
-  f.transport.players[0].volume_level=70;await f.music.refresh();const before=f.writes().length;await assert.rejects(()=>f.music.control({type:'play'}),/every affected room/);assert.equal(f.writes().length,before);
+  f.transport.players[0].volume_level=70;await f.music.refresh();const before=f.writes().length;await assert.rejects(()=>f.music.control({type:'play'}),/TuneBox/);assert.equal(f.writes().length,before);
  }finally{f.music.stop();}
 });
 test('joining existing music adds only the local TuneBox and preserves the leader, queue, members and volumes',async()=>{

@@ -68,7 +68,7 @@ test('song radio binds to the current server song, asks before replacing queued 
  assert.equal(f.calls.filter(([c])=>c==='player_queues/play_media').length,1);
 });
 test('song radio refuses a changed song, room, high/unknown volume, read-only player or unavailable source',async()=>{
- for(const edit of [f=>f.s.playback.volume=90,f=>f.s.playback.volume=null,f=>f.s.config.controlEnabled=false,f=>f.item.available=false,f=>f.item.uri='library://track/other',f=>f.s.transport.command=async()=>{f.s.playerId='other';return {current_item:{media_item:f.item}};}]){
+ for(const edit of [f=>{f.s.playback.volume=90;f.s.players[0].volume_level=90;},f=>{f.s.playback.volume=null;f.s.players[0].volume_level=null;},f=>f.s.config.controlEnabled=false,f=>f.item.available=false,f=>f.item.uri='library://track/other',f=>f.s.transport.command=async()=>{f.s.playerId='other';return {current_item:{media_item:f.item}};}]){
   const f=radioFixture();edit(f);await assert.rejects(()=>f.library.startRadio(f.key,{confirmReplace:true}));assert.equal(f.calls.some(([c])=>c==='player_queues/play_media'),false);
  }
 });

@@ -24,7 +24,8 @@ async function api(path,body){
 }
 
 function Remote(){
- const [phase,setPhase]=useState('opening'),[view,setView]=useState(null),[pending,setPending]=useState(''),[error,setError]=useState(''),[online,setOnline]=useState(true),[,setLang]=useState(lang);
+ const [phase,setPhase]=useState('opening'),[view,setView]=useState(null),[pending,setPending]=useState(''),[volumePending,setVolumePending]=useState(0),[error,setError]=useState(''),[online,setOnline]=useState(true),[,setLang]=useState(lang);
+ const latest=useRef(null);latest.current=view;
  const busy=useRef(false),pendingToken=useRef(null);
  // The TuneBox settings PIN is asked once, after scanning; the code stays valid on a typo.
  async function submitPin(pin){
@@ -46,6 +47,13 @@ function Remote(){
   connect();return()=>{closed=true;clearTimeout(retry);source?.close();};
  },[phase,apply]);
  async function act(label,path,body){
+  if(path==='/api/remote/event'&&view?.outputId&&['volume','mute'].includes(body.type)){
+   // A slow skip/search request cannot take away the local amplifier controls.
+   setVolumePending(n=>n+1);
+   try{const value=await api(path,{...body,outputId:view.outputId,sourceId:view.sourceId});if(latest.current?.outputId===view.outputId&&latest.current?.sourceId===view.sourceId)apply(value);return value;}
+   catch(e){if(e.state)apply(e.state);setError(e.message);return null;}
+   finally{setVolumePending(n=>Math.max(0,n-1));}
+  }
   if(busy.current)return null;busy.current=true;setPending(label);setError('');
   try{const event=path==='/api/remote/event'&&view?.controlTarget&&!view.bluetooth?{...body,target:view.controlTarget}:body;const value=await api(path,event);apply(value);return value;}
   catch(e){if(e.code==='queue-not-empty')return {queueChoice:true,upcoming:e.upcoming||0};if(e.status===401)setPhase('unpaired');if(e.state)apply(e.state);setError(e.message);return null;}
@@ -55,7 +63,7 @@ function Remote(){
  if(phase==='pin')return <PinEntry error={error} onSubmit={submitPin}/>;
  if(phase==='unpaired')return <main className="remote remote-unpaired"><h1>TuneBox</h1><h2>{t('Scan the QR code on TuneBox')}</h2><p>{t('On TuneBox, open Settings → Connections → Phone remote and choose Pair a phone.')}</p><p>{t('Your phone must be on the same Wi-Fi network as TuneBox.')}</p>{error&&<p role="alert" className="remote-error">{error}</p>}</main>;
  if(!view)return <main className="remote"><p className="remote-wait" role="status"><span className="remote-spinner" aria-hidden="true"/>{t('Opening TuneBox remote…')}</p></main>;
- return <Player view={view} pending={pending} error={error} online={online} act={act} onUnpaired={()=>setPhase('unpaired')}/>;
+ return <Player view={view} pending={pending} volumePending={volumePending>0} error={error} online={online} act={act} onUnpaired={()=>setPhase('unpaired')}/>;
 }
 
 const styleKeys={background:'--remote-bg',surface:'--remote-panel',text:'--remote-text',muted:'--remote-muted',accent:'--remote-accent',font:'--remote-font',radius:'--remote-radius'};
@@ -149,8 +157,9 @@ function PhoneName(){
  useEffect(()=>{api('/api/remote/session').then(s=>{setName(s.name||'');setOpen(typeof s.name==='string'&&['Phone','iPhone','iPad','Android phone'].includes(s.name));}).catch(()=>{});},[]);
  return <><button onClick={()=>setOpen(true)}>{t('Phone name')}</button>{open&&<div className="remote-sheet" role="dialog" aria-modal="true" aria-label={t('Phone name')}><h2>{t('Name this phone')}</h2><p>{t('Use a name you recognize in Party mode.')}</p><form onSubmit={async e=>{e.preventDefault();if(busy||!name.trim())return;setBusy(true);setError('');try{const s=await api('/api/remote/name',{name});setName(s.name);setOpen(false);}catch(e){setError(e.message);}finally{setBusy(false);}}}><input aria-label={t('Phone name')} value={name} maxLength={40} autoComplete="off" onChange={e=>setName(e.target.value)}/><button disabled={busy||!name.trim()}>{t(busy?'Saving…':'Save')}</button></form>{error&&<p role="alert">{error}</p>}<button disabled={busy} onClick={()=>setOpen(false)}>{t('Later')}</button></div>}</>;
 }
-function Player({view,pending,error,online,act,onUnpaired}){
+function Player({view,pending,volumePending,error,online,act,onUnpaired}){
  const p=view.playback,bt=view.bluetooth,disabled=!!pending||!online,volumeKnown=Number.isFinite(p.volume);
+ const volumeDisabled=view.outputId?!online:disabled;
  const [leave,setLeave]=useState(false);
  useTuneBoxStyle(view.style);
  const step=delta=>act(delta>0?'Volume up':'Volume down','/api/remote/event',{type:'volume',value:Math.max(0,Math.min(view.volumeLimit,(p.volume||0)+delta))});
@@ -170,14 +179,14 @@ function Player({view,pending,error,online,act,onUnpaired}){
    <button className="remote-main" aria-label={t(p.playing?'Pause':'Play')} disabled={disabled||bt} onClick={()=>act(p.playing?'Pause':'Play','/api/remote/event',{type:p.playing?'pause':'play'})}><Icon name={p.playing?'pause':'play'} size={44}/></button>
    <button aria-label={t('Next')} disabled={disabled||bt} onClick={()=>act('Next','/api/remote/event',{type:'next'})}><Icon name="next" size={34}/></button>
   </section>
-  <section className="remote-volume" aria-label={t('Volume')}>
-   <button aria-label={t('Volume down')} disabled={disabled||!volumeKnown||p.volume<=0} onClick={()=>step(-5)}>−</button>
+  <section className="remote-volume" aria-label={t('Volume')} aria-busy={volumePending}>
+   <button aria-label={t('Volume down')} disabled={volumeDisabled||!volumeKnown||p.volume<=0} onClick={()=>step(-5)}>−</button>
    <div className="remote-level"><div role="meter" aria-label={t('Volume')} aria-valuemin={0} aria-valuemax={view.volumeLimit} aria-valuenow={volumeKnown?p.volume:0}><span style={{width:`${volumeKnown&&view.volumeLimit?Math.min(100,p.volume/view.volumeLimit*100):0}%`}}/></div><small>{volumeKnown?`${p.volume}%`:'—'} · {t('limit')} {view.volumeLimit}%</small></div>
-   <button aria-label={t('Volume up')} disabled={disabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(5)}>+</button>
-   {!bt&&<button className="remote-mute" aria-pressed={p.muted} aria-label={t(p.muted?'Unmute':'Mute')} disabled={disabled} onClick={()=>act('Mute','/api/remote/event',{type:'mute',value:!p.muted})}><Icon name={p.muted?'mute':'volume'} size={26}/></button>}
+   <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(5)}>+</button>
+   {(!bt||view.outputId)&&<button className="remote-mute" aria-pressed={p.muted} aria-label={t(p.muted?'Unmute':'Mute')} disabled={volumeDisabled} onClick={()=>act('Mute','/api/remote/event',{type:'mute',value:!p.muted})}><Icon name={p.muted?'mute':'volume'} size={26}/></button>}
   </section>
   {p.next&&<section className="remote-next" aria-label={t('Up next')}><small>{t('Up next')}</small><strong>{p.next.title}</strong>{p.next.artist&&<span>{p.next.artist}</span>}</section>}
-  <p className="remote-status" role={error?'alert':'status'} aria-live="polite">{error||(pending?<><span className="remote-spinner" aria-hidden="true"/>{t('Working…')}</>:'')}</p>
+  <p className="remote-status" role={error?'alert':'status'} aria-live="polite">{error||(pending||volumePending?<><span className="remote-spinner" aria-hidden="true"/>{t('Working…')}</>:'')}</p>
   <Search view={view} disabled={disabled} act={act}/>
   <footer className="remote-footer"><PhoneName/><Invite/><RestPhotoUpload/><button onClick={()=>setLeave(true)}>{t('Unpair this phone')}</button></footer>
   {leave&&<div className="remote-sheet" role="dialog" aria-modal="true" aria-label={t('Unpair this phone')}><p>{t('Unpair this phone? You need a new QR code to pair again.')}</p><button onClick={()=>setLeave(false)}>{t('Cancel')}</button><button onClick={async()=>{await api('/api/remote/leave',{}).catch(()=>{});onUnpaired();}}>{t('Unpair')}</button></div>}

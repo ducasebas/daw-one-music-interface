@@ -2684,5 +2684,15 @@
   "Taking longer than earlier updates. Still working…": "Dit duurt langer dan eerdere updates. TuneBox is nog bezig…",
   "The room or group changed. Adjust the current room again.": "De ruimte of groep is gewijzigd. Pas de huidige ruimte opnieuw aan.",
   "Preparation stopped. Your settings are kept.": "De voorbereiding is gestopt. Je instellingen zijn bewaard.",
-  "TuneBox prepares its own audio output before restarting. Other rooms keep playing.": "TuneBox bereidt de eigen audio voor op de herstart. Andere ruimtes blijven spelen."
+  "TuneBox prepares its own audio output before restarting. Other rooms keep playing.": "TuneBox bereidt de eigen audio voor op de herstart. Andere ruimtes blijven spelen.",
+  "Finish local volume setup": "Lokale volumeregeling instellen",
+  "Local amplifier volume": "Volume van de lokale versterker",
+  "Volume stays on this TuneBox": "Volume regelt alleen deze TuneBox",
+  "Ready. TuneBox starts at volume 0. Raise it to the level you want.": "Klaar. TuneBox begint op volume 0. Kies zelf het gewenste volume.",
+  "This sets the Music Assistant input to a fixed level. Volume and mute then work on this TuneBox, even without Music Assistant. Other players keep their settings.": "Dit zet de Music Assistant-aanvoer op een vast niveau. Volume en dempen werken dan op deze TuneBox, ook zonder Music Assistant. Andere spelers behouden hun instellingen.",
+  "TuneBox first lowers its own amplifier to 0. Music Assistant will still choose and play music; use TuneBox for its volume.": "TuneBox zet eerst zijn eigen versterker op 0. Muziek kiezen en afspelen blijft werken via Music Assistant. Het volume regel je op TuneBox.",
+  "Configuring local volume…": "Lokale volumeregeling instellen…",
+  "Configure local volume": "Lokale volumeregeling instellen",
+  "Volume and mute only control this TuneBox.": "Volume en dempen regelen alleen deze TuneBox.",
+  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Ontgrendel instellingen om groepen te wijzigen of muziek te verplaatsen. De volumeregelaar bedient altijd alleen deze TuneBox."
 }

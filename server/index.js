@@ -5,6 +5,7 @@ import {settingsAttention} from '../shared/interface.js';
 import {LocalAudio} from './local-audio.js';
 import {LocalPauseStore,MusicRecovery,restoreAfterBoot} from './music-recovery.js';
 import {AmpLevelGuard} from './amp-level.js';
+import {OutputVolume} from './output-volume.js';
 import {InstallDim} from './install-dim.js';
 import {screenOffDue} from '../shared/screen-off.js';
 import {RestPhoto,restPhotoLimits} from './rest-photo.js';
@@ -99,11 +100,11 @@ const roomSelection=new RoomSelection({directory:stateDirectory});
 const queueResume=new QueueResume({directory:stateDirectory});
 const selectionContext=()=>({serverUrl:config.url,localId:localPlayerId,fallbackId:config.playerId});
 const music =
-  config.mode === "music-assistant" ? new LiveMusicService(config,{initialPlayerId:roomSelection.initial(selectionContext()),startupFallbackId:localPlayerId}) : null;
+  config.mode === "music-assistant" ? new LiveMusicService(config,{initialPlayerId:roomSelection.initial(selectionContext()),startupFallbackId:localPlayerId,localVolumeId:audioAnalysis.playerId||null,localOutput:()=>outputVolume?.state}) : null;
 music?.on('player-selected',id=>roomSelection.save(selectionContext(),id));
 if(music)music.setVolumeLimit(savedVolumeLimit(preferences.get(),music.defaultVolumeLimit));
 music?.wantKeepPlaying(preferences.get().prefs?.keepPlaying!==false);
-const multiroom = new MultiroomService(music,{localId:localPlayerId});
+const multiroom = new MultiroomService(music,{localId:localPlayerId,localOutput:()=>outputVolume?.state});
 // Owner 22 Nov 2026: after a reboot leave multiroom and control the own player again; show a notice.
 const bootRooms=new BootRooms({multiroom,directory:stateDirectory});
 const restartWatch=new RestartWatch({directory:stateDirectory});
@@ -114,7 +115,7 @@ const localAudio=new LocalAudio(music,multiroom,{onChange:()=>{automaticSound.sc
 const youtube = new YoutubeService(music,stateDirectory);
 const artwork = music ? new ArtworkCache(config) : null;
 runtime.dispatch({ type: "boot-complete" });
-let buttonWakeId=null,buttonShutdown=null,buttonBusy=false,preparation=null,videoRevision=0;
+let buttonWakeId=null,buttonShutdown=null,buttonBusy=false,preparation=null,videoRevision=0,outputVolume=null;
 const syncProfiles=new SyncProfiles(stateDirectory);
 const publicAutomaticDsp=()=>{try{const raw=readFileSync('/run/daw-one-dsp/status.json','utf8');return raw.length<16384?JSON.parse(raw):{};}catch{return {};}};
 const synchronizationRunning=()=>{try{const s=JSON.parse(readFileSync('/var/lib/daw-one-sync/status.json','utf8'));return ['queued','measuring','analysing'].includes(s.phase)&&Number.isFinite(s.observedAt)&&Math.abs(Date.now()-s.observedAt)<35000;}catch{return false;}};
@@ -148,6 +149,7 @@ const snapshot = () => {
     sync:{active:syncProfiles.active(context),profiles:profileCount,context:context?.key||null},
     navigation:{buttonWakeId,buttonShutdown},
     controlTarget:music?controlTarget(multiroom.status()):null,
+    outputVolume:outputVolume?.status()||{supported:false},
     preparation:preparation?.status()||null,
     queueResume:queueResume.status(selectionContext(),music,multiroom),
     youtube:youtube.get(),
@@ -191,7 +193,7 @@ const snapshot = () => {
           : "disabled",
       },
       device: { ...state.device, verified: false, amplifierEnabled: false },
-      playback: music.playback,
+      playback: outputVolume?.state.supported?{...music.playback,volume:outputVolume.state.value,muted:outputVolume.state.muted,capabilities:[...music.playback.capabilities.filter(c=>!c.startsWith('volume_')),'volume_set','volume_mute']}:music.playback,
       musicAssistant: music.publicStatus(),
     };
   return {
@@ -309,7 +311,15 @@ app.post('/api/preferences',(q,r)=>{
  try{if(Object.keys(q.body||{}).some(k=>!['revision','patch'].includes(k)))throw Error('Invalid settings request');if(q.body.patch?.audioEnabled===true&&!audioAnalysis.configured)throw Error('Install the PCM reader before enabling measurement');const value=preferences.save(q.body.revision,q.body.patch);applyPreferences(value);r.json({settings:value,snapshot:snapshot()});}catch(e){r.status(e.status||400).json({error:e.message});}
 });
 const simulatedManager=process.env.NODE_ENV!=="production"&&config.mode==="simulation"&&!process.env.DAW_MANAGER_SOCKET?simulatedDevice({snapshot,directory:process.env.DAW_STATE_DIR||".tunebox-state",onEvent:phase=>runtime.record(Date.now(),"software-update",runtime.device.mode,"Simulated update: "+phase)}):null;
-const manage=request=>simulatedManager?simulatedManager.request(request):deviceRequest(request);
+const manage=async request=>{const value=await(simulatedManager?simulatedManager.request(request):deviceRequest(request));if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
+outputVolume=new OutputVolume({manage,music,localId:audioAnalysis.playerId||null,directory:stateDirectory,onChange:()=>broadcast()});
+// One read at startup; later actions confirm their own readback. No meter-rate ALSA polling.
+void outputVolume.refresh();
+app.post('/api/output/setup',async(q,r)=>{
+ if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before configuring local volume'});
+ try{security.requireAdmin(q);assertDeviceAvailable();if(q.body?.confirmed!==true||Object.keys(q.body).length!==1)throw Error('Confirm configuring local volume');await outputVolume.configureMusic();broadcast();r.set('Cache-Control','no-store').json(snapshot());}
+ catch(e){r.status(e.status||409).json({error:e.message,snapshot:snapshot()});}
+});
 // 3.21.2: the amplifier never stays silent by accident (channel gains at their minimum without a pause).
 const ampGuard=new AmpLevelGuard({directory:stateDirectory,manage,blocked:()=>bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate?.busy===true,log:m=>console.log(m)});
 const ensureAudible=()=>ampGuard.ensure({paused:localStandby,lowered:localVolume.active===true}).then(result=>{if(result.startsWith('restored'))broadcast();return result;}).catch(()=>'failed');
@@ -409,7 +419,7 @@ app.get("/api/updates",async(_q,r)=>{
 });
 app.post("/api/device",async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:"Reload TuneBox before changing device settings"});
- try{if(q.body.command!=='install')assertDeviceAvailable();let value;
+ try{if(['output-level','output-start','output-volume'].includes(q.body.command))throw Error('Use the main local volume control');if(q.body.command!=='install')assertDeviceAvailable();let value;
    if(['install','reboot','power-off'].includes(q.body.command))value=await prepareDeviceOperation(q.body);
    else if(q.body.command==='measurement-start'&&q.body.args?.stopOthers===true){
     // Confirmed in the sweep dialog: stop interfering audio on this TuneBox first.
@@ -707,6 +717,12 @@ app.post("/api/scenario", (q, r) => {
 });
 /** Shared by the wall display and the phone remote, so both obey the same gates. */
 async function playbackEvent(body){
+    if(['volume','mute'].includes(body.type)&&outputVolume.state.supported){
+      if(Object.keys(body).some(k=>!['type','value','outputId','target','sourceId'].includes(k)))throw Error('Unexpected local volume argument');
+      const currentSource=bluetoothState(),sourceId=currentSource.active?currentSource.sessionId:null,quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
+      if(!quiet&&body.sourceId!==undefined&&body.sourceId!==sourceId)throw Error('The audio source changed. Adjust the current local volume again.');
+      await outputVolume.control(body,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40)});broadcast();return;
+    }
     if(!['activity','display-timeout'].includes(body.type))assertDeviceAvailable();
     const bt=bluetoothState();
     if(body.sourceId!==undefined&&body.sourceId!==bt.sessionId)throw Error('The audio source changed; adjust its current volume again.');
@@ -721,13 +737,9 @@ async function playbackEvent(body){
       const target=body.target===undefined?controlTarget(multiroom.status()):body.target;
       requireControlTarget(target,multiroom.status());
       const {target:_,...event}=body;
-      const selected=multiroom.status().rooms.find(p=>p.id===music.playerId);
       // 3.19.1: while this TuneBox's own player is available, volume and mute are local (music.control targets it),
       // also with a group selected. A group level is set in Rooms; a member without volume control must not block it.
-      if(selected?.type==='group'&&['volume','mute'].includes(body.type)&&!music.localVolumeRoom()){
-        const value=body.type==='volume'&&Number.isFinite(body.value)?Math.max(0,Math.min(music.config.volumeLimit,Math.round(body.value))):body.value;
-        await multiroom.act({action:body.type==='volume'?'group-volume':'group-mute',playerId:target.playerId,value,revision:target.revision});
-      }else await musicControl(async()=>{await music.refresh();requireControlTarget(target,multiroom.status());return music.control(event);});
+      await musicControl(async()=>{await music.refresh();requireControlTarget(target,multiroom.status());return music.control(event);});
       runtime.record(
         Date.now(),
         "music-command",
@@ -822,7 +834,7 @@ app.get('/api/remote/events',(q,r)=>{
 });
 app.post('/api/remote/event',async(q,r)=>{
  if(!remoteOnly(q,r))return;
- try{const view=phoneView(),body=remoteEvent(q.body,view);if(view.bluetooth&&body.type==='mute')throw Error('Use volume to quiet Bluetooth audio');
+ try{const view=phoneView(),body=remoteEvent(q.body,view);if(view.bluetooth&&!view.outputId&&body.type==='mute')throw Error('Use volume to quiet Bluetooth audio');
   await playbackEvent(view.bluetooth&&body.type==='volume'?{...body,sourceId:bluetoothState().sessionId}:body);debug.record('remote',body.type,{accepted:true});r.json(phoneView());}
  catch(e){debug.record('remote','rejected');r.status(409).json({error:String(e.message).slice(0,180),state:phoneView()});}
 });

@@ -1,6 +1,6 @@
 # Device readiness and playback control
 
-GUI 3.27.0 READY (`2026.12.02-ready.1`, cache 98), approved for publication on
+GUI 3.27.0 READY (`2026.12.02-ready.1`, cache 98), published through PR #52 on
 2 December 2026. The earlier local FLOW candidate was integrated onto main 3.26.1
 before publication. [Validation](device-readiness-validation.md) separates those
 historical measurements from the combined candidate's tests.

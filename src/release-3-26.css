@@ -78,3 +78,7 @@ html body .first-start select,html body .first-start input{font-size:22px;min-he
 /* 3.26.1 · With Bluetooth the footer has no mute, keep-playing or radio buttons; the volume takes their room. */
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-player:not(:has(>.m2-mute)){grid-template-columns:304px minmax(0,1fr)}
 .music2[data-panel="wall-16-10"] .m2-player:not(:has(>.m2-mute)){grid-template-columns:minmax(200px,1fr) 284px auto}
+
+/* Independent local-volume handover: visible without consuming the footer controls. */
+.output-volume-setup{position:fixed;right:24px;bottom:122px;z-index:15;max-width:320px;min-height:48px;padding:12px 18px;font:inherit;font-size:17px;border:1px solid var(--accent);border-radius:var(--radius,10px);background:var(--surface);color:var(--text);box-shadow:0 6px 20px #0003}
+.music2[data-panel="wall-16-10"] .output-volume-setup{bottom:188px}

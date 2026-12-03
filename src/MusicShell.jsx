@@ -2,7 +2,8 @@ import {SongRadio,TrackRadioBadge,trackRadioOn} from './SongRadio.jsx';
 import {PhysicalPowerFeedback} from './PowerControls.jsx';
 import {DevicePreparation} from './DevicePreparation.jsx';
 import {QueueResume} from './QueueResume.jsx';
-import {bindPlaybackEvent,controlScope} from '../shared/control-target.js';
+import {bindPlaybackEvent,volumeScope} from '../shared/control-target.js';
+import {OutputVolumeSetup} from './OutputVolumeSetup.jsx';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
 import { panelProfile } from "../shared/display.js";
@@ -195,8 +196,8 @@ export function MusicShell({
     available = !offline && playback.connected,
     control =
       available && (bluetoothActive || simulated || snapshot.musicAssistant?.controlEnabled),
-    volume = simulated ? (snapshot.audio?.volume ?? 32) : playback.volume,
-    muted = simulated ? snapshot.audio?.muted : playback.muted;
+    volume = snapshot.outputVolume?.supported?snapshot.outputVolume.value:simulated ? (snapshot.audio?.volume ?? 32) : playback.volume,
+    muted = snapshot.outputVolume?.supported?snapshot.outputVolume.muted:simulated ? snapshot.audio?.muted : playback.muted;
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
   const skipView=observeSkip(skipHold,current,Date.now()),shown=skipView.display||current,skipLoading=skipView.loading;
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
@@ -225,13 +226,15 @@ export function MusicShell({
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
-  const volumeRequests = useVolumeRequests(event=>send(bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),controlScope(snapshot));
+  const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
+  const [mutePending,setMutePending]=useState(false);
+  const localMute=async()=>{if(mutePending)return;setMutePending(true);try{await send(bindPlaybackEvent({type:'mute',value:!muted},snapshot));}finally{setMutePending(false);}};
   const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
   useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
   const canVolume =
-    control &&
+    (snapshot.outputVolume?.supported?!offline:control) &&
     Number.isFinite(volume) &&
-    (simulated || playback.capabilities?.includes("volume_set"));
+    (snapshot.outputVolume?.supported||simulated || playback.capabilities?.includes("volume_set"));
   const animation = useRef(null);
   const returnTo = useRef({ page: "discover", detail: null });
   const [direction, setDirection] = useState("crossfade");
@@ -901,28 +904,28 @@ export function MusicShell({
         >
           <Icon name="infinity" />
         </button>}
-        {!bluetoothActive&&<button
+        {(!bluetoothActive||snapshot.outputVolume?.supported)&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
-          aria-busy={pendingAction==='mute'}
+          aria-busy={mutePending||pendingAction==='mute'}
           aria-pressed={!!muted}
           disabled={
-            !control ||
+            snapshot.outputVolume?.supported?offline||mutePending:!control ||
             pending ||
             (!simulated && !["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)))
           }
-          onClick={() => command({ type: "mute", value: !muted })}
+          onClick={() => snapshot.outputVolume?.supported?localMute():command({ type: "mute", value: !muted })}
         >
           <Icon name={muted ? "mute" : "volume"} />
         </button>}
         <TouchVolume
-          scope={controlScope(snapshot)}
+          scope={volumeScope(snapshot)}
           value={volume}
           muted={muted}
           target={volumeRequests.target}
           onValue={volumeRequests.request}
           disabled={!canVolume}
-          limit={bluetoothActive?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
+          limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
           step={wall&&page==='playing'?5:wall?2:1}
           dragLimit={prefs.volumeDragLimit??60}
@@ -930,6 +933,7 @@ export function MusicShell({
           sensitivity={snapshot.preferences?.speakers?.sensitivity}
         />
       </footer>
+      <OutputVolumeSetup snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot}/>
     </main>
   );
 }

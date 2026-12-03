@@ -7,6 +7,12 @@ volume, GPU, backlight and calm-install work. The owner approved publication on
 2 December 2026 with “Push maar”. Current identity: GUI 3.27.0 READY,
 `2026.12.02-ready.1`, cache 98. Physical acceptance remains separate.
 
+## Published candidate
+
+READY was published on 2 December 2026 through [PR #52](https://github.com/ducasebas/daw-one-music-interface/pull/52), main `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`, cache 98. The source tree is identical to the final reviewed head. All eleven review Verify jobs (46978631828), all eleven main jobs (46979550908) and signed publication/channel verification (46980341631) passed. Final configured coverage: 647 JavaScript and 139 Python tests on Node 22/24, 317 Chromium, 16 production/offline and 12 WebKit cases. Production audit is clear. [Signed release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-f5e985dd834b3ea476c393e2172eee1a9d14fa4d); the channel selected this exact commit publicly.
+
+The final integration corrected the volume-repeat reference while retaining the safe drag cap and cancelling held buttons on a room change. Both native power confirmation flows give way to the preparation surface; errors return to the dialog. Outdated release/manual-pause assertions were replaced with checks of the requested automatic preparation. The complete configured pipeline passed after these corrections. Device acceptance remains unobserved.
+
 ## Integrated candidate
 
 The installed-3.26 runtime-integrity regression passed: only existing updater

@@ -2,6 +2,20 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.27.1 LOCAL — approved, publication pending
+
+On 3 December 2026 the owner requested a volume hotfix: every TuneBox volume/mute control must affect only its own amplifier, including in the Squeezelite group. They explicitly rejected disabling those controls when MA/local-player information is missing. Read-only diagnostics identified the local PCM endpoint separately from the selected/default group and confirmed the independent HAT Digital Volume integer control. The candidate adds a local master-volume lane and quiet fixed-input handover; MA retains music, queue and group control. See [scope and deliberate root-manager update plan](local-output-volume.md). No live hardware write or MA configuration change has occurred. The previous READY approval did not cover this candidate. On 3 December 2026 the owner separately authorized it with “Pushen maar”. This covers the review branch, configured CI and scope fixes, merge and signed preview publication after all checks pass. It does not confirm physical acceptance or authorize direct hardware experiments.
+
+## GUI 3.27.0 READY — published
+
+Published on 2 December 2026 through PR #52, main `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`, source tree `f3f0df64362af808e7419e4d5fd3eaf8ff0e3df1` (identical to reviewed head `d1ea2ba08fafeb450268a42aa9fabc4fe45038eb`). All eleven review Verify jobs passed in 46978631828, followed by all eleven main jobs in 46979550908. Signed preview 46980341631 passed, with all publication steps executed and the public channel selecting this exact commit with `public: visible` at 22:00:48 UTC. [Immutable release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-f5e985dd834b3ea476c393e2172eee1a9d14fa4d).
+
+CI passed 647 JavaScript and 139 Python cases on Node 22/24, 317 Chromium cases, 16 production/offline cases and 12 WebKit cases. Production audit found no vulnerabilities. The archive is 20,292,058 bytes, SHA-256 `1dba86ad89ce5f2480d00246928795731ab43a2f3d0cdafae1e45a7692f3164f`; public manifest and signature are present. The configured signing/channel verification was used; no additional full archive download was required.
+
+The integrated candidate preserves 3.26.1 Bluetooth, safe volume drag, GPU, backlight restoration and calm installation. The installed-3.26 regression confirms updater-only host maintenance. Initial integration checks caught stale release/restart test expectations and a missing volume-repeat ref; the corrected complete pipeline is the result above. Physical installation, TuneBox/Rivo continuity and wake wiring have not been observed. This post-publication bookkeeping remains local for the next authorized source update; it does not need another OTA.
+
+On 3 December 2026 the owner confirmed that READY installed successfully and that the update flow is smooth. This confirms installation/progress only. Volume in the native Squeezelite group still fails the intended contract; a new local-only hotfix is requested, with diagnostic player mapping pending. TuneBox must never set another room/group volume or fall back to another player. The external digital endpoint uses a hardware amplifier for loudness; its fixed-output configuration is to be checked separately. No new OTA publication approval is implied.
+
 ## GUI 3.27.0 READY — publication approved
 
 On 2 December 2026 the owner approved the reviewed device-readiness update with “Push maar”. Scope: shared preparation for install/restart/shutdown, original-room command binding, pending feedback, queue/room header activity, explicit continuation of a retained local queue, runtime-file checks and the pending button settings. This authorizes the review branch, configured CI and in-scope corrections, merge and signed preview after every required job passes. It does not authorize hardware experiments or establish physical acceptance.
