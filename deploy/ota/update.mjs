@@ -1,10 +1,11 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync,renameSync,symlinkSync,realpathSync,rmSync,copyFileSync,readdirSync,statfsSync,lstatSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
+import {uptime} from 'node:os';
 import {repository,verifyArchive,canUpdate,canInstallManually,localOutputIdle,activate,restorePrevious,prunableSlots} from './policy.mjs';
 import {updateSettings,installationDecision} from './settings.mjs';
 import {verifyTree,repairRuntime,kioskGpuText,prepareSlotRuntime,calmCpu,calmWrites} from './verify-tree.mjs';
-import {prepareRuntime} from './prepare-runtime.mjs';
+import {prepareRuntime,writeDeployment,checkRuntime} from './prepare-runtime.mjs';
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
 import {maintainAppliance} from './appliance.mjs';
@@ -20,16 +21,23 @@ function kioskGpu(path){try{if(!existsSync(path))return;const text=readFileSync(
 let config=json(configPath),channel=config.channel||null,current=json(base+'/installed.json'),available=null,kiosk=false,lastPhase='startup';
 // Real install durations from this device: the GUI shows elapsed time and an estimate from the last installs, never a fixed guess.
 const historyPath='/var/lib/daw-one-update-status/history.json';let startedAt=null;
+const timingBoot=(()=>{try{return readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim();}catch{return null;}})();
+let startedUptime=null,phaseUptime=uptime();
 const typicalSeconds=(()=>{try{const v=JSON.parse(readFileSync(historyPath,'utf8')).filter(n=>Number.isInteger(n)&&n>0&&n<7200).slice(-5).sort((a,b)=>a-b);return v.length?v[v.length>>1]:null;}catch{return null;}})();
-function recordDuration(){if(!startedAt)return;try{let v=[];try{v=JSON.parse(readFileSync(historyPath,'utf8'));}catch{}v=[...(Array.isArray(v)?v:[]),Math.round((Date.now()-Date.parse(startedAt))/1000)].slice(-5);atomic(historyPath,v);run('chmod',['644',historyPath]);}catch{}}
+function recordDuration(){if(startedUptime===null)return;try{let v=[];try{v=JSON.parse(readFileSync(historyPath,'utf8'));}catch{}v=[...(Array.isArray(v)?v:[]),Math.max(1,Math.round(uptime()-startedUptime))].slice(-5);atomic(historyPath,v);run('chmod',['644',historyPath]);}catch{}}
 function report(status,extra={}){
+ if(status!==lastPhase)phaseUptime=uptime();
  if(status!=='error')lastPhase=status;
- if(status==='downloading'&&!startedAt)startedAt=new Date().toISOString();
+ if(status==='downloading'&&!startedAt){startedAt=new Date().toISOString();startedUptime=uptime();phaseUptime=startedUptime;}
  const path='/var/lib/daw-one-update-status/status.json';
  const lastMaintenance=maintenanceState();
  const maintenance=lastMaintenance&&(['failed','interrupted'].includes(lastMaintenance.status)||lastMaintenance.release===available?.release&&['installing','restarting','checking-health','installed'].includes(status))?lastMaintenance:null;
- atomic(path,{status,channel,checkedAt:new Date().toISOString(),current:{release:current.release,commit:current.commit},available,percent:null,...(maintenance?{maintenance:{step:maintenance.step,status:maintenance.status,label:maintenance.label,failedStep:maintenance.failedStep}}:{}),...(startedAt?{startedAt}:{}),...(typicalSeconds?{typicalSeconds}:{}),...extra});run('chmod',['644',path]);
+ atomic(path,{status,channel,checkedAt:new Date().toISOString(),current:{release:current.release,commit:current.commit},available,percent:null,...(maintenance?{maintenance:{step:maintenance.step,status:maintenance.status,label:maintenance.label,failedStep:maintenance.failedStep}}:{}),...(startedAt?{startedAt,timing:{bootId:timingBoot,startedUptime,phaseUptime,reportedUptime:uptime()}}:{}),...(typicalSeconds?{typicalSeconds}:{}),...extra});run('chmod',['644',path]);
  console.log(JSON.stringify({component:'tunebox-update',status,commit:available?.commit||current.commit||null,percent:extra.percent??null,...(extra.error?{error:extra.error,failedPhase:extra.failedPhase}:{})}));
+}
+async function readableProgress(status){
+ if(status!=='rolling-back'&&['downloading','verifying','preparing','installing','restarting','checking-health'].includes(lastPhase)&&status!==lastPhase){const left=900-(uptime()-phaseUptime)*1000;if(left>0)await new Promise(r=>setTimeout(r,left));}
+ report(status);
 }
 async function download(url,max,onProgress){
  for(let redirects=0;redirects<5;redirects++){
@@ -76,7 +84,7 @@ const host={
 // Manual installs may proceed while Music Assistant is offline if the local output is silent.
 let manualInstall=false;
 const idleNow=async()=>{const state=await local('/api/state');return manualInstall?canInstallManually(state,localOutputIdle()):canUpdate(state);};
-async function prepareDisplay(){report('installing');await new Promise(resolve=>setTimeout(resolve,5000));if(!await idleNow())throw Error('Playback/state changed before activation; update deferred');}
+async function prepareDisplay(){await readableProgress('installing');await new Promise(resolve=>setTimeout(resolve,5000));if(!await idleNow())throw Error('Playback/state changed before activation; update deferred');}
 // Never leave the screen waiting for ever: after 9 minutes the run stops with a clear error. If activation had
 // started, the unit's ExecStopPost restores the previous version from pending.json straight away.
 const watchdog=setTimeout(()=>{report('error',{error:'The update took too long and was stopped; the previous version is restored if needed',failedPhase:lastPhase});process.exit(1);},9*60000);watchdog.unref();
@@ -110,7 +118,11 @@ try{
  const selection=await selectRelease(releases,{channel,key:readFileSync('/etc/daw-one-updater/public.pem'),download});
  if(!selection){report('no-release');process.exit(0);}
  const {url,manifest}=selection;
- if(releaseIsCurrent(selection,current)){report('up-to-date');process.exit(0);}
+ if(releaseIsCurrent(selection,current)){
+  const health=await local('/api/health');
+  if(health.ok!==true||health.build?.id!==current.release||health.deploymentCommit!==current.commit)throw Error('Installed release identity or backend health cannot be confirmed; repair the current installation');
+  report('up-to-date');process.exit(0);
+ }
  available={release:manifest.release,commit:manifest.commit,notes:manifest.notes||'Verified TuneBox build',...(typeof manifest.label==='string'&&manifest.label.length<=80?{label:manifest.label}:{})};
  const needsIdle=request.action==='install'||request.action==='auto'&&policy.mode==='auto';
  const decision=installationDecision(policy,request.action,needsIdle?await idleNow():false);
@@ -135,7 +147,7 @@ try{
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh','deployment-target','panel-profile','read-sensors.py'])if(existsSync(app+'/'+file))copyFileSync(app+'/'+file,dest+'/'+file);
  kioskGpu(dest+'/kiosk.sh');
  for(const file of ['kiosk.sh','set-display-mode.sh','health.sh'])if(existsSync(dest+'/'+file))run('chmod',['755',dest+'/'+file]);
- atomic(dest+'/deployment-ota.json',{commit:manifest.commit});run('chmod',['644',dest+'/deployment-ota.json']);
+ writeDeployment(dest,manifest.commit);checkRuntime(dest,run,manifest.commit);
  // Flush node_modules, the helper copies and deployment-ota.json to the card before activation: after a power cut
  // ext4 can otherwise leave these freshly written files empty (owner's Pi, 28 November 2026).
  run('sync',[]);

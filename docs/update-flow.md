@@ -1,6 +1,6 @@
-# GUI 3.17.0 · FLOW — local candidate
+# GUI 3.17.0 · FLOW
 
-Release `2026.11.25-flow.1`, cache 74. Publication was approved on 26 November 2026 after the requested header refinement; required GitHub checks and signed publication are pending. It starts from published GUI 3.16.6 (`6ecd80f3ad5d511ba501863443532bd6b834929f`). See [validation](update-flow-validation.md).
+Release `2026.11.25-flow.1`, cache 74. Publication was approved on 26 November 2026 after the requested header refinement. Full review/main checks and signed preview publication passed; [release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-0f6df75eab680b019539771b537521cad6e5d162). It starts from published GUI 3.16.6 (`6ecd80f3ad5d511ba501863443532bd6b834929f`). See [validation](update-flow-validation.md).
 
 ## Where to find it
 

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.02-tune.2",
-  label: "GUI 3.26.1 · TUNE",
+  id: "2026.12.03-local.1",
+  label: "GUI 3.27.1 · LOCAL",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Bluetooth shows the album cover and the device it plays from, without buttons that do nothing there. The volume control is back, a restart pauses the music by itself, and the screen moves a little calmer.",
+  notes: "Volume and mute always control the amplifier in this TuneBox, independently of Music Assistant, the selected room or a busy setup task. One-time quiet setup fixes the Music Assistant input level; music and multiroom stay available through Music Assistant. Other players keep their volume. Requires a device-service refresh and starts local volume at 0 after setup.",
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

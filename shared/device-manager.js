@@ -6,10 +6,14 @@ import {targetSettings} from './room-targets.js';
 import {roomProfile} from './room-measurement.js';
 import { updateSettings } from './update-settings.js';
 import {bluetoothCommands,bluetoothRequest} from './bluetooth.js';
-const commands=['power-status','power-config','power-request-100w','power-request-20v','power-discover-20v','power-request-max20v','dsp-initialize','dsp-auto-status','dsp-auto-config','dsp-auto-update','sync-status','sync-start','sync-stop','status','measurement-status','measurement-start','measurement-stop','measurement-apply','measurement-undo','local-ma-status','local-ma-install','policy','check','install','rollback','network','wifi','wifi-scan','hotspot-start','hotspot-stop','clock','clock-set','dsp','dsp-set','erase-setup','local-standby','probe-music','save-music','audio-test','complete-setup','power-off','reboot','restart-service','local-volume','ssh-status','ssh-set'];
+const commands=['output-level','output-start','output-volume','power-status','power-config','power-request-100w','power-request-20v','power-discover-20v','power-request-max20v','dsp-initialize','dsp-auto-status','dsp-auto-config','dsp-auto-update','sync-status','sync-start','sync-stop','status','measurement-status','measurement-start','measurement-stop','measurement-apply','measurement-undo','local-ma-status','local-ma-install','policy','check','install','rollback','network','wifi','wifi-scan','hotspot-start','hotspot-stop','clock','clock-set','dsp','dsp-set','erase-setup','local-standby','probe-music','save-music','audio-test','complete-setup','power-off','reboot','restart-service','local-volume','ssh-status','ssh-set'];
 export function validateRequest(value) {
   if (!value || typeof value!=='object' || Array.isArray(value) || Object.keys(value).some(k=>!['command','args'].includes(k)) || ![...commands,...bluetoothCommands].includes(value.command)) throw Error('Unsupported device action');
   const args=value.args??{};
+  if(['output-level','output-start','output-volume'].includes(value.command)){
+    if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!['value','muted','sessionId'].includes(k))||['output-level','output-start'].includes(value.command)&&Object.keys(args).length||value.command==='output-volume'&&args.value===undefined&&args.muted===undefined||args.value!==undefined&&(!Number.isInteger(args.value)||args.value<0||args.value>100)||args.muted!==undefined&&typeof args.muted!=='boolean'||args.sessionId!==undefined&&(typeof args.sessionId!=='string'||!/^[-a-f0-9]{36}$/.test(args.sessionId)))throw Error('Invalid local amplifier volume');
+    return {command:value.command,args};
+  }
   if (!args || typeof args!=='object' || Array.isArray(args)) throw Error('Invalid device arguments');
   if(bluetoothCommands.includes(value.command))return {command:value.command,args:bluetoothRequest(value.command,args)};
   const allowed={'power-config':['settings'],'power-request-100w':['confirmed','cable5AVerified','startup'],'power-request-20v':['confirmed','cable5AVerified','startup','amps'],'power-request-max20v':['confirmed','cable5AVerified','startup','amps'],'dsp-auto-config':['settings','confirmed'],'sync-start':['microphone','settings','confirmed'],'measurement-apply':['target','confirmed'],'measurement-undo':['confirmed'],'measurement-start':['microphone','profile','confirmed','verifyCorrection','levelDbfs'],'local-ma-install':['confirmed'],policy:['mode','windowEnabled','start','end','timeZone'],wifi:['interface','ssid','password','security','confirmed'],'wifi-scan':['interface'],'hotspot-start':['interface','confirmed'],'clock-set':['timeZone','automatic','iso'],'ssh-set':['enabled','confirmed'],'local-standby':['enabled'],'dsp-set':['controls'],'erase-setup':['confirmed'],'probe-music':['url','token'],'save-music':['url','token','playerId','allowControl','confirmed'],'audio-test':['device'],'power-off':['confirmed'],reboot:['confirmed'],'restart-service':['confirmed'],'local-volume':['step']}[value.command]||[];
@@ -56,7 +60,7 @@ export class DeviceManager {
   async request(value){
     const {command,args}=validateRequest(value);
     if(command==='status')return this.adapter.status();
-    if(['power-status','network','sync-status','measurement-status','dsp-auto-status','probe-music'].includes(command))return this.adapter.perform(command,args);
+    if(['output-level','output-start','output-volume','power-status','network','sync-status','measurement-status','dsp-auto-status','probe-music'].includes(command))return this.adapter.perform(command,args);
     if(this.busy)throw Error('Device action already running');
     this.busy=true;
     try{return await this.adapter.perform(command,args);}finally{this.busy=false;}

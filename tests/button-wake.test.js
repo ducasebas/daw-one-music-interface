@@ -18,6 +18,14 @@ test('authenticated physical wake requests Home without changing playback, inclu
   let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,50));}assert.ok(ready);
   const before=await get('/api/state'),controlToken=(await get('/api/updates')).controlToken;
   assert.equal((await post('/api/button',{type:'short'})).status,403);
+  for(const body of [{type:'reset'},{type:'long',command:'power-off'},[],null])assert.equal((await post('/api/button',body,{'X-TuneBox-Button':buttonToken})).status,400);
+  const settings=await get('/api/preferences');
+  assert.equal((await post('/api/preferences',{revision:settings.revision,patch:{prefs:{...settings.prefs,button:{longPress:'screen-rest'}}}},{'X-TuneBox-Control':controlToken})).status,200);
+  assert.equal((await post('/api/button',{type:'long'},{'X-TuneBox-Button':buttonToken})).status,200);
+  assert.equal((await get('/api/state')).device.displayAwake,false);
+  await post('/api/button',{type:'short'},{'X-TuneBox-Button':buttonToken});
+  assert.equal((await get('/api/state')).device.displayAwake,true);
+  assert.equal((await get('/api/state')).playback.playing,before.playback.playing);
   assert.equal((await post('/api/event',{type:'display-timeout'},{'X-TuneBox-Control':controlToken})).status,200);
   assert.equal((await get('/api/state')).device.displayAwake,false);
   assert.equal((await post('/api/security/set-pin',{pin:'849261',confirmation:'849261'},{'X-TuneBox-Control':controlToken})).status,200);

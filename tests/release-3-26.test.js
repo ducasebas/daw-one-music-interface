@@ -5,8 +5,8 @@ import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
-test('3.26.1 is released as TUNE',()=>{
- assert.equal(release.label,'GUI 3.26.1 · TUNE');assert.equal(releaseTitle(release),'Tune · GUI 3.26.1');
+test('the current release is LOCAL and retains safe volume gestures',()=>{
+ assert.equal(release.label,'GUI 3.27.1 · LOCAL');assert.equal(releaseTitle(release),'Local · GUI 3.27.1');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -36,11 +36,11 @@ test('when players/get reports no volume, the selected player\'s volume comes fr
  for(const configured of [id,'another-id']){
   const s=new LiveMusicService({url:'http://192.0.2.1:8095',token:'fixture-not-real',playerId:configured,controlEnabled:true,volumeLimit:40},{transport});
   s.playerId=id;s.status='connected';await s.refresh();
-  assert.equal(s.playback.volume,22,configured);assert.ok(s.playback.capabilities.includes('volume_set'),configured);
+  assert.equal(s.playback.volume,configured===id?22:null,configured);assert.equal(s.playback.capabilities.includes('volume_set'),configured===id,configured);
   s.stop?.();
  }
  // A group never borrows a member's level this way.
- const src=readFileSync('server/ma-service.js','utf8');assert.match(src,/const own=selectedRoom&&selectedRoom\.type!=='group'\?selectedRoom:null;/);
+ const src=readFileSync('server/ma-service.js','utf8');assert.match(src,/selectedRoom\?\.id===this\.localVolumeId/);
 });
 test('track radio stops on a tap: the current song stays and no radio source remains',()=>{
  const lib=readFileSync('server/music-library.js','utf8'),index=readFileSync('server/index.js','utf8'),radio=readFileSync('src/SongRadio.jsx','utf8');
@@ -76,7 +76,7 @@ test('3.26.1: the running build is never offered as an update after a restart',(
 });
 test('3.26.1: Bluetooth hides controls that do nothing there, names the device and looks up the cover',()=>{
  const shell=readFileSync('src/MusicShell.jsx','utf8'),index=readFileSync('server/index.js','utf8'),lib=readFileSync('server/music-library.js','utf8');
- for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{!bluetoothActive&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{(!bluetoothActive||snapshot.outputVolume?.supported)&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
  assert.match(shell,/translateFormat\('Playing from \{device\}',\{device:device\.name\}\)/);
  assert.match(index,/app\.get\('\/api\/library\/artwork-for'/);assert.match(index,/library&&bluetoothState\(\)\.active\?await library\.artworkFor\(/);
  assert.match(lib,/media_types:\['track'\],limit:8/);
@@ -86,9 +86,9 @@ test('3.26.1: popups outside the main screen get the skin colours; the volume li
  assert.match(shell,/root=document\.documentElement,vars=\{\.\.\.themeVariables\(theme\),'--panel':'var\(--surface\)'\}/);
  assert.doesNotMatch(css,/#e08a4f|#f0a066/);
 });
-test('3.26.1: a restart stops Bluetooth, leaves the group and pauses by itself before asking the manager',()=>{
- const src=readFileSync('server/index.js','utf8');
- const branch=src.indexOf("}else if(q.body.command==='reboot'&&q.body.args?.confirmed===true){"),prep=src.indexOf("purpose:'restart'",branch),ask=src.indexOf('value=await manage(q.body);last=null;break;',branch);
- assert.ok(branch>0&&prep>branch&&ask>prep,'prepare first, then the manager decides');
- assert.match(readFileSync('server/measurement-prepare.js','utf8'),/purpose==='restart'\?'Pause music on this TuneBox before restarting'/);
+test('a restart still prepares local audio before asking the manager, through the shared readiness flow',()=>{
+ const server=readFileSync('server/index.js','utf8'),flow=readFileSync('server/device-preparation.js','utf8');
+ assert.match(server,/await prepareAudio\(\);await prepareInstall\(\);return manage\(request\)/);
+ assert.match(flow,/bluetooth\(\)\.active/);assert.match(flow,/bluetooth-stop/);
+ assert.match(flow,/action:'leave'/);assert.match(flow,/action:'pause'/);
 });

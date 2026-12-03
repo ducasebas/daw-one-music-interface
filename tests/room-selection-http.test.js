@@ -42,9 +42,12 @@ test('the real HTTP application restores a room across process restarts and defa
  };
  try{
   let rooms=await launch();assert.equal(rooms.selectedId,local);assert.equal(rooms.localId,local);
+  const originalTarget=(await get('/api/state')).controlTarget;
   const token=(await get('/api/updates')).controlToken;
   const response=await fetch(origin+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':token},body:JSON.stringify({action:'select',playerId:'rivo',revision:rooms.revision})});
   assert.equal(response.status,200);const selected=await response.json();assert.equal(selected.rooms.selectedId,'rivo');assert.equal(selected.snapshot.playback.playerId,'rivo');
+  const staleVolume=await fetch(origin+'/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'volume',value:10,target:originalTarget})});
+  assert.equal(staleVolume.status,409);assert.match((await staleVolume.json()).error,/room or group changed/);
   await stop();rooms=await launch();assert.equal(rooms.selectedId,'rivo');
   await stop();
   const selection=join(directory,'rooms-selection.json'),saved=JSON.parse(readFileSync(selection));

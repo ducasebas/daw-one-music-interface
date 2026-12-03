@@ -1,4 +1,5 @@
 import {calibratedPresentation} from '../shared/presentation-timing.js';
+import {bindPlaybackEvent} from '../shared/control-target.js';
 import {ApplianceHandoff} from './ApplianceHandoff.jsx';
 import {setLanguage} from '../shared/i18n.js';
 import {PhoneSetup} from './NetworkWizard.jsx';
@@ -166,6 +167,7 @@ function App() {
     return () => clearInterval(id);
   }, [snapshot.device.displayAwake,lab]);
   async function send(e) {
+    const event=bindPlaybackEvent(e,snapshot);
     if (offline) {
       setNotice("Offline preview · command not sent");
       return false;
@@ -174,14 +176,15 @@ function App() {
       const r = await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(e),
+        body: JSON.stringify(event),
+        signal: AbortSignal.timeout(20000),
       });
       const data = await r.json();
       if (!r.ok) {
         setNotice(data.error || "Command rejected");
         return false;
       }
-      setSnapshot(data);
+      setSnapshot(current=>event.outputId&&(current.outputVolume?.sessionId!==event.outputId||event.sourceId!==(current.bluetooth?.active?current.bluetooth.sessionId:null))||event.target&&current.controlTarget&&JSON.stringify(current.controlTarget)!==JSON.stringify(event.target)?current:data);
       setNotice("");
       return true;
     } catch {
@@ -227,13 +230,14 @@ function App() {
     !offline &&
     (!liveMusic ||
       (snapshot.musicAssistant?.controlEnabled && playback.connected));
-  const playerVolume = liveMusic
+  const localLevel=snapshot.outputVolume?.supported?snapshot.outputVolume:null;
+  const playerVolume = localLevel?localLevel.value:liveMusic
     ? playback.volume
     : (snapshot.audio?.volume ?? prefs.volume);
   const volumeEnabled =
-    writable &&
+    (!offline&&!!localLevel||writable) &&
     (!liveMusic ||
-      (playback.capabilities?.includes("volume_set") &&
+      ((localLevel||playback.capabilities?.includes("volume_set")) &&
         Number.isFinite(playerVolume)));
   const theme = profileTheme(
     resolveTheme(
@@ -457,7 +461,7 @@ function App() {
               <VolumeControl
                 value={playerVolume}
                 muted={
-                  liveMusic ? playback.muted : (snapshot.audio?.muted ?? false)
+                  localLevel?localLevel.muted:liveMusic ? playback.muted : (snapshot.audio?.muted ?? false)
                 }
                 live={liveMusic}
                 limit={
@@ -465,7 +469,7 @@ function App() {
                 }
                 disabled={!volumeEnabled}
                 muteDisabled={
-                  liveMusic && !["volume_mute","volume_mute_soft"].some((c) => playback.capabilities?.includes(c))
+                  !localLevel&&liveMusic && !["volume_mute","volume_mute_soft"].some((c) => playback.capabilities?.includes(c))
                 }
                 onValue={(value) => {
                   if (liveMusic) send({ type: "volume", value });
@@ -475,7 +479,8 @@ function App() {
                   }
                 }}
                 onMute={() => {
-                  if (liveMusic) send({ type: "mute", value: !playback.muted });
+                  if(localLevel)send({type:'mute',value:!localLevel.muted});
+                  else if (liveMusic) send({ type: "mute", value: !playback.muted });
                   else send({ type: "mute", value: !snapshot.audio?.muted });
                 }}
               />

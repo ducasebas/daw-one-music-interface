@@ -1,16 +1,11 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {tr} from '../shared/i18n.js';
-import {groupCandidate, groupVolume, roomLeader, roomOutputs} from '../shared/multiroom.js';
+import {groupCandidate, roomLeader, roomOutputs} from '../shared/multiroom.js';
 import {Icon} from './Icon.jsx';
 import {Modal} from './Modal.jsx';
-import {TouchVolume, useVolumeRequests} from './TouchVolume.jsx';
 import './rooms.css';
 
 const Spinner = () => <span className="rooms-spinner" aria-hidden="true"/>;
-function RoomVolume({value, muted, disabled, limit, onValue, group=false}) {
-  const lane = useVolumeRequests(async event => onValue(event.value));
-  return <TouchVolume label={group?'Group volume':'Room volume'} value={value} muted={muted} disabled={disabled} limit={limit} target={lane.target} onValue={lane.request}/>;
-}
 const reasons = {offline:'Room unavailable', 'other-group':'Remove from its other group first', 'group-leader':'Already leads a group', incompatible:'Not compatible with this group', unsupported:'Grouping unavailable'};
 
 export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
@@ -75,9 +70,7 @@ export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
   const connected=!offline&&data?.connected&&!data.stale, usable=connected&&!!controlToken;
   const writable=usable&&data.controlEnabled, changing=!!busyKey||(data?.busy&&!busyKey);
   const grouped=!!leader&&(leader.members.length>0||leader.type==='group');
-  const groupOutputs=leader?roomOutputs(rooms,leader.id):[], level=leader?groupVolume(rooms,leader.id):null;
-  const groupMuted=groupOutputs.length>0&&groupOutputs.every(p=>p.muted===true);
-  const blocked = key => !writable || (changing && busyKey!==key);
+  const groupOutputs=leader?roomOutputs(rooms,leader.id):[];
   const editGroup=()=>{if(leader)setDialog({kind:'group',playerId:leader.id,revision:data.revision,members:[...leader.members]});};
   const moveMusic=()=>{if(leader)setDialog({kind:'transfer',playerId:leader.id,revision:data.revision,sourceKey:data.sourceKey,targetId:null});};
   const dialogRoom=dialog&&rooms.find(p=>p.id===dialog.playerId);
@@ -100,12 +93,10 @@ export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
       </div>
     </div>
     {error&&!dialog&&<p className="rooms-error" role="alert"><Icon name="alert"/>{tr(error)}</p>}
-    {offline||data?.stale?<p className="rooms-notice" role="status">{tr('Reconnect to control rooms. Displayed room details may be out of date.')}</p>:data?.configured&&!data.connected?<p className="rooms-notice" role="status">{tr('Music Assistant is disconnected. Reconnect before changing rooms.')} <button onClick={onSetup}>{tr('Connection settings')}</button></p>:data?.connected&&!data.controlEnabled?<p className="rooms-notice">{tr('Read-only. Enable Music Assistant control in connection settings.')} <button onClick={onSetup}>{tr('Connection settings')}</button></p>:data?.locked?<p className="rooms-notice">{tr('Unlock settings to edit groups or move music. Room volume remains available.')}</p>:null}
+    {offline||data?.stale?<p className="rooms-notice" role="status">{tr('Reconnect to control rooms. Displayed room details may be out of date.')}</p>:data?.configured&&!data.connected?<p className="rooms-notice" role="status">{tr('Music Assistant is disconnected. Reconnect before changing rooms.')} <button onClick={onSetup}>{tr('Connection settings')}</button></p>:data?.connected&&!data.controlEnabled?<p className="rooms-notice">{tr('Read-only. Enable Music Assistant control in connection settings.')} <button onClick={onSetup}>{tr('Connection settings')}</button></p>:data?.locked?<p className="rooms-notice">{tr('Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.')}</p>:null}
     {loading&&!data?<div className="rooms-empty" role="status"><Spinner/><h3>{tr('Finding your rooms…')}</h3></div>:!data?.configured?<div className="rooms-empty"><Icon name="network" size={46}/><h3>{tr('Your music, in every room')}</h3><p>{tr('Connect Music Assistant to see your players and synchronized groups.')}</p><button onClick={onSetup} disabled={offline}>{tr('Connect Music Assistant')}</button></div>:!rooms.length?<div className="rooms-empty"><Icon name="speaker" size={46}/><h3>{tr(data.connected?'No audio players found':'Music Assistant is disconnected')}</h3><p>{tr('Add or reconnect your players in Music Assistant, then refresh Rooms.')}</p><button onClick={onSetup}>{tr('Connection settings')}</button></div>:<>
       {grouped&&<section className="rooms-group" aria-label={tr('Selected group')}>
-        <div><Icon name="network" size={30}/><div><h3>{leader.name}</h3><p>{groupOutputs.map(p=>rooms.find(r=>r.id===p.id)?.name||tr('Unavailable room')).join(' · ')}</p><small>{tr('Group level follows the loudest room. Room balance is preserved.')}</small></div></div>
-        <RoomVolume group value={level} muted={groupMuted} limit={data.limit} disabled={level===null||blocked('group-volume:'+leader.id)} onValue={value=>act({action:'group-volume',playerId:leader.id,value},'group-volume:'+leader.id)}/>
-        <button className="rooms-mute" aria-label={tr(groupMuted?'Unmute group':'Mute group')} disabled={blocked('group-mute')||groupOutputs.some(p=>!p.available||!p.canMute)} onClick={()=>act({action:'group-mute',playerId:leader.id,value:!groupMuted},'group-mute')}><Icon name={groupMuted?'mute':'volume'} size={26}/></button>
+        <div><Icon name="network" size={30}/><div><h3>{leader.name}</h3><p>{groupOutputs.map(p=>rooms.find(r=>r.id===p.id)?.name||tr('Unavailable room')).join(' · ')}</p><small>{tr('Volume and mute only control this TuneBox.')}</small></div></div>
       </section>}
       <div className="rooms-scroll" tabIndex={0} aria-label={tr('Available rooms')}>
         <div className="rooms-grid">{rooms.map(room=>{
@@ -114,7 +105,6 @@ export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
           return <article className="rooms-card" key={room.id} aria-label={room.name} data-selected={isSelected} data-offline={!room.available}>
             <div className="rooms-card-heading"><span className="rooms-card-icon"><Icon name={isGroup?'network':'speaker'} size={30}/></span><div><h3>{room.name}</h3><p><i data-state={room.available?room.state:'offline'}/>{tr(!room.available?'Offline':room.state==='playing'?'Playing':room.state==='paused'?'Paused':'Ready')}{room.isLocal&&<span className="rooms-local">{tr('This TuneBox')}</span>}</p></div><button className="rooms-select" aria-label={tr('Control room')+' '+room.name} aria-pressed={isSelected} disabled={!usable||changing||!room.available||isSelected} onClick={()=>act({action:'select',playerId:room.id},'select:'+room.id)}>{busyKey==='select:'+room.id?<Spinner/>:<Icon name={isSelected?'check':'rooms'}/>}<span>{tr(isSelected?'Selected':'Control room')}</span></button></div>
             <div className="rooms-track"><strong>{room.title||tr(room.available?'Nothing playing':'Room unavailable')}</strong><span>{parent?tr('Grouped with')+' '+parent.name:room.artist||tr(room.members.length?'Group leader':'Independent room')}</span></div>
-            <div className="rooms-card-controls"><RoomVolume value={isGroup?groupVolume(rooms,room.id):room.volume} muted={room.muted===true} disabled={blocked(volumeKey)||!room.available||isGroup||!room.canVolume||room.volume===null} limit={data.limit} onValue={value=>act({action:'volume',playerId:room.id,value},volumeKey)}/><button className="rooms-mute" aria-label={tr(room.muted?'Unmute room':'Mute room')} aria-pressed={room.muted===true} disabled={blocked('mute:'+room.id)||!room.available||isGroup||!room.canMute} onClick={()=>act({action:'mute',playerId:room.id,value:!room.muted},'mute:'+room.id)}><Icon name={room.muted?'mute':'volume'} size={25}/></button></div>
             {parent&&<button className="rooms-leave" disabled={!writable||changing||data.locked||!room.available||parent.staticMembers.includes(room.id)} onClick={()=>setDialog({kind:'leave',playerId:room.id,revision:data.revision})}>{tr(parent.staticMembers.includes(room.id)?'Permanent group member':'Leave group')}</button>}
           </article>;
         })}</div>

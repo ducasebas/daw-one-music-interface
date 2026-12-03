@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer as httpServer} from 'node:http';
+import {createServer as ipcServer} from 'node:net';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DeviceManager} from '../shared/device-manager.js';
+import {outputVolumeController} from '../deploy/manager/output-volume.mjs';
+
+test('the real event API controls only the local ALSA lane with MA offline, read-only and settings locked',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'tb-output-http-')),socket=join(directory,'manager.sock'),writes=[];let raw=103;
+ const output=outputVolumeController({path:join(directory,'volume.json'),limit:async()=>40,run:async(_p,args)=>{if(args.includes('cget'))return `numid=1,iface=MIXER,name='Digital Volume'\n ; type=INTEGER,access=rw---R--,values=1,min=0,max=127,step=0\n : values=${raw}\n`;assert.equal(args.at(-2),'name=Digital Volume');raw=Number(args.at(-1));writes.push(raw);return '';}});
+ const manager=new DeviceManager({status:async()=>({managed:true,simulated:false,configured:false}),perform:async(command,args)=>command==='output-level'?output.get():command==='output-volume'?output.set(args):{supported:false}});
+ const ipc=ipcServer(c=>{let text='';c.on('error',()=>{});c.on('data',async data=>{text+=data;if(!text.includes('\n'))return;try{c.end(JSON.stringify({ok:true,result:await manager.request(JSON.parse(text))})+'\n');}catch(e){c.end(JSON.stringify({ok:false,error:e.message})+'\n');}});});
+ await new Promise(r=>ipc.listen(socket,r));const listener=httpServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
+ const base='http://127.0.0.1:'+port,child=spawn(process.execPath,['server/index.js'],{env:{...process.env,NODE_ENV:'production',HOST:'127.0.0.1',PORT:String(port),DAW_STATE_DIR:directory,DAW_MANAGER_SOCKET:socket,DAW_PLAYBACK_MODE:'music-assistant',MA_URL:'http://127.0.0.1:9',MA_PLAYER_ID:'virtual-group',MA_ALLOW_CONTROL:'false'},stdio:'ignore'});
+ t.after(async()=>{if(child.exitCode===null){child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));}await new Promise(r=>ipc.close(r));rmSync(directory,{recursive:true,force:true});});
+ let state;for(let i=0;i<100;i++){try{state=await(await fetch(base+'/api/state')).json();if(state.outputVolume.supported)break;}catch{}await new Promise(r=>setTimeout(r,40));}assert.equal(state.outputVolume.supported,true);
+ const token=(await(await fetch(base+'/api/updates')).json()).controlToken;
+ const post=(path,body,nonce=false)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(nonce?{'X-TuneBox-Control':token}:{})},body:JSON.stringify(body)});
+ const pin=await post('/api/security/set-pin',{pin:'849261',confirmation:'849261'},true);assert.equal(pin.status,200);
+ const changed=await post('/api/event',{type:'volume',value:15,target:{playerId:'remote',revision:'b'.repeat(64)},outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(changed.status,200);
+ state=await changed.json();assert.equal(state.outputVolume.value,15);assert.equal(state.playback.volume,15);assert.equal(state.musicAssistant.controlEnabled,false);
+ assert.equal((await post('/api/event',{type:'mute',value:true,outputId:'old',sourceId:'old'})).status,200);assert.equal(raw,0);
+ assert.equal((await post('/api/event',{type:'volume',value:15,outputId:'old'})).status,409);
+ assert.equal((await post('/api/output/setup',{confirmed:true})).status,403);
+ assert.equal((await post('/api/output/setup',{confirmed:true},true)).status,423);
+ assert.equal((await post('/api/rooms',{action:'group-volume',playerId:'remote',revision:'b'.repeat(64),value:30},true)).status,409);
+ assert.ok(writes.length>=2);assert.ok(writes.every(value=>value<=103));
+});

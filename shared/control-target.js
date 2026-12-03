@@ -1,0 +1,12 @@
+const commands=new Set(['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','queue-add']);
+export const controlTarget=rooms=>rooms?.selectedId&&rooms?.revision?{playerId:rooms.selectedId,revision:rooms.revision}:null;
+export const controlScope=snapshot=>snapshot.bluetooth?.active?'bluetooth:'+snapshot.bluetooth.sessionId:snapshot.controlTarget?JSON.stringify(snapshot.controlTarget):snapshot.mode||'simulation';
+export const volumeScope=snapshot=>snapshot.outputVolume?.supported?'amplifier:'+snapshot.outputVolume.sessionId+':'+(snapshot.bluetooth?.active?snapshot.bluetooth.sessionId:'music'):controlScope(snapshot);
+export function bindPlaybackEvent(event,snapshot){
+  if(['volume','mute'].includes(event.type)&&snapshot.outputVolume?.supported)return {...event,outputId:event.outputId??snapshot.outputVolume.sessionId,sourceId:Object.hasOwn(event,'sourceId')?event.sourceId:snapshot.bluetooth?.active?snapshot.bluetooth.sessionId:null};
+  return commands.has(event.type)&&!snapshot.bluetooth?.active&&snapshot.mode==='music-assistant'&&snapshot.controlTarget&&!event.target?{...event,target:{...snapshot.controlTarget}}:event;
+}
+export function requireControlTarget(target,rooms){
+  if(!target||typeof target!=='object'||Array.isArray(target)||Object.keys(target).length!==2||typeof target.playerId!=='string'||typeof target.revision!=='string'||! /^[a-f0-9]{64}$/.test(target.revision)||target.playerId!==rooms.selectedId||target.revision!==rooms.revision)throw Error('The room or group changed. Adjust the current room again.');
+  return target;
+}

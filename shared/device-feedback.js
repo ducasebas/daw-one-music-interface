@@ -1,5 +1,5 @@
 /** User actions get visible feedback; background status polling stays quiet. */
-const quiet=new Set(['status','power-status','network','clock','dsp','measurement-status','sync-status','dsp-auto-status','local-ma-status','bluetooth-status']);
+const quiet=new Set(['status','power-status','network','clock','dsp','measurement-status','sync-status','dsp-auto-status','local-ma-status','bluetooth-status','ssh-status']);
 const messages={
  'power-config':'Saving power settings…','power-discover-20v':'Checking the power adapter…',
  'power-request-100w':'Applying and checking power settings…','power-request-20v':'Applying and checking power settings…','power-request-max20v':'Applying and checking power settings…',

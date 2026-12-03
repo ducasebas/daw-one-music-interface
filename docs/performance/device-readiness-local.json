@@ -1,0 +1,125 @@
+{
+  "environment": "Sequential Cloud Chromium production builds, --disable-gpu, 1280x800, simulator, configured manager response, visualizer off, 4 s warm-up then 1 s settle + 8 s per mode. Same dependencies. Browser CPU/heap only, no Pi/audio/hardware claim.",
+  "payloadComparison": {
+    "mainJs": {
+      "baselineBytes": 685851,
+      "candidateBytes": 697222,
+      "changePercent": 1.66,
+      "baselineGzipBytes": 198166,
+      "candidateGzipBytes": 201390
+    },
+    "mainCss": {
+      "baselineBytes": 238994,
+      "candidateBytes": 245763,
+      "changePercent": 2.83,
+      "baselineGzipBytes": 42674,
+      "candidateGzipBytes": 43701
+    },
+    "clientJs": {
+      "baselineBytes": 247019,
+      "candidateBytes": 247019,
+      "changePercent": 0.0,
+      "baselineGzipBytes": 78548,
+      "candidateGzipBytes": 78548
+    },
+    "settingsJs": {
+      "baselineBytes": 116667,
+      "candidateBytes": 117408,
+      "changePercent": 0.64,
+      "baselineGzipBytes": 33557,
+      "candidateGzipBytes": 33779
+    }
+  },
+  "trials": [
+    {
+      "order": "FLOW then readiness",
+      "observations": [
+        {
+          "name": "published-flow",
+          "playing": false,
+          "seconds": 8,
+          "taskMs": 9.2,
+          "scriptMs": 4,
+          "layoutMs": 0,
+          "heapAfterGc": 4282704,
+          "apiRequests": 3
+        },
+        {
+          "name": "published-flow",
+          "playing": true,
+          "seconds": 8,
+          "taskMs": 583.7,
+          "scriptMs": 147.3,
+          "layoutMs": 55.1,
+          "heapAfterGc": 4408976,
+          "apiRequests": 4
+        },
+        {
+          "name": "readiness",
+          "playing": false,
+          "seconds": 8,
+          "taskMs": 17.4,
+          "scriptMs": 5.3,
+          "layoutMs": 1.9,
+          "heapAfterGc": 4335648,
+          "apiRequests": 3
+        },
+        {
+          "name": "readiness",
+          "playing": true,
+          "seconds": 8,
+          "taskMs": 580.4,
+          "scriptMs": 95.2,
+          "layoutMs": 61.7,
+          "heapAfterGc": 4402268,
+          "apiRequests": 4
+        }
+      ]
+    },
+    {
+      "order": "readiness then FLOW",
+      "observations": [
+        {
+          "name": "readiness",
+          "playing": false,
+          "seconds": 8,
+          "taskMs": 11.7,
+          "scriptMs": 5.2,
+          "layoutMs": 0.3,
+          "heapAfterGc": 4353720,
+          "apiRequests": 3
+        },
+        {
+          "name": "readiness",
+          "playing": true,
+          "seconds": 8,
+          "taskMs": 565.9,
+          "scriptMs": 94.5,
+          "layoutMs": 57.2,
+          "heapAfterGc": 4405936,
+          "apiRequests": 4
+        },
+        {
+          "name": "published-flow",
+          "playing": false,
+          "seconds": 8,
+          "taskMs": 10.2,
+          "scriptMs": 3.8,
+          "layoutMs": 0,
+          "heapAfterGc": 4277560,
+          "apiRequests": 3
+        },
+        {
+          "name": "published-flow",
+          "playing": true,
+          "seconds": 8,
+          "taskMs": 558.9,
+          "scriptMs": 146.4,
+          "layoutMs": 52.3,
+          "heapAfterGc": 4402968,
+          "apiRequests": 4
+        }
+      ]
+    }
+  ]
+}

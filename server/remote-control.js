@@ -1,3 +1,4 @@
+import {requireControlTarget} from '../shared/control-target.js';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
@@ -79,12 +80,15 @@ export function remoteStyle(snapshot){
 /** Only what a remote needs. No settings, network names, telemetry or tokens. */
 export function remoteView(snapshot,{notifications=[]}={}){
  const p=snapshot?.playback||{},track=Array.isArray(p.queue)?p.queue[p.index||0]:null,bluetooth=snapshot?.bluetooth?.active===true;
- const volume=bluetooth?(Number.isInteger(snapshot.bluetooth.volume)?snapshot.bluetooth.volume:null):Number.isFinite(p.volume)?p.volume:Number.isFinite(snapshot?.audio?.volume)?snapshot.audio.volume:null;
- const muted=bluetooth?volume===0:typeof p.muted==='boolean'?p.muted:snapshot?.audio?.muted===true;
+ const output=snapshot.outputVolume?.supported?snapshot.outputVolume:null;
+ const volume=output?output.value:bluetooth?(Number.isInteger(snapshot.bluetooth.volume)?snapshot.bluetooth.volume:null):Number.isFinite(p.volume)?p.volume:Number.isFinite(snapshot?.audio?.volume)?snapshot.audio.volume:null;
+ const muted=output?output.muted:bluetooth?volume===0:typeof p.muted==='boolean'?p.muted:snapshot?.audio?.muted===true;
  return {
-  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='music-assistant'?'music-assistant':'simulation',
+  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='music-assistant'?'music-assistant':'simulation',controlTarget:bluetooth?null:snapshot?.controlTarget||null,
   searchAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth,
   bluetooth,
+  outputId:output?.sessionId||null,
+  sourceId:bluetooth?snapshot.bluetooth.sessionId:null,
   playback:{connected:p.connected===true,playing:p.playing===true,position:Number.isFinite(p.position)?p.position:0,observedAt:Number.isFinite(p.observedAt)?p.observedAt:0,
    title:typeof track?.title==='string'?track.title:'',artist:typeof track?.artist==='string'?track.artist:'',album:typeof track?.album==='string'?track.album:'',
    duration:Number.isFinite(track?.duration)?track.duration:null,artwork:typeof track?.artwork==='string'&&track.artwork.startsWith('/api/artwork/')?track.artwork:null,
@@ -104,6 +108,16 @@ export function remoteView(snapshot,{notifications=[]}={}){
  */
 export function remoteEvent(body,view){
  if(!body||typeof body!=='object'||Array.isArray(body)||!remoteEvents.includes(body.type))throw Error('This remote can only play, pause, skip and change volume');
+ if(view.outputId&&['volume','mute'].includes(body.type)){
+  if(Object.keys(body).some(k=>!['type','value','outputId','sourceId','target'].includes(k)))throw Error('Unexpected local volume argument');
+  const quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
+  if(!quiet&&body.outputId!==undefined&&body.outputId!==view.outputId)throw Error('The local amplifier restarted. Adjust its current volume again.');
+  if(!quiet&&body.sourceId!==undefined&&body.sourceId!==view.sourceId)throw Error('The audio source changed. Adjust the current local volume again.');
+  // Legacy targets cannot redirect this command to a group. The amplifier ID is independent of it.
+  const event=remoteEvent({type:body.type,value:body.value},{...view,outputId:null});
+  return {...event,outputId:view.outputId,sourceId:view.sourceId};
+ }
+ if(body.target!==undefined){const {target,...event}=body;requireControlTarget(target,{selectedId:view.controlTarget?.playerId,revision:view.controlTarget?.revision});return {...remoteEvent(event,view),target};}
  if(body.type==='volume'){
   if(Object.keys(body).some(k=>!['type','value'].includes(k))||!Number.isFinite(body.value))throw Error('Choose a volume level');
   const current=view.playback.volume,value=Math.max(0,Math.min(view.volumeLimit,Math.round(body.value)));

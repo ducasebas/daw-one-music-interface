@@ -1,0 +1,61 @@
+import {test,expect} from '@playwright/test';
+const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
+const sessionId='11111111-2222-4333-8444-555555555555';
+test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+async function emit(page,state){await page.evaluate(v=>window.tbState.onmessage({data:JSON.stringify(v)}),state);}
+async function fixture(page,{connected=true}={}){
+ const token=(await(await page.request.get('/api/updates')).json()).controlToken;
+ const prefs=await(await page.request.get('/api/preferences')).json();
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off'}}}});
+ await page.request.post('/api/scenario',{data:{name:'Playback'}});
+ await page.addInitScript(()=>{window.EventSource=class{constructor(path){if(path==='/api/events')window.tbState=this;}close(){}addEventListener(){}removeEventListener(){}};});
+ await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
+ const original=await(await page.request.get('/api/state')).json(),state={...original,mode:'music-assistant',musicAssistant:{...original.musicAssistant,status:connected?'connected':'disconnected',connected,controlEnabled:connected},outputVolume:{supported:true,sessionId,value:12,muted:false,setupRequired:false},controlTarget:{playerId:'all',revision:'a'.repeat(64)},playback:{...original.playback,connected,volume:100,capabilities:['volume_set','volume_mute']}};
+ const f={state,calls:[],hold:null};
+ await page.route('**/api/event',async route=>{const event=route.request().postDataJSON();f.calls.push(event);if(event.type==='next'&&f.hold)await f.hold;if(event.type==='volume')state.outputVolume.value=event.value;if(event.type==='mute')state.outputVolume.muted=event.value;await route.fulfill({json:state});});
+ await emit(page,state);return f;
+}
+test('MA outage and a missing local player do not disable local volume or mute',async({page})=>{
+ const f=await fixture(page,{connected:false}),footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true});
+ await expect(slider).toHaveAttribute('aria-valuenow','12');await expect(slider).toHaveAttribute('aria-disabled','false');
+ await slider.focus();await page.keyboard.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','17');
+ expect(f.calls.at(-1)).toEqual({type:'volume',value:17,outputId:sessionId,sourceId:null});
+ await expect(footer.locator('.m2-mute')).toBeEnabled();await footer.locator('.m2-mute').click();await expect(footer.locator('.m2-mute')).toHaveAttribute('aria-pressed','true');
+ expect(f.calls.at(-1)).toEqual({type:'mute',value:true,outputId:sessionId,sourceId:null});
+});
+test('a pending skip and changing group leave the amplifier controls usable and local',async({page})=>{
+ const f=await fixture(page);let release;f.hold=new Promise(r=>release=r);
+ const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Next track',exact:true}).click();
+ await expect(footer.getByRole('button',{name:'Next track',exact:true})).toHaveAttribute('aria-busy','true');
+ f.state.controlTarget={playerId:'remote',revision:'b'.repeat(64)};await emit(page,f.state);
+ const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');
+ await slider.focus();await page.keyboard.press('ArrowLeft');await expect(slider).toHaveAttribute('aria-valuenow','7');
+ await footer.locator('.m2-mute').click();await expect(footer.locator('.m2-mute')).toHaveAttribute('aria-pressed','true');
+ expect(f.calls.filter(e=>['mute','volume'].includes(e.type)).every(e=>e.outputId===sessionId&&!e.target)).toBe(true);release();
+});
+test('a manager restart cancels an active drag and ignores its old reply',async({page})=>{
+ const f=await fixture(page),slider=page.getByRole('slider',{name:'Volume',exact:true});
+ let release;const gate=new Promise(r=>release=r),old=structuredClone(f.state);
+ await page.route('**/api/event',async route=>{const event=route.request().postDataJSON();if(event.type!=='volume')return route.fallback();f.calls.push(event);await gate;await route.fulfill({json:old});});
+ const b=await slider.boundingBox();await page.mouse.move(b.x+b.width*.2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2);await expect.poll(()=>f.calls.length).toBe(1);
+ f.state.outputVolume={...f.state.outputVolume,sessionId:'22222222-3333-4444-8555-666666666666',value:9};await emit(page,f.state);
+ await page.mouse.up();release();await expect(slider).toHaveAttribute('aria-valuenow','9');expect(f.calls).toHaveLength(1);
+});
+for(const success of [true,false])test(`one-time volume setup ${success?'confirms the fixed input':'reports a failed handover'} and leaves local level at zero`,async({page})=>{
+ const f=await fixture(page);f.state.outputVolume.setupRequired=true;await emit(page,f.state);
+ let finish;const gate=new Promise(r=>finish=r);
+ await page.route('**/api/output/setup',async route=>{
+  expect(route.request().postDataJSON()).toEqual({confirmed:true});
+  expect(route.request().headers()['x-tunebox-control']).toBeTruthy();
+  f.state.outputVolume.value=0;await emit(page,f.state);await gate;
+  f.state.outputVolume.setupRequired=!success;
+  await route.fulfill({status:success?200:409,json:success?f.state:{error:'The fixed input could not be confirmed.',snapshot:f.state}});
+ });
+ await page.getByRole('button',{name:'Finish local volume setup',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Local amplifier volume',exact:true});
+ await dialog.getByRole('button',{name:'Configure local volume',exact:true}).click();
+ await expect(dialog.getByRole('button',{name:'Configuring local volume…',exact:true})).toHaveAttribute('aria-busy','true');finish();
+ if(success){await expect(dialog).toContainText('TuneBox starts at volume 0.');await dialog.getByRole('button',{name:'Close',exact:true}).click();}
+ else{await expect(dialog.getByRole('alert')).toHaveText('The fixed input could not be confirmed.');await dialog.getByRole('button',{name:'Later',exact:true}).click();}
+ const slider=page.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow','0');await expect(slider).toHaveAttribute('aria-disabled','false');
+});
