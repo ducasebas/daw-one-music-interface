@@ -2,6 +2,14 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.27.2 LOCAL (hotfix) — approved
+
+The scope is in [hotfix-3-27-2.md](hotfix-3-27-2.md): installs no longer stop with "display has not confirmed dimming" from a bright screen.
+
+### Approval
+
+On 3 December 2026 the owner approved with "Ja push". The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication. It authorizes no hardware experiment.
+
 ## GUI 3.27.1 LOCAL — published
 
 Published on 3 December 2026 through PR #53, main `6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f`, source tree `b96a9168754b1d3cd25d4ee4c7cef30d321b9fe8` (identical to reviewed head `34c679101be217123f9928a1fdb48b7f1ce538de`). All eleven review jobs passed in 47089221610 and all eleven main jobs in 47090159618. Coverage: 667 JavaScript and 139 Python cases on each of Node 22/24, 322 Chromium, 16 production/offline and 12 configured WebKit cases; production audit is clear. [Validation](local-output-volume-validation.md).

@@ -2696,5 +2696,6 @@
   "Configuring local volume…": "Lokale volumeregeling instellen…",
   "Configure local volume": "Lokale volumeregeling instellen",
   "Volume and mute only control this TuneBox.": "Volume en dempen regelen alleen deze TuneBox.",
-  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Ontgrendel instellingen om groepen te wijzigen of muziek te verplaatsen. De volumeregelaar bedient altijd alleen deze TuneBox."
+  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Ontgrendel instellingen om groepen te wijzigen of muziek te verplaatsen. De volumeregelaar bedient altijd alleen deze TuneBox.",
+  "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates starten weer vanaf een helder scherm: TuneBox wacht nu tot het scherm klaar is met dimmen voordat het installeert."
 }

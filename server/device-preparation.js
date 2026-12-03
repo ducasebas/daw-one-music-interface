@@ -60,7 +60,11 @@ export async function prepareLocalPlayback({music,multiroom,bluetooth=()=>({}),m
 }
 
 /** Observe the existing controller without writing hardware or waiting indefinitely. */
-export async function waitForDim({read,now=()=>performance.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),maximumMs=4000}){
+/** 3.27.2: the display service dims smoothly (at most 3 points per 0.25 s, slower near the target), so from full
+ * brightness it reaches 5 % after about 10 s. The former 4 s limit refused every install from a bright screen
+ * (owner's Pi, 3 December 2026: "geen confirmatie of scherm gedimd is"). Allow the real ramp, still bounded. */
+export const dimConfirmMs=12000;
+export async function waitForDim({read,now=()=>performance.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),maximumMs=dimConfirmMs}){
  const deadline=now()+maximumMs;
  while(now()<deadline){
   let value;try{value=read();}catch{return;}
