@@ -23,8 +23,9 @@ Save, Cancel and Restore defaults controls:
 
 Wake does not issue Music Assistant play or room/group commands. Local standby uses
 the existing local mute/restore path. A long hold sends one action and cannot also
-send a short action when released. A switch already held when the reader starts
-must be released before a new press is accepted. This protects against treating the
+send a short action when released. The earlier local reader prototype requires a switch held at reader startup
+to be released before accepting a new press; that optional reader refresh is
+deferred from this light OTA. This protects against treating the
 press used for boot as a shutdown request. Physical power off displays shutdown
 feedback and blocks app input, as does the existing on-screen power control.
 
@@ -61,8 +62,8 @@ does not claim zero consumption or physically disconnected power.
 
 The optional `deploy/install-button.sh --gpio VERIFIED_FREE_BCM_GPIO` installs only
 the reader after pin/wiring verification. It does not install a halt-wake circuit.
-Reader and unit files are installed atomically, the reader has a startup hash
-check, and the reader remains alive across backend restarts. The GPIO is explicit;
+Atomic reader/unit installation, its startup hash check and backend-restart
+independence belong to the deferred reader prototype, not to this light OTA. The GPIO is explicit;
 I²C/I²S/reset pins are refused. Ordinary OTA does not install or reconfigure this
 optional reader or perform a complete host refresh merely because its source
 changed. An already installed older reader needs this deliberate installer refresh

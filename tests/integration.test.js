@@ -249,7 +249,7 @@ test("player must be selected explicitly; events and reconnect resynchronize wit
   assert.ok(s.retryTimer);
   await new Promise((resolve) => setTimeout(resolve, 25));
   assert.equal(s.status, "connected");
-  assert.equal(s.playback.volume, 22);
+  assert.equal(s.playback.volume, null, "selection does not establish a local volume identity");
   s.stop();
 });
 test('manual connection tests share an ongoing handshake and never replay playback, grouping or volume',async()=>{
@@ -449,9 +449,15 @@ test('3.19: in a group or with another room selected, volume and mute control on
  s.playerId='rivo';await s.refresh();await s.control({type:'volume',value:30});
  assert.deepEqual(sent.at(-1),['pi','volume',30],'another selected room still leaves its volume to Rooms');
  s.config.playerId='missing';await s.refresh();await s.control({type:'volume',value:31});
- assert.deepEqual(sent.at(-1),['rivo','volume',31],'without a local player the selected room is used');
+ assert.deepEqual(sent.at(-1),['pi','volume',31],'changing the default room never changes the pinned local volume identity');
+ s.localVolumeId='missing';await s.refresh();await assert.rejects(s.control({type:'volume',value:32}),/no volume control/);
+ assert.deepEqual(sent.at(-1),['pi','volume',31]);
 });
-test('3.19.1: the HTTP event path no longer turns main volume into group volume while a local player exists',()=>{
- const src=readFileSync('server/index.js','utf8');
- assert.match(src,/selected\?\.type==='group'&&\['volume','mute'\]\.includes\(body\.type\)&&!music\.localVolumeRoom\(\)/);
+test('a configured group cannot become the local volume identity',async()=>{
+ const s=new LiveMusicService({...configuration,playerId:'group'},{transport:{subscribe:()=>()=>{},close(){}}});
+ s.players=[{player_id:'group',type:'group'}];assert.throws(()=>s.volumeTarget(),/local amplifier/);s.stop();
+});
+test('a configured external player is never a substitute for an unverified local identity',()=>{
+ const s=new LiveMusicService({...configuration,playerId:'external'},{localVolumeId:null,transport:{subscribe:()=>()=>{},close(){}}});
+ s.players=[{player_id:'external',type:'player',available:true}];assert.equal(s.localVolumeRoom(),null);assert.throws(()=>s.volumeTarget(),/local amplifier/);s.stop();
 });

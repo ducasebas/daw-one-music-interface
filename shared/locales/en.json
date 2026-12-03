@@ -2684,5 +2684,15 @@
   "Taking longer than earlier updates. Still working…": "Taking longer than earlier updates. Still working…",
   "The room or group changed. Adjust the current room again.": "The room or group changed. Adjust the current room again.",
   "Preparation stopped. Your settings are kept.": "Preparation stopped. Your settings are kept.",
-  "TuneBox prepares its own audio output before restarting. Other rooms keep playing.": "TuneBox prepares its own audio output before restarting. Other rooms keep playing."
+  "TuneBox prepares its own audio output before restarting. Other rooms keep playing.": "TuneBox prepares its own audio output before restarting. Other rooms keep playing.",
+  "Finish local volume setup": "Finish local volume setup",
+  "Local amplifier volume": "Local amplifier volume",
+  "Volume stays on this TuneBox": "Volume stays on this TuneBox",
+  "Ready. TuneBox starts at volume 0. Raise it to the level you want.": "Ready. TuneBox starts at volume 0. Raise it to the level you want.",
+  "This sets the Music Assistant input to a fixed level. Volume and mute then work on this TuneBox, even without Music Assistant. Other players keep their settings.": "This sets the Music Assistant input to a fixed level. Volume and mute then work on this TuneBox, even without Music Assistant. Other players keep their settings.",
+  "TuneBox first lowers its own amplifier to 0. Music Assistant will still choose and play music; use TuneBox for its volume.": "TuneBox first lowers its own amplifier to 0. Music Assistant will still choose and play music; use TuneBox for its volume.",
+  "Configuring local volume…": "Configuring local volume…",
+  "Configure local volume": "Configure local volume",
+  "Volume and mute only control this TuneBox.": "Volume and mute only control this TuneBox.",
+  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox."
 }

@@ -1,11 +1,11 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {normalizeRooms, roomLeader, roomOutputs, groupCandidate, groupVolumeTargets, roomRequest, startupJoinTargets} from '../shared/multiroom.js';
+import {normalizeRooms, roomLeader, roomOutputs, groupCandidate, roomRequest, startupJoinTargets} from '../shared/multiroom.js';
 const bootSession=(()=>{try{return readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim();}catch{return randomUUID();}})();
 
 const conflict = message => Object.assign(Error(message), {status:409});
 export class MultiroomService {
-  constructor(music, {settleMs=1500,joinSettleMs=8000,localId=music?.config.playerId}={}) { this.music = music; this.busy = false; this.settleMs=settleMs; this.joinSettleMs=joinSettleMs; this.localId=localId||null; }
+  constructor(music, {settleMs=1500,joinSettleMs=8000,localId=music?.config.playerId,localOutput=()=>null}={}) { this.music = music; this.busy = false; this.settleMs=settleMs; this.joinSettleMs=joinSettleMs; this.localId=localId||null;this.localOutput=localOutput; }
 
   localPlayback() {
     if(!this.music)return false;
@@ -45,6 +45,7 @@ export class MultiroomService {
 
   async act(body) {
     const value = roomRequest(body);
+    if(['volume','mute','group-volume','group-mute'].includes(value.action))throw conflict('Volume and mute on TuneBox only control its local amplifier. Use the main volume control.');
     if (this.busy||this.music?.controlBusy) throw conflict('Another room change is in progress.');
     if (!this.music || this.music.status !== 'connected') throw conflict('Connect Music Assistant to control rooms.');
     if (value.action !== 'select' && !this.music.config.controlEnabled) throw conflict('Music Assistant is read-only.');
@@ -64,28 +65,13 @@ export class MultiroomService {
       };
       const outputs = id => roomOutputs(state.rooms, id);
       const audible = players => {
-        if (!players.length || players.some(p => !p.available || !Number.isFinite(p.volume) || p.volume > state.limit)) throw conflict('Lower every affected room to the saved volume limit before starting or grouping music.');
+        const own=players.filter(p=>p.id===this.localId),output=this.localOutput();
+        if (!players.length||players.some(p=>!p.available)||own.some(p=>{const level=output?.supported?(output.muted?0:output.value):p.volume;return !Number.isFinite(level)||level>state.limit;}))throw conflict('Lower this TuneBox to its saved volume limit before starting or grouping music.');
       };
       const memberCommand = (add, remove) => command('players/cmd/set_members', {target_player:room.id, player_ids_to_add:add, player_ids_to_remove:remove});
       if (value.action === 'select') {
         await this.music.selectPlayer(room.id,{fromRooms:true});
         confirmed = next => next.selectedId===room.id;
-      } else if (value.action === 'volume') {
-        if (room.type === 'group' || !room.canVolume) throw conflict('Use the group volume control for this room.');
-        if (value.value > state.limit) throw conflict('Volume exceeds the saved limit.');
-        await command('players/cmd/volume_set', {player_id:room.id, volume_level:value.value});
-        confirmed = next => next.rooms.find(p=>p.id===room.id)?.volume===value.value;
-      } else if (value.action === 'group-volume') {
-        if (room.parentId || (!room.members.length && room.type !== 'group')) throw conflict('Select a group leader first.');
-        const targets=groupVolumeTargets(outputs(room.id), value.value, state.limit);
-        for (const target of targets) await command('players/cmd/volume_set', {player_id:target.id, volume_level:target.value});
-        confirmed = next => targets.every(t=>next.rooms.find(p=>p.id===t.id)?.volume===t.value);
-      } else if (value.action === 'mute' || value.action === 'group-mute') {
-        const targets = value.action === 'group-mute' ? outputs(room.id) : [room];
-        if (targets.some(p => !p.available || !p.canMute || p.type === 'group')) throw conflict('Mute is unavailable for one of these rooms.');
-        if (!value.value) audible(targets);
-        for (const target of targets) await command('players/cmd/volume_mute', {player_id:target.id, muted:value.value});
-        confirmed = next => targets.every(t=>next.rooms.find(p=>p.id===t.id)?.muted===value.value);
       } else if (value.action === 'pause') {
         const leader = roomLeader(state.rooms, room.id);
         if (!leader?.available || !leader.canPause) throw conflict('Pause is unavailable for this room.');

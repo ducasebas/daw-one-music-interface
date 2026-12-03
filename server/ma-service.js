@@ -5,7 +5,8 @@ import {createHash} from 'node:crypto';
 import {youtubeTrackVideoId} from '../shared/youtube.js';
 import {spotifyTrackUrl} from '../shared/share.js';
 import { MusicAssistantTransport } from "./playback-transport.js";
-import {normalizeRooms,roomLeader,roomOutputs,groupVolume} from '../shared/multiroom.js';
+import {normalizeRooms,roomLeader,roomOutputs} from '../shared/multiroom.js';
+import {assertLocalVolumeSafe} from './local-volume-safety.js';
 const emptyTrack = {
   id: "none",
   title: "Nothing playing",
@@ -95,10 +96,12 @@ export function normalizeMusic(
 export class LiveMusicService extends EventEmitter {
   constructor(
     config,
-    { transport = new MusicAssistantTransport(config), retryMs = 1000, initialPlayerId = config.playerId, startupFallbackId = null } = {},
+    { transport = new MusicAssistantTransport(config), retryMs = 1000, initialPlayerId = config.playerId, startupFallbackId = null, localVolumeId = config.playerId, localOutput=()=>null } = {},
   ) {
     super();
     this.config = {...config};
+    this.localVolumeId=localVolumeId;
+    this.localOutput=localOutput;
     this.defaultVolumeLimit = config.volumeLimit;
     this.transport = transport;
     this.retryMs = retryMs;
@@ -286,10 +289,10 @@ export class LiveMusicService extends EventEmitter {
             this.queueActive = !!data.queue && data.queue.active !== false;
             this.queueIds = Array.isArray(data.queueIds) ? data.queueIds : data.queue ? [data.queue.queue_id] : [];
             this.playback = normalizeMusic(data);
-            const rooms=normalizeRooms(players,this.config.playerId),selectedRoom=rooms.find(p=>p.id===selected),local=this.localVolumeRoom(rooms);
+            const rooms=normalizeRooms(players,this.localVolumeId),selectedRoom=rooms.find(p=>p.id===selected),local=this.localVolumeRoom(rooms);
             // 3.19: volume and mute always belong to this TuneBox's own player, also in a group or with
             // another room selected. Group and other-room levels stay in Rooms.
-            if(local&&local.id!==selected){
+            if(local){
               this.playback.volume=local.volume;
               this.playback.muted=local.muted===true;
               const capabilities=new Set(this.playback.capabilities);
@@ -298,21 +301,16 @@ export class LiveMusicService extends EventEmitter {
               capabilities.delete('volume_mute_soft');
               this.playback.capabilities=[...capabilities];
               this.applySoftMute(local.id);
-            }else if(selectedRoom?.type==='group'){
-              const outputs=roomOutputs(rooms,selected),volume=groupVolume(rooms,selected);
-              this.playback.volume=volume;
-              this.playback.muted=outputs.length>0&&outputs.every(p=>p.muted===true);
-              const capabilities=new Set(this.playback.capabilities);
-              if(volume!==null)capabilities.add('volume_set');else capabilities.delete('volume_set');
-              if(outputs.length&&outputs.every(p=>p.available&&p.canMute))capabilities.add('volume_mute');else capabilities.delete('volume_mute');
-              this.playback.capabilities=[...capabilities];
             }else{
               // 3.26: right after the local player reconnects (after Bluetooth or a restart), players/get can report no
               // volume while the player list already has it (owner's Pi, 2 December 2026). Use the list for this
               // TuneBox's own player, so its volume control does not disappear.
               // 3.26.1: take the selected player from the list itself; on the owner's Pi the configured local id did
               // not match the selected player, so 3.26.0 skipped this fallback.
-              const own=selectedRoom&&selectedRoom.type!=='group'?selectedRoom:null;
+              const own=selectedRoom?.id===this.localVolumeId&&selectedRoom.type!=='group'?selectedRoom:null;
+              this.playback.volume=own?.volume??null;
+              this.playback.muted=false;
+              this.playback.capabilities=this.playback.capabilities.filter(c=>!c.startsWith('volume_'));
               if(own&&!this.playback.capabilities.includes('volume_set')&&own.available&&own.canVolume&&own.volume!==null){
                 this.playback.volume=own.volume;
                 this.playback.capabilities=[...this.playback.capabilities,'volume_set'];
@@ -358,7 +356,8 @@ export class LiveMusicService extends EventEmitter {
       const rooms=normalizeRooms(this.players,this.config.playerId),owner=roomLeader(rooms,this.playerId);
       if(owner&&(owner.members.length||owner.type==='group')){
         const outputs=roomOutputs(rooms,owner.id);
-        if(!outputs.length||outputs.some(p=>!p.available||!Number.isFinite(p.volume)||p.volume>this.config.volumeLimit))throw Error('Lower every affected room to the saved volume limit before starting or grouping music.');
+        if(!outputs.length||outputs.some(p=>!p.available))throw Error('An affected room is unavailable.');
+        assertLocalVolumeSafe(this,outputs);
       }
     }
     if(['queue-select','queue-remove'].includes(event.type)) {
@@ -367,7 +366,7 @@ export class LiveMusicService extends EventEmitter {
       const player=this.players.find(p=>p.player_id===this.playerId);
       const parent=player?.active_group||player?.synced_to;
       if(parent&&parent!==this.playerId&&this.queueId!==parent)throw Error('Select the group leader to edit this queue.');
-      if(event.type==='queue-select'&&(!Number.isFinite(this.playback.volume)||this.playback.volume>this.config.volumeLimit))throw Error('Lower the player volume to the saved limit first.');
+      if(event.type==='queue-select')assertLocalVolumeSafe(this);
       if(event.type==='queue-remove'&&event.id===this.playback.queue[this.playback.index]?.id)throw Error('Skip the current track before removing it.');
       await this.transport.command(event.type==='queue-select'?'player_queues/play_index':'player_queues/delete_item',{
         queue_id:this.queueId,...(event.type==='queue-select'?{index:event.id}:{item_id_or_index:event.id}),
@@ -385,14 +384,7 @@ export class LiveMusicService extends EventEmitter {
       mute: "mute",
     };
     const action = map[event.type];
-    if (
-      (action === "play" || (action === "mute" && event.value === false)) &&
-      Number.isFinite(this.playback.volume) &&
-      this.playback.volume > this.config.volumeLimit
-    )
-      throw Error(
-        "Lower selected player volume to the configured ceiling first",
-      );
+    if(action==='play'||action==='mute'&&event.value===false)assertLocalVolumeSafe(this);
     if (!action)
       throw Error("Simulation controls are disabled in live music mode");
     let value;
@@ -478,12 +470,13 @@ export class LiveMusicService extends EventEmitter {
   /** A player with volume but no native mute (e.g. Squeezelite in Music Assistant) gets a
    * soft mute: volume 0 while muted, then exactly the previous level back. Never louder. */
   /** This TuneBox's own room, when Music Assistant reports it as available. */
-  localVolumeRoom(rooms=normalizeRooms(this.players,this.config.playerId)) {
-    const local=this.config.playerId&&rooms.find(p=>p.id===this.config.playerId);
+  localVolumeRoom(rooms=normalizeRooms(this.players,this.localVolumeId)) {
+    const local=this.localVolumeId&&rooms.find(p=>p.id===this.localVolumeId&&p.type!=='group');
     return local&&local.available?local:null;
   }
   volumeTarget() {
-    return this.localVolumeRoom()?.id||this.playerId;
+    if(!this.localVolumeId||this.players.some(p=>p.player_id===this.localVolumeId&&p.type==='group'))throw Error('Use the local amplifier volume control');
+    return this.localVolumeId;
   }
   applySoftMute(selected) {
     const caps = this.playback.capabilities;

@@ -42,16 +42,14 @@ test('group membership previews cancel cleanly and apply once with visible waiti
  await expect(page.getByRole('region',{name:'Selected group'})).toBeVisible();await expect(card(page,'Rivo')).toContainText('Grouped with TuneBox');
  await page.screenshot({path:'test-results/multiroom-grouped.png'});
 });
-test('individual and group volume remain interactive while dragging and target only the chosen room/group',async({page})=>{
- const f=await fixture(page,{grouped:true});
- const own=card(page,'Rivo').getByRole('slider',{name:'Room volume',exact:true});await own.focus();await page.keyboard.press('ArrowRight');await expect.poll(()=>f.calls.length).toBe(1);expect(f.calls[0]).toMatchObject({action:'volume',playerId:'rivo',value:31});expect(f.state.rooms[0].volume).toBe(20);
- const master=page.getByRole('region',{name:'Selected group'}).getByRole('slider',{name:'Group volume',exact:true});await expect(master).toHaveAttribute('aria-disabled','false');await master.hover();const b=await master.boundingBox();
-
- await page.mouse.move(b.x+b.width*.2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.5,b.y+b.height/2);await page.waitForTimeout(120);await page.mouse.move(b.x+b.width*.8,b.y+b.height/2);await page.waitForTimeout(120);
-
- expect(f.calls.filter(c=>c.action==='group-volume').length).toBeGreaterThan(0);await expect(master).toHaveAttribute('aria-disabled','false');await page.mouse.up();
- await expect.poll(()=>f.calls.filter(c=>c.action==='group-volume').length).toBeGreaterThan(0);expect(f.calls.filter(c=>c.action==='group-volume').every(c=>c.playerId==='pi'&&c.value<=40)).toBe(true);
- await card(page,'Rivo').getByRole('button',{name:'Mute room',exact:true}).click();await expect(card(page,'Rivo').getByRole('button',{name:'Unmute room',exact:true})).toBeVisible();expect(f.state.rooms[0].muted).toBe(false);
+test('Rooms exposes no external or group volume; the footer still controls TuneBox',async({page})=>{
+ const f=await fixture(page,{grouped:true});f.state.rooms[1].volume=100;
+ await expect(page.getByRole('region',{name:'Selected group'}).getByRole('slider')).toHaveCount(0);
+ await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Mute room',exact:true})).toHaveCount(0);
+ const footer=page.locator('.m2-player');await expect(footer.getByRole('button',{name:'Volume up',exact:true})).toBeEnabled();
+ await footer.getByRole('button',{name:'Volume up',exact:true}).click();
+ expect(f.calls).toHaveLength(0);expect(f.state.rooms[1].volume).toBe(100);
 });
 test('moving paused music requires a destination and confirmation before changing the selected room',async({page})=>{
  const f=await fixture(page,{paused:true});await page.getByRole('button',{name:'Move music',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Move music',exact:true});
@@ -66,11 +64,11 @@ test('external membership changes invalidate an open draft instead of overwritin
  await dialog.getByRole('button',{name:'Review current rooms',exact:true}).click();await expect(dialog.getByRole('checkbox',{name:'Rivo',exact:true})).toBeDisabled();await expect(dialog.getByRole('checkbox',{name:'Rivo',exact:true})).not.toBeChecked();
 });
 test('read-only rooms can be selected without granting volume or group commands',async({page})=>{
- const f=await fixture(page,{readOnly:true});await expect(page.getByRole('button',{name:'Group rooms',exact:true})).toBeDisabled();await expect(card(page,'Rivo').getByRole('slider',{name:'Room volume',exact:true})).toHaveAttribute('aria-disabled','true');
+ const f=await fixture(page,{readOnly:true});await expect(page.getByRole('button',{name:'Group rooms',exact:true})).toBeDisabled();await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);
  await card(page,'Rivo').getByRole('button',{name:'Control room Rivo',exact:true}).click();await expect(page.locator('.rooms-toolbar h2')).toHaveText('Rivo');expect(f.calls.map(c=>c.action)).toEqual(['select']);
 });
 test('settings PIN locks group changes but leaves playback volume available',async({page})=>{
- await fixture(page,{locked:true});await expect(page.getByRole('button',{name:'Group rooms',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Move music',exact:true})).toBeDisabled();await expect(card(page,'Rivo').getByRole('slider',{name:'Room volume',exact:true})).toHaveAttribute('aria-disabled','false');
+ await fixture(page,{locked:true});await expect(page.getByRole('button',{name:'Group rooms',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Move music',exact:true})).toBeDisabled();await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);
 });
 test('command failures keep real group membership, show an owned error and never retry automatically',async({page})=>{
  const f=await fixture(page);f.fail='The room change could not be confirmed. Check the current rooms before trying again.';
@@ -78,8 +76,8 @@ test('command failures keep real group membership, show an owned error and never
  await expect(dialog.getByRole('alert')).toContainText('could not be confirmed');expect(f.calls).toHaveLength(1);expect(f.state.rooms[0].members).toEqual([]);await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByRole('region',{name:'Selected group'})).toHaveCount(0);
 });
 test('connection loss disables stale controls and focus restores fresh room status',async({page})=>{
- const f=await fixture(page);f.state.connected=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.locator('.rooms-notice')).toContainText('Music Assistant is disconnected.');await expect(card(page,'Rivo').getByRole('slider',{name:'Room volume',exact:true})).toHaveAttribute('aria-disabled','true');
- f.state.connected=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(card(page,'Rivo').getByRole('slider',{name:'Room volume',exact:true})).toHaveAttribute('aria-disabled','false');expect(f.calls).toHaveLength(0);
+ const f=await fixture(page);f.state.connected=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.locator('.rooms-notice')).toContainText('Music Assistant is disconnected.');await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);
+ f.state.connected=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);expect(f.calls).toHaveLength(0);
 });
 test('long room names and the room dialog fit the wall screen and the legacy display',async({page})=>{
  const f=await fixture(page,{grouped:true});f.state.rooms[1].name='Rivo · Living room beside the dining area with a very long name';await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(card(page,f.state.rooms[1].name)).toBeVisible();
@@ -93,8 +91,8 @@ test('Dutch rooms and a custom light theme retain readable values and a complete
  const draft={id:'draft',name:'Light check',tokens:{...presets[0].tokens,background:'#f4efe6',surface:'#ffffff',text:'#171717',muted:'#555555',accent:'#946b28',borderColor:'#b7a688'}};
  const saved=await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:preferences.revision,patch:{language:'nl',themePreferences:{...preferences.themePreferences,mode:'manual',selected:'draft',draft}}}});expect(saved.ok()).toBe(true);
  await page.reload();await page.getByRole('navigation',{name:'Muzieknavigatie'}).getByRole('button',{name:'Ruimtes',exact:true}).click();
- await expect(page.locator('.music2')).toHaveAttribute('data-theme','draft');await expect(page.getByRole('region',{name:'Geselecteerde groep'}).getByRole('slider',{name:'Groepsvolume',exact:true})).toBeVisible();
- await expect(card(page,'Rivo').getByRole('button',{name:'Kamervolume lager',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(1280);
+ await expect(page.locator('.music2')).toHaveAttribute('data-theme','draft');await expect(page.getByRole('region',{name:'Geselecteerde groep'}).getByRole('slider')).toHaveCount(0);
+ await expect(card(page,'Rivo').getByRole('slider')).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(1280);
  await page.getByRole('button',{name:'Ruimtes groeperen',exact:true}).hover();await page.screenshot({path:'test-results/multiroom-dutch-light.png',animations:'disabled'});
  await page.getByRole('button',{name:'Ruimtes groeperen',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Ruimtegroep bewerken'});await expect(dialog).toBeVisible();const b=await dialog.boundingBox();expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y+b.height).toBeLessThanOrEqual(800);await expect(dialog.getByRole('button',{name:'Annuleren',exact:true})).toBeVisible();
 });

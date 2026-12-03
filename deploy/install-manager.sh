@@ -64,11 +64,42 @@ StandardError=journal
 WantedBy=multi-user.target
 UNIT
 python3 "$repo/deploy/host-files.py" file "$stage/manager.service" /etc/systemd/system/daw-one-manager.service
+cat > "$stage/output-init.service" <<'UNIT'
+[Unit]
+Description=TuneBox local amplifier startup level
+Requires=daw-one-manager.service
+Wants=alsa-restore.service
+After=daw-one-manager.service sound.target alsa-restore.service
+Before=tunebox-player.service squeezelite.service daw-one.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/sha256sum --strict --check --quiet /usr/local/lib/daw-one-control/manager.sha256
+ExecStart=/usr/bin/node /usr/local/lib/daw-one-control/deploy/manager/output-boot.mjs
+TimeoutStartSec=20
+User=root
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=128M
+UNIT
+python3 "$repo/deploy/host-files.py" file "$stage/output-init.service" /etc/systemd/system/daw-one-output-init.service
+cat > "$stage/output-player.conf" <<'UNIT'
+[Unit]
+Requires=daw-one-output-init.service
+After=daw-one-output-init.service
+UNIT
+for tunebox_player_unit in tunebox-player.service squeezelite.service; do
+  install -d -m 755 "/etc/systemd/system/$tunebox_player_unit.d"
+  python3 "$repo/deploy/host-files.py" file "$stage/output-player.conf" "/etc/systemd/system/$tunebox_player_unit.d/output-startup.conf"
+done
 install -d -m 755 /etc/systemd/system/daw-one.service.d
 cat > "$stage/backend.conf" <<'UNIT'
 [Unit]
-Wants=daw-one-manager.service
-After=daw-one-manager.service
+Wants=daw-one-manager.service daw-one-output-init.service
+After=daw-one-manager.service daw-one-output-init.service
 [Service]
 EnvironmentFile=-/etc/daw-one/connection.env
 SupplementaryGroups=dawcontrol
@@ -103,7 +134,7 @@ systemctl enable daw-one-manager.service
 systemctl restart daw-one-manager.service
 # The manager serves the update progress page; confirm it is answering again before reporting success.
 for attempt in $(seq 1 20); do
-  if curl --fail --silent --max-time 1 http://127.0.0.1:3002/status >/dev/null; then echo 'TuneBox manager running'; exit 0; fi
+  if curl --fail --silent --max-time 1 http://127.0.0.1:3002/status >/dev/null; then systemctl start daw-one-output-init.service; echo 'TuneBox manager and local startup volume ready'; exit 0; fi
   sleep 1
 done
 journalctl -u daw-one-manager.service -n 20 --no-pager || true

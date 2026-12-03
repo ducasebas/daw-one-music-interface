@@ -1,4 +1,5 @@
 import {normalizeRooms,roomLeader,roomOutputs} from '../shared/multiroom.js';
+import {assertLocalVolumeSafe} from './local-volume-safety.js';
 import { createHash } from "node:crypto";
 import { mediaKinds, publicMedia,mediaSources,musicSources,mediaImage } from "../shared/media.js";
 import {validPlaylistUrl} from "../shared/share.js";
@@ -324,11 +325,7 @@ export class MusicLibrary {
       throw Error("Speler niet beschikbaar of alleen-lezen");
     if (item.available === false || item.media_type === "artist")
       throw Error("Kies een beschikbaar album, nummer, playlist of station");
-    if (
-      !Number.isFinite(s.playback.volume) ||
-      s.playback.volume > s.config.volumeLimit
-    )
-      throw Error("Controleer of verlaag eerst het spelervolume");
+    assertLocalVolumeSafe(s);
     const player = s.players.find((p) => p.player_id === s.playerId);
     if (!player || player.available === false)
       throw Error("Geselecteerde speler niet beschikbaar");
@@ -338,7 +335,8 @@ export class MusicLibrary {
     const rooms=normalizeRooms(s.players),owner=roomLeader(rooms,s.playerId);
     if(owner&&(owner.members.length||owner.type==='group')){
       const outputs=roomOutputs(rooms,owner.id);
-      if(!outputs.length||outputs.some(p=>!p.available||!Number.isFinite(p.volume)||p.volume>s.config.volumeLimit))throw Error('Lower every affected room to the saved volume limit before starting or grouping music.');
+      if(!outputs.length||outputs.some(p=>!p.available))throw Error('An affected room is unavailable.');
+      assertLocalVolumeSafe(s,outputs);
     }
     // External inputs use the selected player's own queue. A known active group
     // parent uses the shared queue, so a member remains a useful control target.
