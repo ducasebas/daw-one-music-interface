@@ -18,6 +18,7 @@ import {HomeReadouts} from './SystemDashboard.jsx';
 import { NetworkStatus } from "./NetworkStatus.jsx";
 import { BuildBadge } from "./BuildBadge.jsx";
 import { TouchVolume, useVolumeRequests } from "./TouchVolume.jsx";
+import {createBrowseMemory} from './browse-memory.js';
 import {controlVolumeLimit} from '../shared/volume.js';
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { saveSetupPreferences } from "./setup-api.js";
@@ -141,6 +142,7 @@ export function MusicShell({
   };
 
   const [liveViews, setLiveViews] = useState({});
+  const browseMemory=useRef(null);if(!browseMemory.current)browseMemory.current=createBrowseMemory();
   const [party,setParty]=useState(false);
   const [settingsPage, setSettingsPage] = useState(0);
   const [page, setPage] = useState(wall?"playing":"discover"),
@@ -501,6 +503,7 @@ export function MusicShell({
             onPlaying={() => go("playing")}
             onConfigure={()=>{setSettingsPage(13);go('settings');}}
             state={liveViews[page] || {}}
+            scrollMemory={browseMemory.current}
             onState={(state) => setLiveViews((v) => ({ ...v, [page]: state }))}
           />
         ) : detail ? (
@@ -926,7 +929,7 @@ export function MusicShell({
           disabled={!canVolume}
           limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
-          step={wall&&page==='playing'?5:wall?2:1}
+          step={1}
           dragLimit={prefs.volumeDragLimit??60}
           compact={wall&&page!=='playing'}
           sensitivity={snapshot.preferences?.speakers?.sensitivity}

@@ -12,11 +12,11 @@ async function fixture(page){
  const state=await(await page.request.get('/api/state')).json();state.mode='music-assistant';state.musicAssistant={...state.musicAssistant,connected:true,controlEnabled:true,volumeLimit:100};
  state.outputVolume={supported:true,sessionId:outputId,value:32,muted:false,setupRequired:false};state.controlTarget={playerId:'fixture-group',revision:'a'.repeat(64)};
  state.playback={...state.playback,connected:true,queueId:'fixture-group',radio:true,upcoming:5,capabilities:['volume_set','volume_mute']};state.playback.queue[0].mediaKey='a'.repeat(64);
- const f={state,events:[],plays:[],queries:[]},items=Array.from({length:12},(_,i)=>({id:'touch-track-'+i,type:'track',name:'Music selection '+(i+1),artist:'Example artist',available:true}));
+ const items=Array.from({length:12},(_,i)=>({id:'touch-track-'+i,type:'track',name:'Music selection '+(i+1),artist:'Example artist',available:true})),f={state,events:[],plays:[],queries:[],items};
  await page.addInitScript(()=>{window.EventSource=class{constructor(path){if(path==='/api/events')window.tbState=this;}close(){}addEventListener(){}removeEventListener(){}};});
  await page.route('**/api/state',r=>r.fulfill({json:state}));
  await page.route('**/api/preferences',async r=>{if(r.request().method()!=='POST')return r.continue();const response=await r.fetch(),data=await response.json();if(response.ok()){expect(data.settings.prefs).toBeTruthy();state.preferences=data.settings;}await r.fulfill({status:response.status(),json:response.ok()?{...data,snapshot:state}:data});});
- await page.route('**/api/library?*',r=>{f.queries.push(Object.fromEntries(new URL(r.request().url()).searchParams));return r.fulfill({json:{items,limit:12,hasMore:false}});});
+ await page.route('**/api/library?*',async r=>{const params=Object.fromEntries(new URL(r.request().url()).searchParams);f.queries.push(params);const data=f.library?await f.library(params):{items:f.items,limit:12,hasMore:false};return r.fulfill({json:data});});
  await page.route('**/api/event',async r=>{const e=r.request().postDataJSON();f.events.push(e);if(e.type==='volume'){if(f.volumeGate)await f.volumeGate;state.outputVolume.value=e.value;}if(e.type==='mute')state.outputVolume.muted=e.value;await r.fulfill({json:state});});
  await page.route('**/api/library/play',async r=>{f.plays.push(r.request().postDataJSON());if(f.playGate)await f.playGate;await r.fulfill({json:state});});
  await page.goto(url);await expect(page.locator('.touch-volume-slider')).toBeVisible();return f;
@@ -92,11 +92,65 @@ test('Bluetooth keeps local HAT volume and mute available while Music Assistant 
  const f=await fixture(page),sourceId='33333333-4444-4555-8666-777777777777';f.state.musicAssistant.connected=false;f.state.outputVolume.value=0;
  f.state.bluetooth={...f.state.bluetooth,available:true,active:true,sessionId:sourceId,devices:[{address:'00:11:22:33:44:55',name:'Test phone',connected:true,status:'playing',controls:true,title:'Bluetooth music'}]};
  await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);await expect(page.locator('.bluetooth-playing')).toContainText('Test phone');
- const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Volume up',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'volume',value:5,outputId,sourceId});
+ const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Volume up',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'volume',value:1,outputId,sourceId});
  await footer.getByRole('button',{name:'Mute',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(2);expect(f.events[1]).toEqual({type:'mute',value:true,outputId,sourceId});
 });
 test('local mute stays available when the numeric amplifier level is temporarily unknown',async({page})=>{
  const f=await fixture(page);f.state.outputVolume.value=null;await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);
  const footer=page.locator('.m2-player');await expect(footer.getByRole('slider',{name:'Volume',exact:true})).toHaveAttribute('aria-disabled','true');
  const mute=footer.getByRole('button',{name:'Mute',exact:true});await expect(mute).toBeEnabled();await mute.tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'mute',value:true,outputId,sourceId:null});
+});
+
+test('browse position survives a slow collection round trip and a visit to Now Playing without scroll requests',async({page})=>{
+ const f=await fixture(page);f.items=f.items.map((item,i)=>({...item,id:'album-'+i,type:'album'}));
+ let finish;const gate=new Promise(r=>finish=r);
+ f.library=async p=>{if(p.parent){await gate;return {items:[{id:'one-song',type:'track',name:'Collection song',available:true}],limit:12,hasMore:false};}return {items:f.items,limit:12,hasMore:false};};
+ await nav(page,'My music').click();const results=page.locator('.live-library-results');await expect(results.locator('article')).toHaveCount(12);
+ const selected=results.getByRole('button',{name:'Open Music selection 7',exact:true});await selected.scrollIntoViewIfNeeded();const top=await results.evaluate(e=>e.scrollTop);expect(top).toBeGreaterThan(100);const count=f.queries.length;
+ await results.evaluate(e=>{e.scrollTop+=15;});await expect.poll(()=>results.evaluate(e=>e.scrollTop)).toBeGreaterThan(top);expect(f.queries).toHaveLength(count);
+ const saved=await results.evaluate(e=>e.scrollTop);await selected.click();await expect(results).toHaveAttribute('aria-busy','true');finish();await expect(results.getByRole('button',{name:'Play track Collection song',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Back to library',exact:true}).click();await expect(results.locator('article')).toHaveCount(12);await expect.poll(async()=>Math.abs(await results.evaluate(e=>e.scrollTop)-saved)).toBeLessThan(3);
+ await nav(page,'Now Playing').click();await nav(page,'My music').click();await expect(results.locator('article')).toHaveCount(12);await expect.poll(async()=>Math.abs(await results.evaluate(e=>e.scrollTop)-saved)).toBeLessThan(3);expect(f.plays).toEqual([]);
+});
+test('large music actions show their own wait, can be dismissed while pending and leave local volume usable',async({page})=>{
+ const f=await fixture(page);await nav(page,'My music').click();await page.getByRole('button',{name:'More actions for Music selection 1',exact:true}).click();
+ const menu=page.getByRole('dialog',{name:'Music actions',exact:true});await expect(menu).toBeVisible();await page.screenshot({path:test.info().outputPath('music-actions.png')});
+ for(const name of ['Play now','Play next','Add to queue','Add to favorites']){const b=await menu.getByRole('button',{name,exact:true}).boundingBox();expect(b.height).toBeGreaterThanOrEqual(64);expect(b.y+b.height).toBeLessThanOrEqual(800);}
+ let finish;f.playGate=new Promise(r=>finish=r);
+ try{
+  const next=menu.getByRole('button',{name:'Play next',exact:true});await next.click();await expect(next).toHaveAttribute('aria-busy','true');await expect(next.locator('.ui-spinner')).toBeVisible();await expect(menu.getByRole('button',{name:'Add to queue',exact:true})).toBeDisabled();
+  await menu.getByRole('button',{name:'Close',exact:true}).click();await expect(menu).toHaveCount(0);await page.locator('.m2-player').getByRole('button',{name:'Volume down',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'volume',value:31,outputId,sourceId:null});expect(f.plays).toEqual([{id:'touch-track-0',option:'next'}]);
+ }finally{finish();f.playGate=null;}
+ await expect(page.getByRole('button',{name:'More actions for Music selection 1',exact:true})).toBeEnabled();await page.getByRole('button',{name:'More actions for Music selection 1',exact:true}).click();await menu.getByRole('button',{name:'Add to queue',exact:true}).click();await expect(menu).toHaveCount(0);expect(f.plays.at(-1)).toEqual({id:'touch-track-0',option:'add'});
+});
+test('the music menu reports errors and still asks before replacing an existing queue',async({page})=>{
+ const f=await fixture(page);await page.route('**/api/library/favorite',r=>r.fulfill({status:503,json:{error:'Music service is busy. Try again.'}}));
+ await nav(page,'My music').click();const more=page.getByRole('button',{name:'More actions for Music selection 1',exact:true});await more.click();const menu=page.getByRole('dialog',{name:'Music actions',exact:true});await menu.getByRole('button',{name:'Add to favorites',exact:true}).click();await expect(menu.getByRole('alert')).toHaveText('Music service is busy. Try again.');await expect(menu.getByRole('button',{name:'Close',exact:true})).toBeEnabled();await menu.getByRole('button',{name:'Close',exact:true}).click();
+ await page.route('**/api/library/play',r=>{const data=r.request().postDataJSON();f.plays.push(data);return r.fulfill(data.confirmReplace?{json:f.state}:{status:409,json:{code:'queue-not-empty',upcoming:3}});});
+ await more.click();await menu.getByRole('button',{name:'Play now',exact:true}).click();await expect(menu).toHaveCount(0);const choice=page.getByRole('dialog',{name:'Music is waiting in the queue',exact:true});await expect(choice).toBeVisible();expect(f.plays).toEqual([{id:'touch-track-0',option:'replace'}]);await choice.getByRole('button',{name:'Cancel',exact:true}).click();await expect(choice).toHaveCount(0);expect(f.plays).toHaveLength(1);
+ await more.click();await menu.getByRole('button',{name:'Play now',exact:true}).click();await choice.getByRole('button',{name:/^Replace the queue and play/}).click();await expect(page.locator('.music2')).toHaveAttribute('data-page','playing');expect(f.plays.at(-1)).toEqual({id:'touch-track-0',option:'replace',confirmReplace:true});
+});
+test('five deliberate music searches persist, can be reused and can be cleared without saving typing prefixes',async({page})=>{
+ const f=await fixture(page);await nav(page,'Search').click();const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true});
+ for(const q of ['old query','jazz','rock','classical','ambient','Miles Davis']){
+  await expect(keyboard).toBeVisible();await keyboard.getByLabel('Keyboard entry',{exact:true}).fill(q);await keyboard.getByRole('button',{name:'Done typing',exact:true}).click();await page.getByRole('button',{name:'New search',exact:true}).click();
+ }
+ const expected=['Miles Davis','ambient','classical','rock','jazz'];expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('tunebox.search-history.v1')))).toEqual(expected);
+ await keyboard.getByLabel('Keyboard entry',{exact:true}).fill('unused prefix');await page.keyboard.press('Escape');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('tunebox.search-history.v1')))).toEqual(expected);
+ await page.reload();await nav(page,'Search').click();await expect(keyboard.getByRole('group',{name:'Recent searches',exact:true})).toBeVisible();await expect(keyboard.getByRole('button',{name:/^Search for /})).toHaveCount(5);for(const b of await keyboard.locator('.keyboard-history-list button').all()){const icon=await b.locator('.tb-icon').boundingBox(),text=await b.locator('strong').boundingBox(),box=await b.boundingBox();expect(icon.x+icon.width).toBeLessThan(text.x);expect(text.y+text.height).toBeLessThanOrEqual(box.y+box.height);}await page.screenshot({path:test.info().outputPath('recent-searches.png')});
+ await keyboard.getByRole('button',{name:'Search for ambient',exact:true}).click();await expect(keyboard.getByLabel('Keyboard entry',{exact:true})).toHaveValue('ambient');await expect.poll(()=>f.queries.at(-1)?.q).toBe('ambient');await expect(keyboard).toBeVisible();
+ await keyboard.getByLabel('Keyboard entry',{exact:true}).fill('');await keyboard.getByRole('button',{name:'Clear recent searches',exact:true}).click();await expect(keyboard.getByRole('group',{name:'Recent searches',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>localStorage.getItem('tunebox.search-history.v1'))).toBeNull();
+});
+test('stale suggestions cannot play while the new query waits and every single volume tap is one percent',async({page})=>{
+ const f=await fixture(page);await nav(page,'Search').click();const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true}),input=keyboard.getByLabel('Keyboard entry',{exact:true});await input.fill('first');const first=keyboard.getByRole('region',{name:'Music suggestions',exact:true}).getByRole('button').first();await expect(first).toBeEnabled();
+ let finish;const gate=new Promise(r=>finish=r);f.library=async p=>{await gate;return {items:f.items.map(item=>({...item,name:'New result '+item.id})),hasMore:false,limit:12};};
+ try{await input.fill('second');await expect(first).toBeDisabled();await expect(keyboard.getByRole('status')).toContainText('Searching');expect(f.plays).toEqual([]);}finally{finish();}
+ await expect(first).toBeEnabled();await expect(first).toContainText('New result');await page.keyboard.press('Escape');
+ const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Volume up',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0].value).toBe(33);await footer.getByRole('button',{name:'Volume down',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(2);expect(f.events[1].value).toBe(32);
+});
+test('holding fine volume repeats to the safe ceiling, then requires another deliberate tap',async({page})=>{
+ const f=await fixture(page);f.state.outputVolume.value=58;await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);
+ const footer=page.locator('.m2-player'),plus=footer.getByRole('button',{name:'Volume up',exact:true}),b=await plus.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();
+ try{await expect.poll(()=>f.state.outputVolume.value).toBe(60);await expect(footer.locator('.touch-volume-note')).toBeVisible();await page.waitForTimeout(300);expect(f.events.filter(e=>e.type==='volume').map(e=>e.value)).toEqual([59,60]);}finally{await page.mouse.up();}
+ await plus.tap();await expect.poll(()=>f.state.outputVolume.value).toBe(61);expect(f.events.at(-1)).toEqual({type:'volume',value:61,outputId,sourceId:null});
 });

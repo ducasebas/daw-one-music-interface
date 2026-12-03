@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.27.3 TOUCH — local candidate, not approved for publication
+## GUI 3.27.3 TOUCH — approved, extended candidate
 
-Prepared locally on 3 December 2026 for the owner's prototype feedback: precise footer volume, combined minus/plus mute, shorter Radio, touch-scroll library pages, clean headings and direct search selection. Integrated main `68b3ddf` to retain the newer dim repair. [Scope](touch-browse.md) and [validation](touch-browse-validation.md). The preceding LOCAL publication approvals do not authorize this update. Nothing for TOUCH has been pushed or published.
+Prepared locally on 3 December 2026 for the owner's prototype feedback: precise footer volume, combined minus/plus mute, shorter Radio, touch-scroll library pages, clean headings and direct search selection. Integrated main `68b3ddf` to retain the newer dim repair. The owner then requested all four proposed additions with “allevier erbij”: restored browse position, a large item-action menu, five recent searches with Clear and one-percent volume steps. They authorized publication with “en daarna pushen”. This covers the extended TOUCH review branch, configured CI and scope fixes, merge and signed preview publication after checks pass. Other suggested features remain proposals. No hardware experiment is authorized. [Scope](touch-browse.md) and [validation](touch-browse-validation.md). The extended local checks passed; configured review/main CI and signed publication remain pending.
 
 ## GUI 3.27.2 LOCAL (hotfix) — installed
 

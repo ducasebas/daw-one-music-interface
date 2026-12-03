@@ -35,7 +35,8 @@ test('Music Assistant favorites wait for acknowledgement and refresh their visib
  await page.route('**/api/library?*',r=>r.fulfill({json:{items:[{id:'a1',type:'album',name:'Favorite album',artist:'Artist',available:true,favorite}],hasMore:false}}));
  await page.route('**/api/library/favorite',r=>{writes.push(r.request().postDataJSON());favorite=true;return r.fulfill({json:{saved:true}});});
  await page.goto(url);await page.locator('.m2-header').getByRole('button',{name:'My music',exact:true}).click();
- await page.getByRole('button',{name:'Add Favorite album to favorites',exact:true}).click();await expect(page.getByRole('button',{name:'Remove Favorite album from favorites',exact:true})).toHaveAttribute('aria-pressed','true');expect(writes).toEqual([{id:'a1',enabled:true}]);
+ await page.getByRole('button',{name:'More actions for Favorite album',exact:true}).click();await page.getByRole('dialog',{name:'Music actions',exact:true}).getByRole('button',{name:'Add to favorites',exact:true}).click();
+ await page.getByRole('button',{name:'More actions for Favorite album',exact:true}).click();await expect(page.getByRole('dialog',{name:'Music actions',exact:true}).getByRole('button',{name:'Remove from favorites',exact:true})).toBeVisible();expect(writes).toEqual([{id:'a1',enabled:true}]);await page.keyboard.press('Escape');
  await expect(page.getByLabel('Music source',{exact:true})).toContainText('YouTube Music');
 });
 test('calibration upload accepts a real microphone text format and stays device-owned on the Pi',async({page})=>{
@@ -52,7 +53,7 @@ test('Bluetooth pairing is an owned code confirmation and never unmutes automati
  await page.route('**/api/event',r=>{const e=r.request().postDataJSON();if(e.type==='volume'){writes.push(e);state.bluetooth.volume=e.value;return r.fulfill({json:state});}return r.continue();});
  await page.goto(url);const dialog=page.getByRole('dialog',{name:'Confirm Bluetooth pairing',exact:true});await expect(dialog).toContainText('123456');await dialog.getByRole('button',{name:'Codes match',exact:true}).click();await expect(dialog).not.toBeVisible();
  await expect(page.locator('.bluetooth-playing')).toBeVisible();await expect(page.getByRole('button',{name:'Play',exact:true})).toBeDisabled();
- const plus=page.locator('.m2-player').getByRole('button',{name:'Volume up',exact:true});await plus.click();await expect.poll(()=>writes.filter(e=>e.type==='volume').length).toBe(1);expect(writes.find(e=>e.type==='volume')).toEqual({type:'volume',value:5,sourceId:sessionId});expect(writes[0]).toEqual({command:'bluetooth-confirm',args:{nonce:'a'.repeat(32),accept:true}});
+ const plus=page.locator('.m2-player').getByRole('button',{name:'Volume up',exact:true});await plus.click();await expect.poll(()=>writes.filter(e=>e.type==='volume').length).toBe(1);expect(writes.find(e=>e.type==='volume')).toEqual({type:'volume',value:1,sourceId:sessionId});expect(writes[0]).toEqual({command:'bluetooth-confirm',args:{nonce:'a'.repeat(32),accept:true}});
  await page.screenshot({path:'test-results/connect-bluetooth.png'});
 });
 test('search suggestions start at 3 characters, debounce, reuse prefixes and stay above the keyboard',async({page})=>{
@@ -88,7 +89,7 @@ test('a player without native mute can still be muted from Now Playing',async({p
  const mute=page.locator('.m2-player').getByRole('button',{name:'Mute',exact:true});await expect(mute).toBeEnabled();
  await mute.click();await expect.poll(()=>sent.filter(e=>e.type==='mute').length).toBe(1);expect(sent.find(e=>e.type==='mute')).toEqual({type:'mute',value:true});
  state.playback.capabilities=['volume_set'];await page.reload();await page.getByRole('button',{name:'Now Playing',exact:true}).first().click();
- await expect(page.locator('.m2-player').getByRole('button',{name:/^(Mute|Unmute)$/})).toBeDisabled();
+ await expect(page.locator('.m2-player').getByRole('button',{name:/^(Mute|Unmute)$/})).toHaveCount(0);await expect(page.locator('.m2-player .touch-volume-readout')).toContainText('20%');
 });
 test('Play now asks before replacing a queue with music waiting, and can save it as a playlist first',async({page})=>{
  const state=await live(page);const plays=[],saves=[];let waiting=2;
@@ -102,7 +103,7 @@ test('Play now asks before replacing a queue with music waiting, and can save it
  await page.screenshot({path:'test-results/queue-choice.png'});
  await ask.getByRole('button',{name:/^Play next/}).click();await expect(ask).not.toBeVisible();
  expect(plays.map(p=>p.option+(p.confirmReplace?'!':''))).toEqual(['replace','next']);
- await page.getByRole('button',{name:'Play New song',exact:true}).click();
+ await page.getByRole('button',{name:'Play track New song',exact:true}).click();
  await expect(ask).toBeVisible();await ask.getByRole('button',{name:/^Save the queue as a playlist/}).click();
  await expect.poll(()=>plays.at(-1)).toEqual({id:'t-1',option:'replace',confirmReplace:true});expect(saves).toHaveLength(1);
  await expect(page.getByText('Saved the queue as “TuneBox queue 2026-11-19 22:40” (2 tracks)')).toBeVisible();

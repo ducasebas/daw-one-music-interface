@@ -18,8 +18,8 @@ async function fixture(page,{connected=true}={}){
 test('MA outage and a missing local player do not disable local volume or mute',async({page})=>{
  const f=await fixture(page,{connected:false}),footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true});
  await expect(slider).toHaveAttribute('aria-valuenow','12');await expect(slider).toHaveAttribute('aria-disabled','false');
- await slider.focus();await page.keyboard.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','17');
- expect(f.calls.at(-1)).toEqual({type:'volume',value:17,outputId:sessionId,sourceId:null});
+ await slider.focus();await page.keyboard.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','13');
+ expect(f.calls.at(-1)).toEqual({type:'volume',value:13,outputId:sessionId,sourceId:null});
  await expect(footer.locator('button.touch-volume-readout')).toBeEnabled();await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.at(-1)).toEqual({type:'mute',value:true,outputId:sessionId,sourceId:null});
 });
@@ -29,7 +29,7 @@ test('a pending skip and changing group leave the amplifier controls usable and 
  await expect(footer.getByRole('button',{name:'Next track',exact:true})).toHaveAttribute('aria-busy','true');
  f.state.controlTarget={playerId:'remote',revision:'b'.repeat(64)};await emit(page,f.state);
  const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');
- await slider.focus();await page.keyboard.press('ArrowLeft');await expect(slider).toHaveAttribute('aria-valuenow','7');
+ await slider.focus();await page.keyboard.press('ArrowLeft');await expect(slider).toHaveAttribute('aria-valuenow','11');
  await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.filter(e=>['mute','volume'].includes(e.type)).every(e=>e.outputId===sessionId&&!e.target)).toBe(true);release();
 });
