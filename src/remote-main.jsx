@@ -180,9 +180,9 @@ function Player({view,pending,volumePending,error,online,act,onUnpaired}){
    <button aria-label={t('Next')} disabled={disabled||bt} onClick={()=>act('Next','/api/remote/event',{type:'next'})}><Icon name="next" size={34}/></button>
   </section>
   <section className="remote-volume" aria-label={t('Volume')} aria-busy={volumePending}>
-   <button aria-label={t('Volume down')} disabled={volumeDisabled||!volumeKnown||p.volume<=0} onClick={()=>step(-5)}>−</button>
+    <button aria-label={t('Volume down')} disabled={volumeDisabled||!volumeKnown||p.volume<=0} onClick={()=>step(-1)}>−</button>
    <div className="remote-level"><div role="meter" aria-label={t('Volume')} aria-valuemin={0} aria-valuemax={view.volumeLimit} aria-valuenow={volumeKnown?p.volume:0}><span style={{width:`${volumeKnown&&view.volumeLimit?Math.min(100,p.volume/view.volumeLimit*100):0}%`}}/></div><small>{volumeKnown?`${p.volume}%`:'—'} · {t('limit')} {view.volumeLimit}%</small></div>
-   <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(5)}>+</button>
+    <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(1)}>+</button>
    {(!bt||view.outputId)&&<button className="remote-mute" aria-pressed={p.muted} aria-label={t(p.muted?'Unmute':'Mute')} disabled={volumeDisabled} onClick={()=>act('Mute','/api/remote/event',{type:'mute',value:!p.muted})}><Icon name={p.muted?'mute':'volume'} size={26}/></button>}
   </section>
   {p.next&&<section className="remote-next" aria-label={t('Up next')}><small>{t('Up next')}</small><strong>{p.next.title}</strong>{p.next.artist&&<span>{p.next.artist}</span>}</section>}

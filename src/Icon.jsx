@@ -33,6 +33,7 @@ const paths = {
   library: "M4 4v16M9 4v16M14 4v16M18 5l3 14",
   search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   queue: "M4 6h16M4 12h12M4 18h8",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   rooms: "M3 3h18v18H3ZM13 21V10h8M3 12h10M7 7h2M17 15v2",
   playing: "M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4",
   visualizer: "M3 10v4M7 5v14M11 2v20M15 6v12M19 9v6M23 11v2",

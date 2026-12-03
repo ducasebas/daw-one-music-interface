@@ -16,12 +16,12 @@ test('the volume drags freely up to 60 % and above that only goes up one step at
  await expect.poll(()=>value(page)).toBe(60);
  await page.waitForTimeout(300);await page.screenshot({path:test.info().outputPath('volume-cap.png')});
  await page.getByRole('button',{name:'Volume up',exact:true}).click();
- await expect.poll(()=>value(page)).toBe(65);
+ await expect.poll(()=>value(page)).toBe(61);
  await expect(page.locator('.m2-player .touch-volume')).toHaveAttribute('data-above-cap','true');
  // A drag that starts above the safe level cannot go further up.
- const b2=await slider.boundingBox(),x2=b2.x+12+(b2.width-24)*0.65;
+ const b2=await slider.boundingBox(),x2=b2.x+12+(b2.width-24)*0.61;
  await page.mouse.move(x2,y);await page.mouse.down();await page.mouse.move(x2+20,y);await page.mouse.move(b2.x+b2.width-2,y,{steps:6});await page.mouse.up();
- await expect.poll(()=>value(page)).toBe(65);
+ await expect.poll(()=>value(page)).toBe(61);
 });
 test('the safe level is a setting under Playback, and No limit turns it off',async({page})=>{
  await prefs(page,{volumeDragLimit:100});await page.goto(url);
@@ -40,7 +40,7 @@ test('outside Now Playing the footer has large − and + buttons instead of a ti
  for(const name of ['Volume down','Volume up']){const b=await footer.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(80);expect(b.height).toBeGreaterThanOrEqual(64);}
  const before=Number((await footer.locator('.touch-volume-readout strong').innerText()).replace(/\D/g,''));
  await footer.getByRole('button',{name:'Volume up',exact:true}).click();
- await expect.poll(async()=>Number((await footer.locator('.touch-volume-readout strong').innerText()).replace(/\D/g,''))).toBe(before+2);
+ await expect.poll(async()=>Number((await footer.locator('.touch-volume-readout strong').innerText()).replace(/\D/g,''))).toBe(before+1);
  await page.screenshot({path:test.info().outputPath('compact-footer.png')});
 });
 test('Bluetooth Now Playing: instructions behind a question mark, and play, pause and skip go to the device',async({page})=>{

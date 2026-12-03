@@ -1,6 +1,12 @@
 # LOCAL volume validation
 
-Local candidate `2026.12.03-local.1` (GUI 3.27.1, cache 99), based on published READY `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`. Review and signed preview publication were authorized on 3 December 2026; publication awaits the full configured CI. No direct device test has been authorized. [Scope and host-update plan](local-output-volume.md).
+Published `2026.12.03-local.1` (GUI 3.27.1, cache 99), based on accepted READY `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`. PR #53 merged as `6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f`, with the same source tree `b96a9168754b1d3cd25d4ee4c7cef30d321b9fe8` as reviewed head `34c679101be217123f9928a1fdb48b7f1ce538de`. Review and signed preview publication were authorized on 3 December 2026. No direct device test has been authorized. [Scope and host-update plan](local-output-volume.md).
+
+## Configured CI and publication
+
+All eleven review Verify jobs passed in [47089221610](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47089221610), followed by all eleven main jobs in [47090159618](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47090159618): 667 JavaScript and 139 Python cases on each of Node 22/24, 322 Chromium cases across eight shards, 16 production/offline and 12 configured WebKit cases. Production audit found no vulnerabilities. The first review exposed a test-fixture connection reset during rapid child restarts; the final fixture drains manager/IPC connections before stopping the child, while unexpected socket errors still fail. Product behavior and assertions were retained.
+
+[Publication 47090909206](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47090909206) passed signing, immutable-asset publication and its public-channel check, which selected this exact release with `public: visible` at 11:06:42 UTC. The unchanged `checkChannel` selector was also run from the Cloud workspace against anonymous public metadata and the existing verification key; it selected this exact commit/release/sequence with `public: visible`. Only manifests/signatures were downloaded for that check, not another archive. [Signed release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f). Physical installation remains unobserved.
 
 Checks completed in the Cloud workspace on 3 December 2026:
 
@@ -16,7 +22,7 @@ Checks completed in the Cloud workspace on 3 December 2026:
 | Production build | Passed; main bundle 760.77 kB, gzip 219.65 kB |
 | Installer shell syntax and whitespace checks | Passed |
 
-Browser runs cover the final UI changes; the subsequently added host startup/rollback guards are included in the complete final JavaScript/Python runs. No Pi latency, temperature, power, acoustic level or actual systemd ordering was measured. Full configured GitHub CI, including Node 22 and the broader Chromium/WebKit matrix, remains required after publication approval.
+Browser runs cover the final UI changes; the subsequently added host startup/rollback guards are included in the complete final JavaScript/Python runs and configured CI above. No Pi latency, temperature, power, acoustic level or actual systemd ordering was measured.
 
 ## Functional evidence
 

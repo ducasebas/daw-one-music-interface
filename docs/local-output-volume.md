@@ -1,6 +1,6 @@
-# Local output volume — GUI 3.27.1 LOCAL candidate
+# Local output volume — GUI 3.27.1 LOCAL
 
-Status: approved on 3 December 2026 for review, configured CI, merge and signed preview publication once checks pass. Publication is pending; direct hardware experiments remain outside this approval. The published baseline remains GUI 3.27.0 READY; its installation and calm progress were accepted by the owner on 3 December.
+Published on 3 December 2026 through PR #53, main `6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f`, after all eleven review and main CI jobs passed. Signed publication and public-channel verification passed in 47090909206; the public OTA channel selects this exact release. [Publication and approval](release-history.md). Direct hardware experiments remain outside the approval. The accepted device baseline remains GUI 3.27.0 READY until installation is confirmed.
 
 ## Contract and cause
 
