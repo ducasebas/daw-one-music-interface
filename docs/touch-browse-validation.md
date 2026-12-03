@@ -14,10 +14,10 @@ The host fixture is independently pinned to installed main `68b3ddf`. All 108 ho
 | --- | --- |
 | Complete JavaScript suite, Node 24.19.0 | 683 passed |
 | Python suite | 139 passed |
-| Chromium development journeys | 37 passed |
+| Chromium development journeys | 40 passed, including the no-mute footer and room-change regression |
 | Native WebKit journeys on the completed additions | 20 passed; 2 Chromium CDP multitouch cases explicitly skipped |
 | Compiled production journeys | 31 passed: all 15 touch journeys and 16 offline/remote journeys |
-| Production build | Passed; main JavaScript 771,354 bytes, gzip about 222.61 kB |
+| Production build | Passed; main JavaScript 771,345 bytes, gzip about 222.60 kB |
 | Production dependency audit | 0 vulnerabilities |
 | Privacy and runtime-integrity checks | 17 passed |
 | Whitespace / conflict-marker check | Passed |
@@ -29,6 +29,8 @@ The new journeys cover slow collection/back navigation and returning from Now Pl
 Validation caught two old tests expecting the removed inline action/mute controls, and a menu/history CSS rule being overridden by shared styles. Tests now exercise the intended controls; final layout assertions check actual touch sizes and text bounds. Native WebKit uses the existing local GLES library path and disables only Playwright's cached host-requirements probe. Production pairing advertises loopback only in the test environment; device LAN selection is unchanged.
 
 ## Delivery checks
+
+The first full review run (47145427861) passed ten jobs and caught a real footer regression in the remaining Chromium shard: its layout had been conditional on mute support, so a no-mute fallback placed the slider below the 800-pixel viewport. Layout now depends only on the wall panel, and the unchanged room-change/old-reply test also asserts visible bounds. All 40 local affected Chromium cases and 25 volume/runtime/privacy cases passed after the repair. Native WebKit and compiled regression reruns are recorded with the publication evidence; all configured CI must rerun on the repair commit.
 
 The full configured GitHub Verify pipeline must pass before merge: Node 22 and 24, Python, audit/build, eight Chromium shards and the production/offline plus WebKit job. Review/main CI and signed public-channel selection are pending publication; local results do not stand in for these checks.
 

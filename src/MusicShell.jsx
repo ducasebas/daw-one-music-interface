@@ -827,7 +827,7 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!bluetoothActive&&<LocalControl showDialog={startupReady} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer className="m2-player" data-combined-mute={wall&&hasMute||undefined}>
+      <footer className="m2-player" data-wall-volume={wall||undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"

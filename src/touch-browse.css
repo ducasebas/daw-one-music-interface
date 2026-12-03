@@ -21,18 +21,18 @@
 .search-keyboard .keyboard-suggestions button>.tb-icon{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--accent)}
 
 /* Dempen shares the existing readout. Transport and the large step targets keep their size. */
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]{display:flex;gap:12px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.m2-current{flex:1 1 0;min-width:140px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.m2-transport{flex:0 0 284px}
-.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player[data-combined-mute]>.m2-transport{flex-basis:304px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute]>.touch-volume:not([data-compact]){flex:1 1 0;min-width:0;gap:8px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-slider{flex:1 1 0;width:auto;min-width:0}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] button.touch-volume-readout{position:relative;flex:0 0 80px;width:80px;min-width:80px;min-height:76px;max-width:80px;padding:4px 0!important;gap:4px;border:0!important;background:transparent;color:inherit;border-radius:12px;align-items:center;justify-content:center}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume]{display:flex;gap:12px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume]>.m2-current{flex:1 1 0;min-width:140px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume]>.m2-transport{flex:0 0 284px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player[data-wall-volume]>.m2-transport{flex-basis:304px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume]>.touch-volume:not([data-compact]){flex:1 1 0;min-width:0;gap:8px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume] .touch-volume-slider{flex:1 1 0;width:auto;min-width:0}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume] .touch-volume-readout{display:flex;flex-direction:column;position:relative;flex:0 0 80px;width:80px;min-width:80px;min-height:76px;max-width:80px;padding:4px 0!important;gap:4px;border:0!important;background:transparent;color:inherit;border-radius:12px;align-items:center;justify-content:center}
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-player .touch-volume[data-three-digits] .touch-volume-readout strong{font-size:32px}
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-player .touch-volume[data-three-digits] .touch-volume-readout strong small{font-size:14px}
 .music2[data-panel="wall-16-10"] button.touch-volume-readout .ui-spinner{position:absolute;top:-7px;right:4px;width:16px;height:16px;min-width:0;min-height:0;margin:0;border-width:2px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-readout>span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1.2;min-height:20px}
-.music2[data-panel="wall-16-10"] .m2-player[data-combined-mute] .touch-volume-track{left:18px;right:18px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume] .touch-volume-readout>span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1.2;min-height:20px}
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume] .touch-volume-track{left:18px;right:18px}
 .touch-volume-step{touch-action:none}
 .touch-volume[data-mute-holding] .touch-volume-step{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 15%,transparent)}
 .touch-volume-readout[aria-pressed=true]{color:var(--accent)!important}
