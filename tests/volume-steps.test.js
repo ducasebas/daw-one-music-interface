@@ -36,6 +36,10 @@ test('source changes, disabled input and an unavailable mute cancel a pending ch
   f.options.disabled=false;f.options.muteBusy=true;f.steps.down(4,-5);f.steps.down(5,5);f.tick(1000);f.steps.up(4);f.steps.up(5);
   assert.deepEqual(f.values,[]);assert.deepEqual(f.mutes,[]);
 });
+test('a remote mute while both buttons are held cannot be undone by the old gesture',t=>{
+ const f=fixture(t,{muted:false});f.steps.down(1,-5);f.steps.down(2,5);f.tick(400);f.options.muted=true;f.tick(volumeChordMs);f.steps.up(1);f.steps.up(2);
+ assert.deepEqual(f.mutes,[]);assert.deepEqual(f.values,[]);
+});
 test('legacy single-pointer controls retain immediate feedback and reject a second pointer',t=>{
   const f=fixture(t,{onMute:null});assert.equal(f.steps.down(1,-5),true);assert.deepEqual(f.values,[27]);
   assert.equal(f.steps.down(2,5),false);f.steps.up(1);assert.deepEqual(f.mutes,[]);

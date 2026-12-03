@@ -75,6 +75,15 @@ test('the accepted READY release used the light path; LOCAL explicitly requires 
   assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+test('TOUCH keeps the installed LOCAL hotfix host payload and calm installer unchanged',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.2/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-touch-plan-'));
+ try{
+  for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
+  const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
+  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));const after=systemPayload(root);
+  assert.deepEqual(maintenancePlan(before,after),{kind:'none',changed:[],progress:false});assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{
  const root=mkdtempSync(join(tmpdir(),'tunebox-signed-'));
  try{mkdirSync(join(root,'server'));writeFileSync(join(root,'server/index.js'),'ok');

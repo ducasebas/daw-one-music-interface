@@ -32,7 +32,7 @@ export function TouchVolume({
   scope = 'default',
   onMute,
   muteBusy = false,
-  muteDisabled = false,
+  muteDisabled = disabled,
 }) {
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
@@ -45,12 +45,9 @@ export function TouchVolume({
     shown = draft ?? target ?? actual;
   useEffect(() => {
     steps.current?.cancel();
-    if (disabled||gesture.current&&gesture.current.scope!==scope) {
-      clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
-      gesture.current = null;
-      setDraft(null);
-    }
-  }, [disabled,scope]);
+    clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
+    gesture.current = null;setDraft(null);
+  }, [disabled,scope,muted]);
   const stopRepeat = (g) => {
     clearTimeout(g?.hold);
     clearInterval(g?.repeat);
@@ -84,7 +81,7 @@ export function TouchVolume({
     stopRepeat(gesture.current);gesture.current=null;setDraft(null);steps.current?.cancel();onMute?.();
   };
   if(!steps.current)steps.current=new VolumeSteps();
-  steps.current.configure({value:shown,scope,disabled,limit:max,cap,muteBusy:muteBusy||muteDisabled,onValue:change,onMute:onMute?mute:null,onCap:noteCap,onHolding:setMuteHolding});
+  steps.current.configure({value:shown,scope,disabled,muted,limit:max,cap,muteBusy:muteBusy||muteDisabled,onValue:change,onMute:onMute?mute:null,onCap:noteCap,onHolding:setMuteHolding});
   useEffect(()=>()=>steps.current?.dispose(),[]);
   useEffect(()=>{
     const cancel=()=>{steps.current?.cancel();stopRepeat(gesture.current);gesture.current=null;setDraft(null);};
@@ -106,8 +103,8 @@ export function TouchVolume({
   const tapStep = 5;
   const towards = (from, to) => (to > from ? Math.min(to, from + tapStep) : Math.max(to, from - tapStep));
   return (
-    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
-      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:disabled||muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})}>
+    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={onMute&&shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
+      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})}>
         <strong aria-busy={target!==null}>
           {tr(shown ?? "—")}
           <small>%</small>

@@ -1,0 +1,3 @@
+Source snapshot of the installed `2026.12.03-local.2` host payload, main `68b3ddf660762bb59047757d055a07185ca4ba35`. Device health reported this exact release/commit on 3 December 2026.
+
+Generated from that Git commit using `systemPayload` and SHA-256 of tracked `deploy/`, `shared/` and `server/` files. Build-generated `dist/` assets and `deploy/ota/public.pem` are absent on both sides of this source comparison. This is a source regression baseline, not a fresh download or physical verification of installed files. Preserve the older published 3.26/READY fixtures and their historical assertions.

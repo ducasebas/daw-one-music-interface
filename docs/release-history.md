@@ -2,7 +2,14 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.27.2 LOCAL (hotfix) — approved
+## GUI 3.27.3 TOUCH — local candidate, not approved for publication
+
+Prepared locally on 3 December 2026 for the owner's prototype feedback: precise footer volume, combined minus/plus mute, shorter Radio, touch-scroll library pages, clean headings and direct search selection. Integrated main `68b3ddf` to retain the newer dim repair. [Scope](touch-browse.md) and [validation](touch-browse-validation.md). The preceding LOCAL publication approvals do not authorize this update. Nothing for TOUCH has been pushed or published.
+
+## GUI 3.27.2 LOCAL (hotfix) — installed
+
+Device health on 3 December 2026 confirmed `2026.12.03-local.2`, main `68b3ddf660762bb59047757d055a07185ca4ba35`. This is evidence of the installed software version, not complete physical acceptance.
+
 
 The scope is in [hotfix-3-27-2.md](hotfix-3-27-2.md): installs no longer stop with "display has not confirmed dimming" from a bright screen.
 

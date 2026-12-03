@@ -82,7 +82,7 @@ test('Queue shows how many songs wait, and track radio animates while songs are 
  await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveText('2');
  let release;await page.route('**/api/library/radio',async r=>{await new Promise(res=>release=res);box.queue=[song('q1','Skinny Love')];const s=await(await page.request.get('/api/state')).json();await r.fulfill({json:{...s,mode:'music-assistant',musicAssistant:{...(s.musicAssistant||{}),connected:true,controlEnabled:true},playback:{...s.playback,connected:true,playing:true,queue:[song('q1','Skinny Love')],index:0,queueId:'pi',radio:false}}});});
  const radio=page.locator('.m2-player>.m2-radio');await radio.click();
- await expect(radio).toHaveAttribute('data-loading','true');await expect(radio).toContainText('Finding songs');
+ await expect(radio).toHaveAttribute('data-loading','true');await expect(radio).toHaveAttribute('aria-busy','true');await expect(radio).toContainText('Radio');
  await page.waitForTimeout(400);await page.screenshot({path:test.info().outputPath('radio-loading.png')});
  release();
  // Music Assistant has not added songs yet: the mode is on and still finding songs.

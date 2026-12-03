@@ -28,11 +28,12 @@ export class VolumeSteps {
     if(this.options.onMute&&this.presses.size===2){
       for(const p of this.presses.values()){clearTimeout(p.join);p.blocked=true;}
       this.stopRepeat();
-      const chord={scope:press.scope};this.chord=chord;
+      const chord={scope:press.scope,muted:this.options.muted};this.chord=chord;
       if(!this.options.muteBusy){
         this.options.onHolding?.(true);
         chord.timer=setTimeout(()=>{
-          if(this.chord!==chord||!this.valid(chord)||this.options.muteBusy)return;
+          if(this.chord!==chord)return;
+          if(!this.valid(chord)||this.options.muteBusy||this.options.muted!==chord.muted){this.cancel();return;}
           this.options.onHolding?.(false);this.options.onMute?.();
         },volumeChordMs);
       }
