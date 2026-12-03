@@ -15,7 +15,7 @@ The host fixture is independently pinned to installed main `68b3ddf`. All 108 ho
 | Complete JavaScript suite, Node 24.19.0 | 683 passed |
 | Python suite | 139 passed |
 | Chromium development journeys | 40 passed, including the no-mute footer and room-change regression |
-| Native WebKit journeys on the completed additions | 20 passed; 2 Chromium CDP multitouch cases explicitly skipped |
+| Native WebKit journeys on the completed additions | 23 passed; 2 Chromium CDP multitouch cases explicitly skipped |
 | Compiled production journeys | 31 passed: all 15 touch journeys and 16 offline/remote journeys |
 | Production build | Passed; main JavaScript 771,345 bytes, gzip about 222.60 kB |
 | Production dependency audit | 0 vulnerabilities |
@@ -30,7 +30,7 @@ Validation caught two old tests expecting the removed inline action/mute control
 
 ## Delivery checks
 
-The first full review run (47145427861) passed ten jobs and caught a real footer regression in the remaining Chromium shard: its layout had been conditional on mute support, so a no-mute fallback placed the slider below the 800-pixel viewport. Layout now depends only on the wall panel, and the unchanged room-change/old-reply test also asserts visible bounds. All 40 local affected Chromium cases and 25 volume/runtime/privacy cases passed after the repair. Native WebKit and compiled regression reruns are recorded with the publication evidence; all configured CI must rerun on the repair commit.
+The first full review run (47145427861) passed ten jobs and caught a real footer regression in the remaining Chromium shard: its layout had been conditional on mute support, so a no-mute fallback placed the slider below the 800-pixel viewport. Layout now depends only on the wall panel, and the unchanged room-change/old-reply test also asserts visible bounds. All 40 local affected Chromium cases and 25 volume/runtime/privacy cases passed after the repair. All 23 native WebKit cases passed after the repair (two CDP-only cases skipped). Its additional header-clock test exposed a fixture race: the test now waits for the rendered queue count before advancing the clock, preserving every hide/reveal assertion. The compiled regression run is recorded with publication evidence; all configured CI must pass on the final review commit.
 
 The full configured GitHub Verify pipeline must pass before merge: Node 22 and 24, Python, audit/build, eight Chromium shards and the production/offline plus WebKit job. Review/main CI and signed public-channel selection are pending publication; local results do not stand in for these checks.
 
