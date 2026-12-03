@@ -1,6 +1,6 @@
 # LOCAL volume validation
 
-Local candidate `2026.12.03-local.1` (GUI 3.27.1, cache 99), based on published READY `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`. No publication or device deployment is authorized. [Scope and host-update plan](local-output-volume.md).
+Local candidate `2026.12.03-local.1` (GUI 3.27.1, cache 99), based on published READY `f5e985dd834b3ea476c393e2172eee1a9d14fa4d`. Review and signed preview publication were authorized on 3 December 2026; publication awaits the full configured CI. No direct device test has been authorized. [Scope and host-update plan](local-output-volume.md).
 
 Checks completed in the Cloud workspace on 3 December 2026:
 
