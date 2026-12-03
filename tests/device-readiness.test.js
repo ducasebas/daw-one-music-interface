@@ -70,3 +70,11 @@ test('dimming waits for the real controller and remains bounded if it does not r
  now=0;await assert.rejects(waitForDim({read:()=>({supported:true,brightness:60}),sleep,now:()=>now,maximumMs:500}),/not confirmed/);assert.equal(now,500);
  await waitForDim({read:()=>null});
 });
+test('3.27.2: dimming from full brightness is confirmed within the display service\'s real ramp',async()=>{
+ const {waitForDim,dimConfirmMs}=await import('../server/device-preparation.js');
+ // The same smoothing as deploy/display/control.py: every 250 ms at most 3 points, 22 % of the remaining distance.
+ const ramp=ms=>{let current=100;for(let t=250;t<=ms;t+=250)current+=Math.max(-3,Math.min(3,(5-current)*.22));return Math.round(current);};
+ let now=0;const sleep=async ms=>{now+=ms;};
+ await waitForDim({read:()=>({supported:true,brightness:ramp(now)}),sleep,now:()=>now});
+ assert.ok(now<dimConfirmMs,`confirmed after ${now} ms`);assert.ok(now>4000,'longer than the former 4 s limit, which refused it');
+});
