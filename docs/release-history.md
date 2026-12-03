@@ -2,6 +2,14 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+
+## GUI 3.27.2 LOCAL (hotfix) — approved
+
+The scope is in [hotfix-3-27-2.md](hotfix-3-27-2.md): installs no longer stop with "display has not confirmed dimming" from a bright screen.
+
+### Approval
+
+On 3 December 2026 the owner approved with "Ja push". The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication. It authorizes no hardware experiment.
 ## GUI 3.27.1 LOCAL — approved, publication pending
 
 On 3 December 2026 the owner requested a volume hotfix: every TuneBox volume/mute control must affect only its own amplifier, including in the Squeezelite group. They explicitly rejected disabling those controls when MA/local-player information is missing. Read-only diagnostics identified the local PCM endpoint separately from the selected/default group and confirmed the independent HAT Digital Volume integer control. The candidate adds a local master-volume lane and quiet fixed-input handover; MA retains music, queue and group control. See [scope and deliberate root-manager update plan](local-output-volume.md). No live hardware write or MA configuration change has occurred. The previous READY approval did not cover this candidate. On 3 December 2026 the owner separately authorized it with “Pushen maar”. This covers the review branch, configured CI and scope fixes, merge and signed preview publication after all checks pass. It does not confirm physical acceptance or authorize direct hardware experiments.

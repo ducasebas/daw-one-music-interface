@@ -2694,5 +2694,6 @@
   "Configuring local volume…": "Configuring local volume…",
   "Configure local volume": "Configure local volume",
   "Volume and mute only control this TuneBox.": "Volume and mute only control this TuneBox.",
-  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox."
+  "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.",
+  "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs."
 }
