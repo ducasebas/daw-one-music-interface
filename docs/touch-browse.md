@@ -1,6 +1,6 @@
 # GUI 3.27.3 TOUCH — prototype ergonomics
 
-Local candidate `2026.12.03-touch.1`, service-worker cache 101. Based on installed main `68b3ddf660762bb59047757d055a07185ca4ba35` (3.27.2 LOCAL), including its 12-second display-dim confirmation. The owner approved all four additions and publication on 3 December 2026; review, configured CI, merge and signed preview are within that approval. [Validation](touch-browse-validation.md).
+Installed preview `2026.12.03-touch.1`, service-worker cache 101, main `d1a57ebd9cce2e51827d38121273b23d20ec0d56` (PR #55). Based on installed main `68b3ddf660762bb59047757d055a07185ca4ba35` (3.27.2 LOCAL), including its 12-second display-dim confirmation. The owner approved all four additions and publication on 3 December 2026. Review and main CI passed; signed assets are published and the public-channel check confirmed this exact release. The owner reported successful installation on 4 December 2026; detailed device acceptance remains open. [Validation](touch-browse-validation.md).
 
 ## Volume and Radio
 

@@ -1,5 +1,5 @@
 import {tr,translateFormat} from "../shared/i18n.js";
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useId } from "react";
 import { Icon } from "./Icon.jsx";
 import {VolumeLane} from './volume-lane.js';
 import {VolumeSteps} from './volume-steps.js';
@@ -33,7 +33,9 @@ export function TouchVolume({
   onMute,
   muteBusy = false,
   muteDisabled = disabled,
+  footerFeedback = false,
 }) {
+  const statusId=useId();
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
     [muteHolding,setMuteHolding] = useState(false),
@@ -99,31 +101,21 @@ export function TouchVolume({
     if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const Readout=onMute?'button':'div';
+  const feedback=muteHolding?'Hold…':draft!==null||target!==null||footerFeedback&&muteBusy?'Adjusting volume':actual===null?'Niet beschikbaar':actual>max?`Speler · limiet ${max}%`:muted?footerFeedback?'Muted':'Gedempt · waarde behouden':footerFeedback?'':'Volume';
   const above = cap < max && (shown ?? 0) > cap;
   const tapStep = 5;
   const towards = (from, to) => (to > from ? Math.min(to, from + tapStep) : Math.max(to, from - tapStep));
   return (
-    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
-      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})}>
+    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-footer-feedback={footerFeedback||undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
+      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})} aria-describedby={footerFeedback&&feedback&&!capNote?statusId:undefined}>
         <strong aria-busy={target!==null}>
           {tr(shown ?? "—")}
           <small>%</small>
           {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
         </strong>
-        <span>
-          {muted&&<Icon name="mute" size={16}/>}{tr(muteHolding?'Hold…':draft !== null
-            ? "Adjusting volume"
-            : target !== null
-              ? "Adjusting volume"
-              : actual === null
-                ? "Niet beschikbaar"
-                : actual > max
-                  ? `Speler · limiet ${max}%`
-                  : muted
-                    ? "Gedempt · waarde behouden"
-                    : "Volume")}
-        </span>
+        {!footerFeedback&&<span>{muted&&<Icon name="mute" size={16}/>}{tr(feedback)}</span>}
       </Readout>
+      {footerFeedback&&<span id={statusId} className="touch-volume-status" role="status" aria-atomic="true">{!capNote&&feedback&&<>{muted&&!muteBusy&&<Icon name="mute" size={24}/>}<span>{tr(feedback)}</span></>}</span>}
       {capNote && <p className="touch-volume-note" role="status">{translateFormat('Above {level}% only step by step with +',{level:cap})}</p>}
       {!compact && <div
         className="touch-volume-slider"

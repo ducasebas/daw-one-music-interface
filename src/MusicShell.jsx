@@ -918,6 +918,7 @@ export function MusicShell({
           <Icon name={muted ? "mute" : "volume"} />
         </button>}
         <TouchVolume
+          footerFeedback={wall}
           scope={volumeScope(snapshot)}
           value={volume}
           muted={muted}
