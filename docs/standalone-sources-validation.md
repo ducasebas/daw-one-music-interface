@@ -17,6 +17,7 @@ Tests ran on the Cloud Linux/Node 24.19.0 workspace, with browser simulation or 
 | Production build | Passed; main JavaScript 787,321 bytes before commit metadata changes |
 | Production dependency audit | Zero reported vulnerabilities |
 | Source shell/JavaScript syntax and whitespace | Passed |
+| First review CI corrections: first-start, ready local server and source setup | 18 browser cases and 16 focused code/privacy checks passed; production build passed |
 | Generated source systemd units/order, using isolated paths/executable stubs | `systemd-analyze verify` passed; no actual service started |
 | Published FOOTER host-payload comparison | Deliberate `system` maintenance; 19 changed host entries; installer body and updater service/timer unchanged |
 
@@ -36,6 +37,8 @@ The final all-JavaScript and interrupted-browser completion runs passed before t
 - Existing safe volume gestures, grouped-room independence, Wi-Fi/keyboard setup, owned dialogs, optional sound/sync journeys, settings Save, screen wake, smooth local progress and bounded HTTP fallback.
 
 The final browser work caught an old Bluetooth-only acknowledgement check that discarded a valid Spotify amplifier reply; it now shares a tested source-session guard. Recovery review also caught the selected-but-quiesced input becoming a no-op after cancelled preparation; selection and saved service ownership now survive that path.
+
+The first review CI exposed a stale first-start selector after introducing separate existing/local MA choices, and a real navigation regression: connecting an already-ready local server reopened installation. The existing-server selector is now unambiguous. Local installation and direct connection have distinct entry state; a ready server opens the prefilled connection form, and finishing local installation removes the completed installation panel before asking for credentials. The existing regression case and all 18 affected browser cases passed locally after the correction. Required CI is rerun on the corrected commit.
 
 ## Browser environment corrections
 
