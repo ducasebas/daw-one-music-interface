@@ -3,10 +3,13 @@
 # https://www.music-assistant.io/installation/
 services:
   music-assistant:
-    image: ghcr.io/music-assistant/server:latest
+    image: ghcr.io/music-assistant/server:2.10.15
     container_name: daw-one-music-assistant
     restart: unless-stopped
     network_mode: host
+    mem_limit: 2g
+    cpu_shares: 256
+    pids_limit: 256
     volumes:
       - /var/lib/daw-one/music-assistant:/data
     environment:

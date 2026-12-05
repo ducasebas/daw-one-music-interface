@@ -15,8 +15,8 @@ export function localServerAssessment(host = {}) {
     ],
     [
       "availableMiB",
-      1800,
-      "At least 1800 MiB currently available RAM is required.",
+      2300,
+      "At least 2300 MiB currently available RAM is required for the local server and display.",
     ],
     ["freeDiskMiB", 10240, "At least 10 GiB free data storage is required."],
   ])

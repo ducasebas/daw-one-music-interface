@@ -1,6 +1,6 @@
 # FOOTER validation
 
-Local GUI 3.27.4 candidate, based on accepted TOUCH main `d1a57ebd9cce2e51827d38121273b23d20ec0d56`. Review, required CI, merge and signed preview were explicitly approved on 5 December 2026. [Scope](footer-readability.md).
+Published GUI 3.27.4 preview, based on accepted TOUCH main `d1a57ebd9cce2e51827d38121273b23d20ec0d56`. Review, required CI, merge and signed preview were explicitly approved on 5 December 2026. [Scope](footer-readability.md).
 
 ## Layout evidence
 
@@ -19,10 +19,18 @@ Tests inspect rendered bounds in all six skins, in English and Dutch, with pendi
 | Accepted TOUCH host comparison | Maintenance `none`; all 108 host entries, installer body and units unchanged |
 | Whitespace / conflict markers | Passed |
 
-The main bundle increase is about 0.05% from TOUCH. There are no new dependencies, polling loops or per-frame React updates. No Python/host helper changed, and no new Python or dependency-audit result is claimed here. Full configured GitHub CI remains required before merge/publication.
+The main bundle increase is about 0.05% from TOUCH. There are no new dependencies, polling loops or per-frame React updates. No Python/host helper changed; Python and dependency-audit results below come from GitHub CI rather than a new local run.
 
 The checks caught the old, more-specific 100% font rule, overflow when the larger percent sign first met the 80 px readout, and WebKit intrinsic sizing that left a compact plus button 4 px beyond the footer. The final CSS fits the enlarged percent sign and explicitly fixes compact readout width. Existing safety and error-handling assertions were retained. Fixture selectors follow the optional Save control, the existing Unavailable translation and the visible artist node.
 
 ## Device acceptance
 
-The owner accepted the TOUCH installation and overall feel before this correction. FOOTER is prepared locally; actual 7-inch readability remains an owner review. No Pi power, audio, grouping, GPIO, DSP, PD or driver experiment was performed. Publication was separately approved for FOOTER on 5 December 2026; live hardware experiments remain outside that approval.
+The owner accepted the TOUCH installation and overall feel before this correction. FOOTER is published; its installation and actual 7-inch readability remain an owner review. No Pi power, audio, grouping, GPIO, DSP, PD or driver experiment was performed. Publication was separately approved for FOOTER on 5 December 2026; live hardware experiments remain outside that approval.
+
+## Publication evidence — 5 December 2026
+
+- PR #56 review head `1d6b7bc5178814760ea4947a56c958b2c604f0ff`: all eleven configured jobs passed in [47501877377](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47501877377).
+- Merged main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`: identical reviewed tree `a2d9664767e9f1d4c6d46a883b7c3d3b812132b4`; all eleven jobs passed again in [47502389705](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47502389705).
+- Node 22/24 checks passed. The main Node 24 log records 684 JavaScript tests, 139 Python tests and zero audit vulnerabilities. The production/offline and native WebKit jobs record 16 and 12 passed respectively; all eight Chromium shards passed.
+- [Signed publication 47502791718](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47502791718) passed. The non-draft preview contains the archive, OTA manifest and signature. The final channel check at 09:10:48 UTC selected this exact commit/release with sequence `47502791718` and `public: visible`.
+- No separate full-archive download was required. Publication bookkeeping is retained locally for the next authorized source update, avoiding another OTA solely for these notes.

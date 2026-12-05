@@ -1,5 +1,5 @@
 import {calibratedPresentation} from '../shared/presentation-timing.js';
-import {bindPlaybackEvent} from '../shared/control-target.js';
+import {bindPlaybackEvent,playbackResponseMatches} from '../shared/control-target.js';
 import {ApplianceHandoff} from './ApplianceHandoff.jsx';
 import {setLanguage} from '../shared/i18n.js';
 import {PhoneSetup} from './NetworkWizard.jsx';
@@ -186,7 +186,7 @@ function App() {
         setNotice(data.error || "Command rejected");
         return false;
       }
-      setSnapshot(current=>event.outputId&&(current.outputVolume?.sessionId!==event.outputId||event.sourceId!==(current.bluetooth?.active?current.bluetooth.sessionId:null))||event.target&&current.controlTarget&&JSON.stringify(current.controlTarget)!==JSON.stringify(event.target)?current:data);
+      setSnapshot(current=>playbackResponseMatches(event,current)?data:current);
       setNotice("");
       return true;
     } catch {
@@ -601,3 +601,5 @@ createRoot(document.getElementById("root")).render(
 );
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+import './sources.css';

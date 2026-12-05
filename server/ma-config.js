@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { websocketUrl } from "./ma-transport.js";
 export function musicConfig(env = process.env) {
   const mode = env.DAW_PLAYBACK_MODE || "simulation";
-  if (!["simulation", "music-assistant"].includes(mode))
+  if (!["simulation", "standalone", "music-assistant"].includes(mode))
     throw Error("Invalid DAW_PLAYBACK_MODE");
-  if (mode === "simulation") return { mode };
+  if (mode === "simulation"||mode==='standalone') return { mode };
   if (!env.MA_URL) throw Error("Set MA_URL for live music mode");
   websocketUrl(env.MA_URL);
   const limit =

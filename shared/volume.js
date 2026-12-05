@@ -6,6 +6,7 @@ export function savedVolumeLimit(preferences, installationLimit=100) {
   return clampVolume(preferences?.prefs?.volumeLimitConfigured===true?saved:Math.min(saved,installationLimit));
 }
 export function controlVolumeLimit(snapshot) {
+  if(snapshot.mode==='standalone'&&snapshot.outputVolume?.supported)return savedVolumeLimit(snapshot.preferences,40);
   const ceiling=snapshot.mode==='music-assistant'?(snapshot.musicAssistant?.volumeLimit??40):100;
   return Math.min(ceiling,savedVolumeLimit(snapshot.preferences,ceiling));
 }

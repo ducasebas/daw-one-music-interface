@@ -19,21 +19,25 @@ if [[ $mode == --offer ]]; then
   case "$answer" in y|Y|yes|YES) ;; *) echo 'Local MA skipped.'; exit 0 ;; esac
 fi
 [[ $(id -u) == 0 ]] || { echo 'Use sudo for explicit local server installation.' >&2; exit 1; }
-command -v docker >/dev/null && docker compose version >/dev/null && docker info >/dev/null || { echo 'Install and configure Docker Engine + Compose using its official instructions first; no remote bootstrap is run.' >&2; exit 1; }
+command -v docker >/dev/null && docker info >/dev/null || { echo 'Install Docker Engine first.' >&2; exit 1; }
+if docker compose version >/dev/null 2>&1; then compose=(docker compose); elif command -v docker-compose >/dev/null; then compose=(docker-compose); else echo 'Install Docker Compose first.' >&2; exit 1; fi
+existing=false
 if docker container inspect daw-one-music-assistant >/dev/null 2>&1; then
-  echo 'Named container already exists; leaving its configuration/data unchanged.'
-  echo 'Inspect it with: sudo docker logs --tail 50 daw-one-music-assistant'
-  exit 0
+  [[ $(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' daw-one-music-assistant) == daw-one-ma ]] || { echo 'An existing container is not managed by this setup. It was left unchanged.' >&2; exit 1; }
+  existing=true
 fi
 # Refuse a new instance when another process owns the web port. Do not stop it.
-node --input-type=module -e 'import net from "node:net";const s=net.createServer();s.on("error",()=>{console.error("Port 8095 unavailable; existing server left untouched");process.exitCode=1;});s.listen(8095,"0.0.0.0",()=>s.close());'
+if [[ $existing == false ]]; then
+  node --input-type=module -e 'import net from "node:net";const s=net.createServer();s.on("error",()=>{console.error("Port 8095 unavailable; existing server left untouched");process.exitCode=1;});s.listen(8095,"0.0.0.0",()=>s.close());'
+fi
 mkdir -p /etc/daw-one
 install -d -m 700 /var/lib/daw-one/music-assistant
 if [[ -e /etc/daw-one/music-assistant.compose.yml ]]; then
-  echo 'Compose configuration already exists; refusing to overwrite it. Inspect it manually.' >&2; exit 1
+  cmp -s "$repo/deploy/music-assistant.compose.yml" /etc/daw-one/music-assistant.compose.yml || { echo 'Existing local server configuration was left unchanged.' >&2; exit 1; }
+else
+  install -m 644 "$repo/deploy/music-assistant.compose.yml" /etc/daw-one/music-assistant.compose.yml
 fi
-install -m 644 "$repo/deploy/music-assistant.compose.yml" /etc/daw-one/music-assistant.compose.yml
-docker compose -p daw-one-ma -f /etc/daw-one/music-assistant.compose.yml up -d
+"${compose[@]}" -p daw-one-ma -f /etc/daw-one/music-assistant.compose.yml up -d
 for attempt in {1..30}; do
   if curl --fail --silent --max-time 2 http://127.0.0.1:8095/ >/dev/null; then
     echo 'MA web endpoint responds on port 8095. Complete onboarding, add providers/player and configure TuneBox separately.'
