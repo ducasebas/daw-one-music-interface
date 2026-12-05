@@ -1,0 +1,18 @@
+/* Wall footer feedback has its own line; the 80 px number and wide rail never resize. */
+.music2[data-panel="wall-16-10"] .touch-volume[data-footer-feedback] .touch-volume-status{position:absolute;bottom:calc(100% + 4px);left:0;right:0;height:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;line-height:28px;font-weight:500;letter-spacing:normal;color:var(--text);white-space:nowrap;pointer-events:none}
+.music2[data-panel="wall-16-10"] .touch-volume-status:empty{visibility:hidden}
+.music2[data-panel="wall-16-10"] .touch-volume-status .tb-icon{width:24px;height:24px;flex:none}
+.music2[data-panel="wall-16-10"][data-page] .m2-player[data-wall-volume] .touch-volume[data-footer-feedback] .touch-volume-readout strong small{font-size:20px}
+
+/* Long player errors scroll in a readable line rather than shrinking or covering the controls. */
+.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status{bottom:0;left:0;right:0;width:auto;max-width:none;height:28px;max-height:28px;min-height:0;font-size:22px;line-height:28px;font-weight:500;letter-spacing:normal;color:var(--text);text-align:left;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}
+.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status:empty{height:0}
+.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status::-webkit-scrollbar{display:none}
+
+/* The return-to-music summary also appears on Settings and library pages. */
+.music2[data-panel="wall-16-10"] .m2-player .m2-current .m2-return{font-size:22px}
+.music2[data-panel="wall-16-10"] .m2-player .m2-current strong{font-size:24px}
+.music2[data-panel="wall-16-10"] .m2-player .m2-current>span:last-child>small{font-size:20px;color:var(--text)}
+.music2[data-panel="wall-16-10"][data-page] .m2-player[data-wall-volume] .touch-volume[data-footer-feedback][data-three-digits] .touch-volume-readout strong{font-size:30px}
+/* Explicit intrinsic width keeps compact flex footers identical in Chromium and WebKit. */
+.music2[data-panel="wall-16-10"] .m2-player[data-wall-volume] .touch-volume[data-footer-feedback][data-compact] .touch-volume-readout{width:80px;min-width:80px;max-width:80px;flex-basis:80px}

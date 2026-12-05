@@ -12,7 +12,7 @@ async function fixture(page){
  const state=await(await page.request.get('/api/state')).json();state.mode='music-assistant';state.musicAssistant={...state.musicAssistant,connected:true,controlEnabled:true,volumeLimit:100};
  state.outputVolume={supported:true,sessionId:outputId,value:32,muted:false,setupRequired:false};state.controlTarget={playerId:'fixture-group',revision:'a'.repeat(64)};
  state.playback={...state.playback,connected:true,queueId:'fixture-group',radio:true,upcoming:5,capabilities:['volume_set','volume_mute']};state.playback.queue[0].mediaKey='a'.repeat(64);
- const items=Array.from({length:12},(_,i)=>({id:'touch-track-'+i,type:'track',name:'Music selection '+(i+1),artist:'Example artist',available:true})),f={state,events:[],plays:[],queries:[],items};
+ const items=Array.from({length:12},(_,i)=>({id:'touch-track-'+i,type:'track',name:'Music selection '+(i+1),artist:'Example artist',available:true})),f={state,headers,events:[],plays:[],queries:[],items};
  await page.addInitScript(()=>{window.EventSource=class{constructor(path){if(path==='/api/events')window.tbState=this;}close(){}addEventListener(){}removeEventListener(){}};});
  await page.route('**/api/state',r=>r.fulfill({json:state}));
  await page.route('**/api/preferences',async r=>{if(r.request().method()!=='POST')return r.continue();const response=await r.fetch(),data=await response.json();if(response.ok()){expect(data.settings.prefs).toBeTruthy();state.preferences=data.settings;}await r.fulfill({status:response.status(),json:response.ok()?{...data,snapshot:state}:data});});
@@ -153,4 +153,44 @@ test('holding fine volume repeats to the safe ceiling, then requires another del
  const footer=page.locator('.m2-player'),plus=footer.getByRole('button',{name:'Volume up',exact:true}),b=await plus.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();
  try{await expect.poll(()=>f.state.outputVolume.value).toBe(60);await expect(footer.locator('.touch-volume-note')).toBeVisible();await page.waitForTimeout(300);expect(f.events.filter(e=>e.type==='volume').map(e=>e.value)).toEqual([59,60]);}finally{await page.mouse.up();}
  await plus.tap();await expect.poll(()=>f.state.outputVolume.value).toBe(61);expect(f.events.at(-1)).toEqual({type:'volume',value:61,outputId,sourceId:null});
+});
+
+async function emitFooter(page,f){await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);}
+async function readableFooterStatus(page,text){
+ const footer=page.locator('.m2-player'),status=footer.locator('.touch-volume-status');await expect(status).toHaveText(text);
+ const box=await status.boundingBox(),bounds=await footer.boundingBox(),readout=await footer.locator('.touch-volume-readout').boundingBox();expect(box.y).toBeGreaterThanOrEqual(bounds.y);expect(box.y+box.height).toBeLessThanOrEqual(readout.y+1);
+ expect(await status.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(22);expect(await status.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+ expect(await status.evaluate(e=>getComputedStyle(e).color)).toBe(await page.locator('.music2').evaluate(e=>getComputedStyle(e).color));
+}
+async function footerLanguage(page,f,language){
+ const p=await(await page.request.get('/api/preferences')).json(),r=await page.request.post('/api/preferences',{headers:f.headers,data:{revision:p.revision,patch:{language}}});expect(r.ok()).toBe(true);f.state.preferences=(await r.json()).settings;await emitFooter(page,f);await expect(page.locator('html')).toHaveAttribute('lang',language);
+}
+test('FOOTER keeps the wide rail and a readable percent sign without an idle caption in every skin',async({page})=>{
+ const f=await fixture(page),footer=page.locator('.m2-player');
+ for(const {id,name} of presets){
+  await chooseSettingsSection(page,'Appearance',{open:true});await page.getByRole('button',{name,exact:true}).click();const save=page.getByRole('button',{name:'Save',exact:true});if(await save.count()&&await save.isEnabled())await save.click();await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.music2')).toHaveAttribute('data-skin',id);
+  for(const value of [32,100]){f.state.outputVolume.value=value;await emitFooter(page,f);const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow',String(value));expect((await slider.boundingBox()).width).toBeGreaterThanOrEqual(350);await expect(footer.locator('.touch-volume-readout>span')).toHaveCount(0);await expect(footer.locator('.touch-volume-status')).toBeEmpty();expect(await footer.locator('.touch-volume-readout small').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(20);expect(await footer.locator('.touch-volume-readout').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);}
+ }
+ await page.screenshot({path:test.info().outputPath('footer-idle.png')});
+});
+test('FOOTER puts pending volume feedback above a stationary rail and clears it after acknowledgement',async({page})=>{
+ const f=await fixture(page),footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true}),before=await slider.boundingBox();let finish;f.volumeGate=new Promise(r=>finish=r);
+ try{await slider.press('ArrowRight');await readableFooterStatus(page,'Adjusting volume');expect(await slider.boundingBox()).toEqual(before);await expect(footer.locator('.touch-volume-readout .ui-spinner')).toBeVisible();expect(f.events).toEqual([{type:'volume',value:33,outputId,sourceId:null}]);await footer.screenshot({path:test.info().outputPath('footer-adjusting.png')});}
+ finally{finish();}
+ await expect(footer.locator('.touch-volume-status')).toBeEmpty();expect(await slider.boundingBox()).toEqual(before);
+});
+test('FOOTER keeps mute, unknown-level and return-to-music text readable in English and Dutch',async({page})=>{
+ const f=await fixture(page),footer=page.locator('.m2-player');
+ for(const language of ['en','nl']){
+  await footerLanguage(page,f,language);f.state.outputVolume.muted=true;await emitFooter(page,f);await readableFooterStatus(page,language==='nl'?'Gedempt':'Muted');await footer.screenshot({path:test.info().outputPath('footer-muted-'+language+'.png')});
+  f.state.outputVolume.muted=false;f.state.outputVolume.value=null;await emitFooter(page,f);await readableFooterStatus(page,language==='nl'?'Niet beschikbaar':'Unavailable');f.state.outputVolume.value=32;await emitFooter(page,f);
+ }
+ await footerLanguage(page,f,'en');await nav(page,'My music').click();const summary=footer.locator('.m2-current');await expect(summary).toBeVisible();for(const [selector,min] of [['.m2-return',22],['strong',24],[':scope>span:last-child>small',20]])expect(await summary.locator(selector).evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(min);expect(await footer.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+});
+test('FOOTER player errors use a readable scrollable line without covering controls or disabling local volume',async({page})=>{
+ const f=await fixture(page),footer=page.locator('.m2-player'),error='The queue changed. Choose a track again. '+('This is a longer service explanation. '.repeat(8));
+ f.state.outputVolume.muted=true;await emitFooter(page,f);await page.route('**/api/event',async r=>{if(r.request().postDataJSON().type!=='next')return r.fallback();await r.fulfill({status:409,json:{error}});});
+ await footer.getByRole('button',{name:'Next track',exact:true}).click();const status=footer.locator('.m2-player-status');await expect(status).toHaveText(error.trim());expect(await status.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(22);await readableFooterStatus(page,'Muted');
+ const b=await status.boundingBox(),controls=await footer.locator('.m2-transport').boundingBox(),bounds=await footer.boundingBox();expect(b.y).toBeGreaterThanOrEqual(controls.y+controls.height);expect(b.y+b.height).toBeLessThanOrEqual(bounds.y+bounds.height+1);expect(await status.evaluate(e=>e.scrollWidth>e.clientWidth)).toBe(true);await status.evaluate(e=>e.scrollLeft=e.scrollWidth);await expect.poll(()=>status.evaluate(e=>e.scrollLeft)).toBeGreaterThan(100);
+ await footer.getByRole('button',{name:'Volume down',exact:true}).tap();await expect.poll(()=>f.events.filter(e=>e.type==='volume').length).toBe(1);expect(f.events.find(e=>e.type==='volume')).toEqual({type:'volume',value:31,outputId,sourceId:null});
 });

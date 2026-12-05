@@ -1,6 +1,6 @@
 # TOUCH validation
 
-Approved candidate `2026.12.03-touch.1` / GUI 3.27.3, based on installed 3.27.2 main `68b3ddf660762bb59047757d055a07185ca4ba35`. The owner approved the four browsing/volume additions and publication on 3 December 2026. [Scope](touch-browse.md) · [Approval](release-history.md).
+Published preview `2026.12.03-touch.1` / GUI 3.27.3, based on installed 3.27.2 main `68b3ddf660762bb59047757d055a07185ca4ba35`. The owner approved the four browsing/volume additions and publication on 3 December 2026. [Scope](touch-browse.md) · [Approval](release-history.md).
 
 ## Evidence and bounds
 
@@ -16,7 +16,7 @@ The host fixture is independently pinned to installed main `68b3ddf`. All 108 ho
 | Python suite | 139 passed |
 | Chromium development journeys | 40 passed, including the no-mute footer and room-change regression |
 | Native WebKit journeys on the completed additions | 23 passed; 2 Chromium CDP multitouch cases explicitly skipped |
-| Compiled production journeys | 31 passed: all 15 touch journeys and 16 offline/remote journeys |
+| Compiled production journeys | 34 passed: all 15 touch journeys, 3 readiness regressions and 16 offline/remote journeys |
 | Production build | Passed; main JavaScript 771,345 bytes, gzip about 222.60 kB |
 | Production dependency audit | 0 vulnerabilities |
 | Privacy and runtime-integrity checks | 17 passed |
@@ -30,10 +30,14 @@ Validation caught two old tests expecting the removed inline action/mute control
 
 ## Delivery checks
 
-The first full review run (47145427861) passed ten jobs and caught a real footer regression in the remaining Chromium shard: its layout had been conditional on mute support, so a no-mute fallback placed the slider below the 800-pixel viewport. Layout now depends only on the wall panel, and the unchanged room-change/old-reply test also asserts visible bounds. All 40 local affected Chromium cases and 25 volume/runtime/privacy cases passed after the repair. All 23 native WebKit cases passed after the repair (two CDP-only cases skipped). Its additional header-clock test exposed a fixture race: the test now waits for the rendered queue count before advancing the clock, preserving every hide/reveal assertion. The compiled regression run is recorded with publication evidence; all configured CI must pass on the final review commit.
+The first full review run (47145427861) passed ten jobs and caught a real footer regression in the remaining Chromium shard: its layout had been conditional on mute support, so a no-mute fallback placed the slider below the 800-pixel viewport. Layout now depends only on the wall panel, and the unchanged room-change/old-reply test also asserts visible bounds. All 40 local affected Chromium cases and 25 volume/runtime/privacy cases passed after the repair. All 23 native WebKit cases passed after the repair (two CDP-only cases skipped). Its additional header-clock test exposed a fixture race: the test now waits for the rendered queue count before advancing the clock, preserving every hide/reveal assertion. All 34 final compiled journeys passed. Both configured CI runs passed on the final review/main commits.
 
-The full configured GitHub Verify pipeline must pass before merge: Node 22 and 24, Python, audit/build, eight Chromium shards and the production/offline plus WebKit job. Review/main CI and signed public-channel selection are pending publication; local results do not stand in for these checks.
+All eleven [review jobs](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47231158807) and eleven [main jobs](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47232007853) passed: 683 JavaScript and 139 Python tests on each Node 22/24, 337 Chromium journeys, 16 production/offline journeys and 12 configured WebKit journeys. Main `d1a57ebd9cce2e51827d38121273b23d20ec0d56` has the same tree as reviewed head `a08580a43dfbcc98faea7ecb17fccd921ea51e7b`.
 
-## Device acceptance still open
+[Publication 47232716384](https://github.com/ducasebas/daw-one-music-interface/actions/runs/47232716384) published the immutable archive, manifest and signature. The public-channel step passed at 00:48:17 UTC with commit `d1a57ebd9cce2e51827d38121273b23d20ec0d56`, release `2026.12.03-touch.1`, sequence `47232716384` and `public: visible`. The initial anonymous inventory lagged after publication; the existing retry completed successfully. No independent full archive download was added.
+
+## Device acceptance
+
+On 4 December 2026 the owner reported that installation succeeded. This is acceptance of the reported installation outcome; no new health readback or individual feature measurements were provided.
 
 Real two-finger touch/mute and its one-finger fallback, local audible volume independent of the selected group, Bluetooth handover, scrolling/readability on the 7-inch panel and power stability need the owner's device check. The owner reported perfect sync after a separate fixed-48-kHz MA trial; long-term and cold-join behavior remain unobserved. TOUCH does not write those MA settings or introduce a fixed correction/rejoin loop. No live HAT write, amplifier gain change, player restart or hardware experiment was performed from this workspace.

@@ -75,8 +75,8 @@ test('the accepted READY release used the light path; LOCAL explicitly requires 
   assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
-test('TOUCH keeps the installed LOCAL hotfix host payload and calm installer unchanged',()=>{
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.2/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-touch-plan-'));
+for(const [version,name] of [['3.27.2','TOUCH keeps the installed LOCAL hotfix host payload and calm installer unchanged'],['3.27.3','FOOTER keeps accepted TOUCH host files and the calm installer unchanged']])test(name,()=>{
+ const before=JSON.parse(readFileSync(`tests/fixtures/ota-${version}/host-payload.json`,'utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-touch-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
   const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
