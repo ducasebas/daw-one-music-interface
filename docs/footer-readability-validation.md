@@ -1,6 +1,6 @@
 # FOOTER validation
 
-Local GUI 3.27.4 candidate, based on accepted TOUCH main `d1a57ebd9cce2e51827d38121273b23d20ec0d56`. No review push or signed OTA is authorized yet. [Scope](footer-readability.md).
+Local GUI 3.27.4 candidate, based on accepted TOUCH main `d1a57ebd9cce2e51827d38121273b23d20ec0d56`. Review, required CI, merge and signed preview were explicitly approved on 5 December 2026. [Scope](footer-readability.md).
 
 ## Layout evidence
 
@@ -19,10 +19,10 @@ Tests inspect rendered bounds in all six skins, in English and Dutch, with pendi
 | Accepted TOUCH host comparison | Maintenance `none`; all 108 host entries, installer body and units unchanged |
 | Whitespace / conflict markers | Passed |
 
-The main bundle increase is about 0.05% from TOUCH. There are no new dependencies, polling loops or per-frame React updates. No Python/host helper changed, and no new Python or dependency-audit result is claimed here. Full configured GitHub CI remains required after approval.
+The main bundle increase is about 0.05% from TOUCH. There are no new dependencies, polling loops or per-frame React updates. No Python/host helper changed, and no new Python or dependency-audit result is claimed here. Full configured GitHub CI remains required before merge/publication.
 
 The checks caught the old, more-specific 100% font rule, overflow when the larger percent sign first met the 80 px readout, and WebKit intrinsic sizing that left a compact plus button 4 px beyond the footer. The final CSS fits the enlarged percent sign and explicitly fixes compact readout width. Existing safety and error-handling assertions were retained. Fixture selectors follow the optional Save control, the existing Unavailable translation and the visible artist node.
 
 ## Device acceptance
 
-The owner accepted the TOUCH installation and overall feel before this correction. FOOTER is prepared locally; actual 7-inch readability remains an owner review. No Pi power, audio, grouping, GPIO, DSP, PD or driver experiment was performed. No publication approval is carried over from TOUCH.
+The owner accepted the TOUCH installation and overall feel before this correction. FOOTER is prepared locally; actual 7-inch readability remains an owner review. No Pi power, audio, grouping, GPIO, DSP, PD or driver experiment was performed. Publication was separately approved for FOOTER on 5 December 2026; live hardware experiments remain outside that approval.

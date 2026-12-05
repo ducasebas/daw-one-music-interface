@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.27.4 FOOTER — local candidate
+## GUI 3.27.4 FOOTER — approved candidate
 
-On 4 December 2026 the owner reported that TOUCH installed successfully and felt good, but identified remaining small footer text. They accepted local implementation of the proposed readability correction with “oke en nu?”. This authorizes local edits and validation; no new publication approval has been given. [Scope](footer-readability.md) · [Validation](footer-readability-validation.md).
+On 4 December 2026 the owner reported that TOUCH installed successfully and felt good, but identified remaining small footer text. They accepted local implementation of the proposed readability correction with “oke en nu?”. On 5 December 2026 they replied “Ja” to the explicit request to publish 3.27.4. This separately authorizes its review branch, configured CI and scope fixes, merge and signed preview publication after checks pass. No live hardware experiment is authorized. [Scope](footer-readability.md) · [Validation](footer-readability-validation.md).
 
 ## GUI 3.27.3 TOUCH — installed preview
 
