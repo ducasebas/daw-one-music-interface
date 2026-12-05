@@ -2,9 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.27.4 FOOTER — approved candidate
+## GUI 3.28.0 SOURCES — publication approved
+
+On 5 December 2026 the owner requested local Music Assistant and Spotify Connect choices in first start, then explicitly asked for standalone operation and controls that match the selected source: “Bouwen maar”. This authorizes implementation, local builds and tests. It does not authorize pushing a branch, merging, signed publication, deployment or live hardware experiments. The earlier FOOTER publication approval is specific to FOOTER.
+
+After the local build and its remaining test scope were presented, the owner separately approved on 5 December 2026 with “Ja doe maar daarna pushen”. This authorizes finishing validation, the SOURCES review branch, configured CI and scope fixes, merge and signed preview publication after all required checks pass. It does not authorize live account, audio, PD, GPIO or resource experiments on the Pi. Publication and physical acceptance remain separate.
+
+Candidate `2026.12.05-sources.1`, cache 103, builds on published FOOTER main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`. This is a deliberate system update: bounded source-software jobs, private Spotify audio ownership, owner-supplied Soloist software/key, local MA installation and explicit own-player reconnection. Preserve dim confirmation, calm install phases, runtime integrity, independent HAT volume, GPU choice and channel gains. Optional sound/sync setup remains skippable. [Scope](standalone-sources.md) · [Validation](standalone-sources-validation.md). No SOURCES release has been published; account pairing, physical audio/recovery and Pi co-hosting acceptance remain open.
+
+## GUI 3.27.4 FOOTER — published preview
 
 On 4 December 2026 the owner reported that TOUCH installed successfully and felt good, but identified remaining small footer text. They accepted local implementation of the proposed readability correction with “oke en nu?”. On 5 December 2026 they replied “Ja” to the explicit request to publish 3.27.4. This separately authorizes its review branch, configured CI and scope fixes, merge and signed preview publication after checks pass. No live hardware experiment is authorized. [Scope](footer-readability.md) · [Validation](footer-readability-validation.md).
+
+PR #56 was squash-merged as `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c` after all eleven review jobs passed in `47501877377`; the merged tree matches the reviewed tree. All eleven main jobs passed in `47502389705`. Signed preview publication `47502791718` passed, and its final channel check selected `2026.12.04-footer.1` with `public: visible`. The release contains all three signed OTA assets. Installation and physical readability have not yet been confirmed. These post-publication notes are local pending the next authorized source update.
 
 ## GUI 3.27.3 TOUCH — installed preview
 

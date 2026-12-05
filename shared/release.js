@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.04-footer.1",
-  label: "GUI 3.27.4 · FOOTER",
+  id: "2026.12.05-sources.1",
+  label: "GUI 3.28.0 · SOURCES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Readable footer feedback: the extra Volume label is gone. Adjusting, muted and unavailable states use larger, clearer text above the volume controls. Larger percentage signs, player messages and the return-to-music summary. The wide slider and independent local volume are retained.",
+  notes: "Standalone source setup: Spotify Connect, Bluetooth and a local or existing Music Assistant server. Controls follow the selected input; amplifier volume stays local. Phone setup for your own Spotify software and key. This version requires a device-service refresh and restart. New source software is installed only after confirmation."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

@@ -5,8 +5,8 @@ import {settings,defaults,volumeDragLimits} from '../shared/settings.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
-test('the current release is FOOTER and retains safe volume gestures',()=>{
- assert.equal(release.label,'GUI 3.27.4 · FOOTER');assert.equal(releaseTitle(release),'Footer · GUI 3.27.4');
+test('the current release is SOURCES and retains safe volume gestures',()=>{
+ assert.equal(release.label,'GUI 3.28.0 · SOURCES');assert.equal(releaseTitle(release),'Sources · GUI 3.28.0');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).

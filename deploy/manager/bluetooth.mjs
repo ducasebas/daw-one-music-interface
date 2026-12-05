@@ -8,7 +8,7 @@ const units=['tunebox-player.service','squeezelite.service'];
 /** 3.26: say which part failed, in words a user can act on. */
 export const startFailure=Object.freeze({amplifier:'Bluetooth could not start: the amplifier did not accept the safe start volume.',player:'Bluetooth could not start: the music player on this TuneBox did not stop.',radio:'Bluetooth could not start: the Bluetooth radio is switched off.',adapter:'Bluetooth could not start: the Bluetooth radio did not switch on. Restart TuneBox and try again.',audio:'Bluetooth could not start: the audio receiver did not start. Restart TuneBox and try again.'});
 export const mediaActions=Object.freeze(['play','pause','next','previous']);
-export function bluetoothController({run,directory='/run/daw-one-bluetooth',journal='/var/lib/daw-one-manager/bluetooth-restore.json',configuration='/etc/daw-one/bluetooth.json',dsp=dspController({run}),write=atomicJson,read=readJson,remove=path=>rmSync(path,{force:true}),exists=existsSync}={}){
+export function bluetoothController({run,directory='/run/daw-one-bluetooth',journal='/var/lib/daw-one-manager/bluetooth-restore.json',configuration='/etc/daw-one/bluetooth.json',dsp=dspController({run}),write=atomicJson,read=readJson,remove=path=>rmSync(path,{force:true}),exists=existsSync,hardwareIdle=()=>true}={}){
  const source=v=>write(directory+'/source.json',v,0o640);
  const service=(action,name)=>run('/usr/bin/systemctl',[action,name]);
  const rfkill=(...args)=>run('/usr/sbin/rfkill',args);
@@ -27,7 +27,7 @@ export function bluetoothController({run,directory='/run/daw-one-bluetooth',jour
    write(journal,saved);source({active:true,sessionId:saved.sessionId,phase:'starting',volume:initial,limit});
    let step='amplifier';
    try{
-    await dsp.set(safe);step='player';for(const unit of saved.units)await service('stop',unit);
+    await dsp.set(safe);step='player';for(const unit of saved.units)await service('stop',unit);if(!hardwareIdle())throw Error('Local audio output remains busy');
     // 3.26: Raspberry Pi OS keeps the radio soft-blocked until something unblocks it (owner's Pi, 2 December 2026).
     step='radio';await rfkill('unblock','bluetooth').catch(()=>{});
     step='adapter';await service('start','daw-one-bluetooth-agent.service');await adapter('ready');

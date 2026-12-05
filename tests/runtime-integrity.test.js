@@ -62,26 +62,25 @@ test('the accepted READY release used the light path; LOCAL explicitly requires 
  const earlier=JSON.parse(readFileSync('tests/fixtures/ota-3.26.0/host-payload.json','utf8'));
  const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.0/host-payload.json','utf8'));
  assert.equal(maintenancePlan(earlier,before).kind,'update-tools','preserve the historical light-path check');
- const root=mkdtempSync(join(tmpdir(),'tunebox-plan-'));
- try{
-  for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
-  const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).split('\n').filter(Boolean).map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
-  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
-  const after=systemPayload(root),withoutPublished=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
-  const plan=maintenancePlan(withoutPublished(before),withoutPublished(after));
-  assert.equal(plan.kind,'system','a local ALSA lane needs an explicit host-manager refresh');
-  assert.deepEqual(plan.changed,['deploy/install-manager.sh','deploy/manager/bluetooth.mjs','deploy/manager/output-boot.mjs','deploy/manager/output-volume.mjs','deploy/manager/root-adapter.mjs','shared/device-manager.js','shared/volume.js']);
-  assert.equal(before.bodyHash,after.bodyHash,'the calm system installer is unchanged');
-  assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
- }finally{rmSync(root,{recursive:true,force:true});}
+ const local=JSON.parse(readFileSync('tests/fixtures/ota-3.27.3/host-payload.json','utf8'));
+ const comparable=p=>({...p,files:p.files.filter(([path])=>!path.startsWith('dist/')&&path!=='deploy/ota/public.pem')});
+ const plan=maintenancePlan(comparable(before),comparable(local));
+ assert.equal(plan.kind,'system');
+ assert.deepEqual(plan.changed,['deploy/install-manager.sh','deploy/manager/bluetooth.mjs','deploy/manager/output-boot.mjs','deploy/manager/output-volume.mjs','deploy/manager/root-adapter.mjs','shared/device-manager.js','shared/volume.js']);
+ assert.equal(before.bodyHash,local.bodyHash);assert.equal(before.service,local.service);assert.equal(before.timer,local.timer);
 });
-for(const [version,name] of [['3.27.2','TOUCH keeps the installed LOCAL hotfix host payload and calm installer unchanged'],['3.27.3','FOOTER keeps accepted TOUCH host files and the calm installer unchanged']])test(name,()=>{
- const before=JSON.parse(readFileSync(`tests/fixtures/ota-${version}/host-payload.json`,'utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-touch-plan-'));
+for(const version of ['3.27.2','3.27.3'])test('published FOOTER preserved accepted '+version+' host payload',()=>{
+ const before=JSON.parse(readFileSync(`tests/fixtures/ota-${version}/host-payload.json`,'utf8')),after=JSON.parse(readFileSync('tests/fixtures/ota-3.27.4/host-payload.json','utf8'));
+ assert.deepEqual(maintenancePlan(before,after),{kind:'none',changed:[],progress:false});
+});
+test('standalone sources explicitly require system maintenance and retain the calm installer and updater units',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.4/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-sources-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
   const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
-  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));const after=systemPayload(root);
-  assert.deepEqual(maintenancePlan(before,after),{kind:'none',changed:[],progress:false});assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));const after=systemPayload(root),plan=maintenancePlan(before,after);
+  assert.equal(plan.kind,'system');assert.ok(plan.changed.includes('deploy/manager/spotify.mjs'));assert.ok(plan.changed.includes('deploy/install-sources.sh'));assert.ok(plan.changed.includes('deploy/manager/root-adapter.mjs'));
+  assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{

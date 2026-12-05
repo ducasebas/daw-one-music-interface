@@ -32,6 +32,11 @@ install -m 644 "$repo"/deploy/ota/policy.mjs "$stage/deploy/ota/"
 install -m 644 "$repo"/shared/*.js "$stage/shared/"
 install -m 644 "$repo"/server/{update-status.js,ma-transport.js} "$stage/server/"
 install -m 644 "$repo"/deploy/measurement/devices.mjs "$stage/deploy/measurement/"
+install -d -m 755 "$stage/deploy/sources"
+install -m 644 "$repo"/deploy/sources/{import-soloist.py,launch.mjs} "$stage/deploy/sources/"
+install -m 644 "$repo/deploy/sources/music-player.py" "$stage/deploy/sources/"
+install -d -m 755 "$stage/deploy/audio"
+install -m 644 "$repo/deploy/audio/player-export.py" "$stage/deploy/audio/"
 install -m 644 "$repo"/deploy/{host-capacity.js,music-assistant-local.sh,music-assistant.compose.yml} "$stage/deploy/"
 printf '{"type":"module"}\n' > "$stage/package.json"
 node "$repo/deploy/manager/check-imports.mjs" "$stage" $(cd "$stage" && ls deploy/manager/*.mjs)
@@ -57,7 +62,7 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 MemoryMax=128M
-ReadWritePaths=/run/daw-one-update.lock /run/daw-one-dsp /run/daw-one-pd -/var/lib/daw-one-sync -/run/daw-one-display -/run/daw-one-bluetooth /etc/daw-one-power /etc/daw-one /etc/daw-one.env /etc/daw-one-updater /var/lib/daw-one-manager /var/lib/daw-one-updater /var/lib/daw-one-update-status /etc/NetworkManager/system-connections /var/lib/daw-one -/var/lib/daw-one-measurement
+ReadWritePaths=-/etc/systemd/system/tunebox-player.service.d /run/daw-one-update.lock /run/daw-one-dsp /run/daw-one-pd -/var/lib/daw-one-sync -/run/daw-one-display -/run/daw-one-bluetooth -/run/daw-one-spotify -/run/daw-one-source-upload /etc/daw-one-power /etc/daw-one -/etc/daw-one-spotify /etc/daw-one.env /etc/daw-one-updater /var/lib/daw-one-manager /var/lib/daw-one-updater /var/lib/daw-one-update-status /etc/NetworkManager/system-connections /var/lib/daw-one -/var/lib/daw-one-measurement
 StandardOutput=journal
 StandardError=journal
 [Install]
@@ -103,6 +108,7 @@ After=daw-one-manager.service daw-one-output-init.service
 [Service]
 EnvironmentFile=-/etc/daw-one/connection.env
 SupplementaryGroups=dawcontrol
+ReadWritePaths=-/run/daw-one-source-upload
 UNIT
 python3 "$repo/deploy/host-files.py" file "$stage/backend.conf" /etc/systemd/system/daw-one.service.d/manager.conf
 install -d -m 700 /var/lib/daw-one
@@ -129,6 +135,7 @@ bash "$repo/deploy/install-power.sh"
 # 3.26: where the Bluetooth receiver was installed and verified before, refresh its files, units and D-Bus rule with
 # the manager (it installs no packages and changes no radio or pairing state; it exits at once when not installed).
 bash "$repo/deploy/install-bluetooth.sh" --refresh
+bash "$repo/deploy/install-sources.sh"
 systemctl daemon-reload
 systemctl enable daw-one-manager.service
 systemctl restart daw-one-manager.service
