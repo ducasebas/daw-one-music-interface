@@ -1,5 +1,6 @@
 export const clampVolume = (value, limit = 100) =>
   Math.max(0, Math.min(limit, Math.round(value)));
+export const muteFadeMs=450;
 /** A control ceiling, never a command to change the player's actual level. */
 export function savedVolumeLimit(preferences, installationLimit=100) {
   const saved=Number.isInteger(preferences?.maxVolume)?preferences.maxVolume:100;

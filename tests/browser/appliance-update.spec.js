@@ -32,6 +32,7 @@ test('search opens a full keyboard and New search starts fresh without tapping o
 });
 test('the DSI boundary owns selection, context menus, external links and native JS dialogs',async({page})=>{
  const native=[];page.on('dialog',d=>{native.push(d.type());d.dismiss();});const popups=[];page.on('popup',p=>popups.push(p));await page.goto(url);await expect(page.locator('html')).toHaveAttribute('translate','no');
+ await expect(page.locator('.m2-playing h2')).toBeVisible();
  const result=await page.evaluate(()=>{const target=document.querySelector('.m2-playing h2');const context=target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));const select=target.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}));window.alert('Own dialog');return {context,select,cursor:getComputedStyle(target).cursor,selection:getComputedStyle(target).userSelect};});expect(result).toMatchObject({context:false,select:false,cursor:'none',selection:'none'});expect(native).toEqual([]);await page.getByRole('dialog',{name:'TuneBox message',exact:true}).getByRole('button',{name:'Close',exact:true}).click();
  await page.evaluate(()=>{const a=document.createElement('a');a.href='https://example.com/guide';a.target='_blank';document.body.append(a);a.click();});await expect(page.getByRole('dialog',{name:'Open on another device',exact:true})).toBeVisible();expect(popups).toEqual([]);
 });

@@ -2768,5 +2768,13 @@
   "Stopping Spotify audio…": "Stopping Spotify audio…",
   "Spotify stopped. You can update its setup.": "Spotify stopped. You can update its setup.",
   "Stop Spotify audio?": "Stop Spotify audio?",
-  "Spotify stopped. You can now save Music Assistant.": "Spotify stopped. You can now save Music Assistant."
+  "Spotify stopped. You can now save Music Assistant.": "Spotify stopped. You can now save Music Assistant.",
+  "Offered profiles describe capacity, not consumption. A different contract is requested only after you confirm power setup.": "Offered profiles describe capacity, not consumption. A different contract is requested only after you confirm power setup.",
+  "Checking that this TuneBox is silent, then querying the connected power supply…": "Checking that this TuneBox is silent, then querying the connected power supply…",
+  "Power recovery also works without Music Assistant. TuneBox must confirm that its own audio output is silent, and the adapter must offer this exact 20 V profile.": "Power recovery also works without Music Assistant. TuneBox must confirm that its own audio output is silent, and the adapter must offer this exact 20 V profile.",
+  "Stop local audio and finish measurements before power setup. The audio output must be verified silent.": "Stop local audio and finish measurements before power setup. The audio output must be verified silent.",
+  "Changes apply when you save. Bass, treble and loudness adjust the tone balance without changing your saved amplifier level. Some music may sound a little quieter.": "Changes apply when you save. Bass, treble and loudness adjust the tone balance without changing your saved amplifier level. Some music may sound a little quieter.",
+  "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.": "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.",
+  "Muted volume": "Muted volume",
+  "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off."
 }

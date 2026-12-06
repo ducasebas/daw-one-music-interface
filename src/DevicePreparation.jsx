@@ -21,6 +21,7 @@ export function DevicePreparation({state}){
     <div><span className="ui-spinner" aria-hidden="true"/><h2>{tr(state.phase==='queued'?'TuneBox is restarting…':title)}</h2><p>{tr(state.label)}</p>
       <ol>{preparationSteps.map(([step,label])=><li key={step} data-current={step===state.step}>{tr(label)}</li>)}</ol>
       <p>{tr('Your settings are kept. Other rooms keep playing.')}</p>
+      {state.action==='install'&&<p>{tr('The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.')}</p>}
       {state.simulated&&state.phase==='queued'&&<button onClick={()=>setDismissed(state.id)}>{tr('Return to simulation')}</button>}
     </div>
   </div>,document.body);

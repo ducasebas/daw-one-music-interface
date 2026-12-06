@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.06-sources.1",
-  label: "GUI 3.28.1 · SOURCES",
+  id: "2026.12.06-recovery.1",
+  label: "GUI 3.28.2 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Repairs the system-install check for manual updates while Music Assistant is offline. Local silence and device checks remain required; scheduled updates stay strict. Saves a private diagnostic when a system step fails. Includes SOURCES standalone setup. Older updaters need a one-time tool repair or a connected Music Assistant server for the first upgrade."
+  notes: "Power recovery works without Music Assistant when local silence is verified. Ordinary tone changes preserve amplifier gain. The screen stays dim through update preparation and display restarts. Mute fades to a configurable level, 2% by default; adjusting volume unmutes only TuneBox. Old failures no longer replace live installation progress."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

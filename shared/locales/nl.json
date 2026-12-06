@@ -2768,5 +2768,13 @@
   "Stopping Spotify audio…": "Spotify-audio wordt gestopt…",
   "Spotify stopped. You can update its setup.": "Spotify is gestopt. Je kunt de instellingen bijwerken.",
   "Stop Spotify audio?": "Spotify-audio stoppen?",
-  "Spotify stopped. You can now save Music Assistant.": "Spotify is gestopt. Je kunt Music Assistant nu opslaan."
+  "Spotify stopped. You can now save Music Assistant.": "Spotify is gestopt. Je kunt Music Assistant nu opslaan.",
+  "Offered profiles describe capacity, not consumption. A different contract is requested only after you confirm power setup.": "Aangeboden profielen geven beschikbaar vermogen aan, geen verbruik. Een ander profiel wordt pas aangevraagd nadat je de voedingsinstelling bevestigt.",
+  "Checking that this TuneBox is silent, then querying the connected power supply…": "Controleren of deze TuneBox stil is en daarna de aangesloten voeding uitvragen…",
+  "Power recovery also works without Music Assistant. TuneBox must confirm that its own audio output is silent, and the adapter must offer this exact 20 V profile.": "Voedingsherstel werkt ook zonder Music Assistant. TuneBox moet vaststellen dat zijn eigen audio-uitgang stil is en de adapter moet precies dit 20V-profiel aanbieden.",
+  "Stop local audio and finish measurements before power setup. The audio output must be verified silent.": "Stop lokale audio en rond metingen af voordat je het vermogen instelt. TuneBox moet kunnen vaststellen dat de audio-uitgang stil is.",
+  "Changes apply when you save. Bass, treble and loudness adjust the tone balance without changing your saved amplifier level. Some music may sound a little quieter.": "Wijzigingen gaan in bij Opslaan. Bas, hoog en loudness veranderen de klankbalans zonder je opgeslagen versterkerniveau te wijzigen. Sommige muziek kan iets zachter klinken.",
+  "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.": "Het scherm blijft gedimd tijdens de installatie. Bij het herstarten van de schermdiensten kan het kort knipperen, verder dimmen of zwart worden. Laat de voeding aangesloten.",
+  "Muted volume": "Dempniveau",
+  "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Dempen verlaagt het volume van deze TuneBox geleidelijk tot dit niveau. Kies 0% voor stilte. Volume bedienen heft de demping op."
 }

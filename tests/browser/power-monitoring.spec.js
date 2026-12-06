@@ -8,14 +8,14 @@ test.afterEach(async({page})=>{await page.unrouteAll({behavior:'wait'});});
 const defaults={ina228:false,husb238:false,currentPathVerified:false,voltageSenseVerified:false,startup100W:false,startup20V:false};
 function reading(at=Date.now(),amps=3){return {observedAt:at,watts:12.4,volts:20,amps:.62,contractWatts:20*amps,
  ina228:{status:'ok',source:'INA228',observedAt:at},pd:{status:'active',source:'HUSB238',observedAt:at,attached:true,volts:20,amps,profiles:[{volts:5,amps:3,watts:15},{volts:20,amps:5,watts:100}]}};}
-async function fixture(page,{power=()=>reading(),fail=false,requestError='',requestDelay=0,legacy=false,legacy100Only=false,resultAmps=null,sourceQuery=false,discoveryAmps=5,discoveryDelay=0,discoveryError='',cachedTelemetry=false}={}){
+async function fixture(page,{power=()=>reading(),fail=false,requestError='',requestDelay=0,legacy=false,legacy100Only=false,resultAmps=null,sourceQuery=false,discoveryAmps=5,discoveryDelay=0,discoveryError='',cachedTelemetry=false,maMissing=false}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  const settings={...defaults,...(sourceQuery?{startupMaximum20V:false}:{})},writes=[],commands=[],requests=[],discoveries=[];let reads=0,pdQualified=false,pdProfileQualified=false,maximumProfileQualified=false,activeAmps=null,queryAt=null;
  const status=()=>{const {startup100W,startup20V,startupMaximum20V,...readers}=settings;return {supported:true,settings:readers,readOnly:true,...(!legacy?{negotiationSupported:true,pdQualified,startup100W,...(!legacy100Only?{profileRequestSupported:true,pdProfileQualified,startup20V,...(sourceQuery?{sourceDiscoverySupported:true,maximumRequestSupported:true,maximumProfileQualified,startupMaximum20V}:{})}:{})}:{})};};
  // Exercise sensor settings independently of the separate startup-media journey.
- const snapshot=async()=>{const s=await(await page.request.get('/api/state')).json();s.preferences.prefs.startupAnimation='off';const p=power();if(cachedTelemetry&&queryAt!==null)p.pd.observedAt=queryAt-1;if(activeAmps!==null){p.contractWatts=20*activeAmps;p.pd={...p.pd,amps:activeAmps,watts:20*activeAmps,...(sourceQuery?{profiles:[{volts:20,amps:activeAmps,watts:20*activeAmps}]}:{})};}s.hostTelemetry={...s.hostTelemetry,power:p};return s;};
+ const snapshot=async()=>{const s=await(await page.request.get('/api/state')).json();s.preferences.prefs.startupAnimation='off';if(maMissing){s.mode='music-assistant';s.musicAssistant={...s.musicAssistant,connected:false,status:'disconnected',errorCode:'player-missing',error:'TuneBox player not found in Music Assistant; check that the local player is running'};s.playback={...s.playback,connected:false,playing:false};s.activity={...s.activity,localPlayback:null};}const p=power();if(cachedTelemetry&&queryAt!==null)p.pd.observedAt=queryAt-1;if(activeAmps!==null){p.contractWatts=20*activeAmps;p.pd={...p.pd,amps:activeAmps,watts:20*activeAmps,...(sourceQuery?{profiles:[{volts:20,amps:activeAmps,watts:20*activeAmps}]}:{})};}s.hostTelemetry={...s.hostTelemetry,power:p};return s;};
  await page.route('**/api/state',async route=>route.fulfill({json:await snapshot()}));
  await page.route('**/api/events',async route=>route.fulfill({contentType:'text/event-stream',body:`data: ${JSON.stringify(await snapshot())}\n\n`}));
  await page.route('**/api/device',async route=>{
@@ -258,7 +258,7 @@ for(const height of [800,400])test(`explicit source discovery refreshes cached 6
  const f=await fixture(page,{sourceQuery:true,power,cachedTelemetry:true,discoveryDelay:750});await open(page,height===400?url.replace('display=dsi-production','display=hdmi-development'):url);
  expect(f.discoveries).toHaveLength(0);expect(f.requests).toHaveLength(0);
  const setup=page.getByRole('button',{name:'Set up offered power',exact:true});await setup.click();
- const dialog=page.getByRole('dialog',{name:'20 V power setup',exact:true});await expect(dialog.getByRole('status')).toHaveText('Pausing music on this TuneBox, then querying the connected power supply…');await expect(setup).toBeDisabled();
+ const dialog=page.getByRole('dialog',{name:'20 V power setup',exact:true});await expect(dialog.getByRole('status')).toHaveText('Checking that this TuneBox is silent, then querying the connected power supply…');await expect(setup).toBeDisabled();
  await page.keyboard.press('Escape');await expect(dialog).toBeVisible();expect(f.requests).toHaveLength(0);
  await expect(dialog).toContainText('Verify 100 W at 20 V / 5 A');expect(f.discoveries).toEqual([{command:'power-discover-20v',args:{stopOthers:true}}]);
  const request=dialog.getByRole('button',{name:'Request and verify power',exact:true});await expect(request).toBeDisabled();
@@ -357,4 +357,21 @@ test('owner 20 Nov: tapping power setup asks the server to pause this TuneBox fi
  await open(page);await page.getByRole('button',{name:'Set up offered power',exact:true}).click();
  const setup=page.getByRole('dialog',{name:'20 V power setup',exact:true});await expect(setup.getByRole('status').filter({hasText:'Before power setup'})).toContainText('left the group, music paused');
  expect(sent).toEqual([{stopOthers:true}]);expect(f.requests).toHaveLength(0);
+});
+test('power recovery remains accessible with the local MA player missing and never silently reenables automatic startup',async({page})=>{
+ const power=()=>{const p=reading();p.volts=15;p.contractWatts=45;p.pd.volts=15;p.pd.amps=3;p.pd.profiles=[{volts:20,amps:3,watts:60}];return p;};
+ const f=await fixture(page,{sourceQuery:true,maMissing:true,discoveryAmps:3,discoveryDelay:1000,power});
+ await page.goto(url);await chooseSettingsSection(page,'Sensors',{open:true});
+ await page.getByRole('button',{name:'Set up offered power',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'20 V power setup',exact:true});
+ await expect(dialog.getByRole('status')).toContainText('Checking that this TuneBox is silent');
+ await expect(dialog.locator('.ui-spinner')).toBeVisible();expect(f.requests).toHaveLength(0);
+ await expect(dialog).toContainText('Power recovery also works without Music Assistant.');
+ await expect(dialog).toContainText('Verify 60 W at 20 V / 3 A');
+ await expect(dialog.getByRole('checkbox',{name:'Keep these settings after restart',exact:true})).not.toBeChecked();
+ const confirm=dialog.getByRole('button',{name:'Request and verify power',exact:true});await expect(confirm).toBeDisabled();
+ await dialog.getByRole('checkbox',{name:'I verified a USB-C PD supply and cable rated for at least 60 W.',exact:true}).check();
+ await confirm.click();await expect(dialog).toHaveCount(0);
+ expect(f.requests).toEqual([{command:'power-request-max20v',args:{confirmed:true,cable5AVerified:false,startup:false,amps:3}}]);
+ expect(f.settings.startupMaximum20V).toBe(false);expect(f.settings.startup20V).toBe(false);expect(f.settings.startup100W).toBe(false);
 });

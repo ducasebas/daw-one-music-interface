@@ -10,9 +10,13 @@ export function verifyManifest(raw,signature,key,channel,lastSequence=0){
 /** True only when every local ALSA playback device is closed or merely opened (nothing streaming). */
 export function localOutputIdle(read=path=>readFileSync(path,'utf8')){
   let pcm;try{pcm=read('/proc/asound/pcm');}catch{return false;}
-  const entries=pcm.split('\n').slice(0,64).map(line=>line.match(/^(\d{2})-(\d{2}): .*playback \d+/)).filter(Boolean);
+  const entries=pcm.split('\n').slice(0,64).map(line=>line.match(/^(\d{2})-(\d{2}): .*playback (\d+)/)).filter(Boolean);
   if(!entries.length)return false;
-  for(const m of entries){try{const state=read(`/proc/asound/card${Number(m[1])}/pcm${Number(m[2])}p/sub0/status`);if(!/^closed\s*$|^state:\s+(?:OPEN|SETUP|PREPARED)\s*$/m.test(state))return false;}catch{return false;}}
+  let total=0;
+  for(const m of entries){
+   const count=Number(m[3]);if(count<1||count>32||(total+=count)>128)return false;
+   for(let sub=0;sub<count;sub++)try{const state=read(`/proc/asound/card${Number(m[1])}/pcm${Number(m[2])}p/sub${sub}/status`);if(!/^closed\s*$|^state:\s+(?:OPEN|SETUP|PREPARED)\s*$/m.test(state))return false;}catch{return false;}
+  }
   return true;
 }
 /**

@@ -7,6 +7,7 @@ import {
   clampVolume,
   knobAngle,
   rotateVolume,
+  muteFadeMs,
 } from "../shared/volume.js";
 /** One shared serialized lane: at most one request plus the latest desired value. */
 export function useVolumeRequests(send,scope='default') {
@@ -32,10 +33,12 @@ export function TouchVolume({
   scope = 'default',
   onMute,
   muteBusy = false,
+  muteTarget = null,
   muteDisabled = disabled,
   footerFeedback = false,
 }) {
   const statusId=useId();
+  const [fade,setFade]=useState(null),fadeFrame=useRef(null),lastShown=useRef(value);
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
     [muteHolding,setMuteHolding] = useState(false),
@@ -44,12 +47,23 @@ export function TouchVolume({
     latest = useRef({ value, disabled, limit,scope });
   latest.current = { value, disabled, limit,scope };
   const actual = Number.isFinite(value) ? value : null,
-    shown = draft ?? target ?? actual;
+    shown = draft ?? target ?? fade ?? actual;
+  lastShown.current=shown;
+  const cancelFade=()=>{cancelAnimationFrame(fadeFrame.current);setFade(null);};
+  useEffect(()=>{
+    if(muteTarget===null){cancelFade();return;}
+    const from=lastShown.current??0,start=performance.now();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){setFade(muteTarget);return;}
+    const frame=()=>{const progress=Math.min(1,(performance.now()-start)/muteFadeMs);setFade(Math.round(from+(muteTarget-from)*progress));if(progress<1)fadeFrame.current=requestAnimationFrame(frame);};
+    fadeFrame.current=requestAnimationFrame(frame);return()=>cancelAnimationFrame(fadeFrame.current);
+  },[muteTarget]);
   useEffect(() => {
+    cancelFade();
     steps.current?.cancel();
     clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
     gesture.current = null;setDraft(null);
-  }, [disabled,scope,muted]);
+  }, [disabled,scope]);
+  useEffect(()=>{if(muted){steps.current?.cancel();stopRepeat(gesture.current);gesture.current=null;setDraft(null);}},[muted]);
   const stopRepeat = (g) => {
     clearTimeout(g?.hold);
     clearInterval(g?.repeat);
@@ -71,7 +85,7 @@ export function TouchVolume({
   const max = Math.max(0, Math.min(100, limit)),
     clipped = clampVolume(shown ?? 0, max);
   const change = (v) => {
-    if (!disabled) onValue(clampVolume(v, max));
+    if (!disabled){cancelFade();onValue(clampVolume(v, max));}
   };
   // 3.26 (owner, 2 December 2026): dragging stops at the safe level (default 60 %); above it only one step at a
   // time. A drag that starts above the level can only go down.
@@ -148,6 +162,7 @@ export function TouchVolume({
               rect.width * .22;
           // A tap never chooses an absolute loudness: move from the current value.
           const v = clampVolume(shown ?? 0, max);
+          cancelFade();
           const along = mode === "vertical"
             ? (rect.bottom - inset - e.clientY) / Math.max(1, rect.height - 2 * inset)
             : (e.clientX - rect.left - inset) / Math.max(1, rect.width - 2 * inset);

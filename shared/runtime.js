@@ -125,11 +125,16 @@ export class DeviceRuntime {
       this.audio = {
         ...this.audio,
         volume: Math.max(0, Math.min(100, Math.round(e.value))),
+        muted:false,
       };
+      delete this.audio.restoreVolume;
     }
     if (e.type === "mute") {
       if (typeof e.value !== "boolean") throw Error("Boolean mute required");
-      this.audio = { ...this.audio, muted: e.value };
+      if(e.muteLevel!==undefined&&(!Number.isInteger(e.muteLevel)||e.muteLevel<0||e.muteLevel>10))throw Error('Invalid mute level');
+      if(e.value&&e.muteLevel!==undefined)this.audio={...this.audio,restoreVolume:this.audio.restoreVolume??this.audio.volume,volume:Math.min(this.audio.volume,e.muteLevel),muted:true};
+      else if(!e.value){this.audio={...this.audio,volume:this.audio.restoreVolume??this.audio.volume,muted:false};delete this.audio.restoreVolume;}
+      else this.audio = { ...this.audio, muted: true };
     }
     if (["queue-select", "queue-add", "queue-remove"].includes(e.type)) {
       const index = this.playback.queue.findIndex((t) => t.id === e.id);

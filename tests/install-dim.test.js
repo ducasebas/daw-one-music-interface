@@ -30,3 +30,19 @@ test('3.25: an error or an idle state restores at once; a damaged record is igno
  dim.update('verifying');dim.update('error');assert.equal(prefs.get().display.brightness,40);
  const damaged=new InstallDim({directory,preferences:prefs,read:()=>({schema:1,brightnessMode:'loud',brightness:'x'})});assert.equal(damaged.active,false);
 });
+test('a prepared install stays dim through stale Available and Checking until the real download begins',t=>{
+ const directory=dir(t),prefs=store({brightnessMode:'auto',brightness:82});let time=100;
+ const options={directory,preferences:prefs,now:()=>time,bootId:'boot-a'},dim=new InstallDim(options);
+ dim.hold();for(const phase of ['available','checking','checking']){dim.update(phase);assert.equal(prefs.get().display.brightness,installBrightness);}
+ const restarted=new InstallDim(options);restarted.update('checking');assert.equal(prefs.get().display.brightness,installBrightness);
+ for(const phase of ['downloading','verifying','preparing','installing','restarting','checking-health']){restarted.update(phase);assert.equal(prefs.get().display.brightness,installBrightness);}
+ restarted.update('installed');assert.equal(prefs.get().display.brightness,82);assert.equal(prefs.get().display.brightnessMode,'auto');
+});
+test('a rejected or never-started handoff restores brightness with a bounded monotonic timeout',t=>{
+ const directory=dir(t),prefs=store({brightness:75});let time=0;
+ const dim=new InstallDim({directory,preferences:prefs,now:()=>time,bootId:'boot-a'});
+ dim.hold();dim.update('error');assert.equal(prefs.get().display.brightness,75);
+ dim.hold();time=119999;dim.update('available');assert.equal(prefs.get().display.brightness,installBrightness);
+ time=120001;dim.update('available');assert.equal(prefs.get().display.brightness,75);
+ dim.hold();new InstallDim({directory,preferences:prefs,now:()=>1,bootId:'boot-b'}).update('up-to-date');assert.equal(prefs.get().display.brightness,75);
+});
