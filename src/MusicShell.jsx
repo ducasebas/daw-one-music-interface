@@ -892,7 +892,7 @@ export function MusicShell({
           data-feedback={
             offline || notice || device.faults.length
               ? "attention"
-              : pending
+              : pending||mutePending
                 ? "pending"
                 : "idle"
           }

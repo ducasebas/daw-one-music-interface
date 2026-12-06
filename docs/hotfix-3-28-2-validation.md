@@ -42,3 +42,7 @@ Early overlapping local test jobs shared a default simulator port and regenerate
 Local validation and package verification are complete. The staged-source privacy and host-integrity checks also pass (21 cases). The owner now approved the review branch, configured CI, merge and signed preview publication. Those configured checks must pass before publication; their results are recorded separately from local and physical acceptance.
 
 The owner still needs to confirm the new mute level and cancellation with real sound, uninterrupted dimming across the actual update handoff/display restart, exact installed build/commit, the display service and ordinary reboot recovery after an authorized install. The installed 3.28.1 frontend starts the first upgrade, so its early Checking transition can still show the old bright flash once. Keep automatic PD startup off until the owner deliberately reconfigures it on the device.
+
+## Review CI correction
+
+The full configured review run caught a missing semantic pending state in the compact mute path: the button was busy, but the footer status still said idle because user attenuation has its own independent lane. The status now reflects that pending mute without adding a separate footer loading ring or blocking local volume/other transport. All six existing footer-feedback journeys passed locally before updating the approved review branch.
