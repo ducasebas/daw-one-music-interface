@@ -2,6 +2,16 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.28.1 SOURCES — publication approved
+
+On 6 December 2026 the owner requested deeper debugging after repeated SOURCES installation failures. Read-only device checks accepted the signed candidate and identified a failed PD qualification blocking the local player, producing MA `player-missing` and rejection by the old system installer's connected-player gate. The active 15 V contract and earlier qualification error are observations, not permission to change PD or invent a cause for the voltage transition.
+
+After the concrete repair, first-upgrade requirement and local validation were presented, the owner replied “ja go” to publishing 3.28.1 with the one-time updater repair after GitHub checks. This covers the review branch, configured CI and scope fixes, merge and signed preview publication. It does not authorize live PD requests, disabling the audio power guard, changing startup preferences, fabricated qualification or physical experiments.
+
+Release `2026.12.06-sources.1`, cache 104, preserves the calm installer and every later host-maintenance phase. It forwards explicit root manual/automatic intent, uses the existing local-silence proof for a manual offline install and retains strict scheduled installation and device guards. It saves bounded private subprocess diagnostics. The byte-pinned one-time repair updates only three updater modules and their integrity inventory before the normal GUI upgrade; no release slot or installed app identity changes during that repair. The old 3.28.0 candidate itself is not altered. [Diagnosis, delivery and validation](hotfix-3-28-1-offline-maintenance.md).
+
+At approval, local checks passed: 723 JavaScript, 158 Python (including ten real file-publisher repair cases and the failed-PD-proof regression), ten Chromium install journeys, sixteen production/offline journeys, the build and release packaging. GitHub CI, publication, the first upgrade on the owner's installed updater and physical Pi acceptance are still pending at this record.
+
 ## GUI 3.28.0 SOURCES — published preview
 
 On 5 December 2026 the owner requested local Music Assistant and Spotify Connect choices in first start, then explicitly asked for standalone operation and controls that match the selected source: “Bouwen maar”. This authorizes implementation, local builds and tests. It does not authorize pushing a branch, merging, signed publication, deployment or live hardware experiments. The earlier FOOTER publication approval is specific to FOOTER.

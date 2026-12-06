@@ -1,6 +1,6 @@
-# Offline system-maintenance preflight — local 3.28.1 repair
+# Offline system-maintenance preflight — 3.28.1 repair
 
-Candidate `2026.12.06-sources.1`, cache 104, based on published SOURCES main `ebe78a159bb6b1ecab453272fe22ff33148900dd`. Local diagnosis/repair follows the owner's failed-install report; no new publication is authorized yet.
+Candidate `2026.12.06-sources.1`, cache 104, based on published SOURCES main `ebe78a159bb6b1ecab453272fe22ff33148900dd`. The owner separately authorized its review, required GitHub checks, fixes within scope, merge and signed publication on 6 December 2026. See the [approval history](release-history.md). Publication and physical acceptance remain separate.
 
 ## Observed device result
 
