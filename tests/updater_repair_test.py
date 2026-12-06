@@ -24,7 +24,8 @@ class UpdaterRepairTests(unittest.TestCase):
         self.old, self.payload, entries = {}, {}, []
         for name in repair.FILES:
             source = 'shared/update-settings.js' if name == 'settings.mjs' else 'deploy/ota/'+name
-            data = (ROOT/source).read_bytes()
+            # The delivered bootstrap is pinned to 3.28.1, independently of later source edits.
+            data = (ROOT/'tests/fixtures/ota-3.28.1/updater'/name).read_bytes() if name in repair.PATCHES else (ROOT/source).read_bytes()
             if name in repair.PATCHES:
                 self.payload[name] = data
                 data += b'\n// installed baseline fixture\n'

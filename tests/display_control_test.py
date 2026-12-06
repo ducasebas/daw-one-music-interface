@@ -11,6 +11,18 @@ control=load('display_control','deploy/display/control.py')
 quiet=load('quiet_boot','deploy/display/quiet-boot.py')
 
 class DisplayControlTests(unittest.TestCase):
+    def test_install_dimming_survives_display_stop_and_restart_without_an_eighty_percent_flash(self):
+        record={'schema':1,'brightnessMode':'auto','brightness':80}
+        self.assertEqual(control.install_level(80, record),5)
+        self.assertEqual(control.install_level(0, record),0)
+        self.assertEqual(control.install_level(80, {}),80)
+        self.assertEqual(control.install_level(80, {'schema':1,'brightnessMode':'bad','brightness':'x'}),80)
+        from unittest.mock import patch
+        def read(path):
+            return {'display':{'brightnessMode':'manual','brightness':80}} if path.endswith('preferences.json') else record if path.endswith('install-dim.json') else {}
+        with patch.object(control, 'read_json', side_effect=read):
+            self.assertEqual(control.restore_level(),5)
+
     def test_auto_follows_light_and_stale_readings_use_manual_fallback(self):
         s={'brightnessMode':'auto','brightness':60,'minimum':10,'maximum':90}
         data={'schema':1,'observedAt':100000,'lux':{'status':'ok','value':0}}

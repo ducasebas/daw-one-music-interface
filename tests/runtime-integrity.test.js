@@ -90,6 +90,19 @@ test('the offline maintenance repair declares a changed preflight while preservi
   assert.equal(withoutPreflight(readFileSync('deploy/update-appliance.sh','utf8')),withoutPreflight(readFileSync('tests/fixtures/ota-3.28.0/update-appliance.sh','utf8')));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+test('power recovery deliberately refreshes its declared host dependencies from installed SOURCES without changing install pacing or units',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.28.1/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-recovery-plan-'));
+ try{
+  for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
+  const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
+  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
+  const after=systemPayload(root),plan=maintenancePlan(before,after);
+  assert.equal(plan.kind,'system');
+  assert.deepEqual(plan.changed,['deploy/display/control.py','deploy/manager/output-volume.mjs','deploy/manager/power-telemetry.mjs','deploy/manager/progress.html','deploy/ota/maintenance.mjs','deploy/ota/policy.mjs','deploy/ota/update.mjs','shared/device-manager.js','shared/dsp-settings.js','shared/volume.js']);
+  assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+  assert.equal(readFileSync('deploy/update-appliance.sh','utf8'),readFileSync('tests/fixtures/ota-3.28.1/update-appliance.sh','utf8'));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{
  const root=mkdtempSync(join(tmpdir(),'tunebox-signed-'));
  try{mkdirSync(join(root,'server'));writeFileSync(join(root,'server/index.js'),'ok');

@@ -9,7 +9,7 @@ import {prepareRuntime,writeDeployment,checkRuntime} from './prepare-runtime.mjs
 import {localHttp} from './local-http.mjs';
 import {selectRelease,releaseIsCurrent} from './releases.mjs';
 import {maintainAppliance} from './appliance.mjs';
-import {maintenanceState,interruptedMaintenance,maintenanceFailure} from './maintenance.mjs';
+import {maintenanceState,interruptedMaintenance,maintenanceFailure,progressMaintenance} from './maintenance.mjs';
 /** 3.24: install in steps: CPU cap during the install and a pause between heavy steps. */
 const stepCpuKhz=900000,stepPauseMs=3000,settle=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const base='/var/lib/daw-one-updater',slots='/opt/daw-one-releases',app='/opt/daw-one';
@@ -30,8 +30,7 @@ function report(status,extra={}){
  if(status!=='error')lastPhase=status;
  if(status==='downloading'&&!startedAt){startedAt=new Date().toISOString();startedUptime=uptime();phaseUptime=startedUptime;}
  const path='/var/lib/daw-one-update-status/status.json';
- const lastMaintenance=maintenanceState();
- const maintenance=lastMaintenance&&(['failed','interrupted'].includes(lastMaintenance.status)||lastMaintenance.release===available?.release&&['installing','restarting','checking-health','installed'].includes(status))?lastMaintenance:null;
+ const maintenance=progressMaintenance(maintenanceState(),{phase:status,release:available?.release,started:startedAt!==null});
  atomic(path,{status,channel,checkedAt:new Date().toISOString(),current:{release:current.release,commit:current.commit},available,percent:null,...(maintenance?{maintenance:{step:maintenance.step,status:maintenance.status,label:maintenance.label,failedStep:maintenance.failedStep}}:{}),...(startedAt?{startedAt,timing:{bootId:timingBoot,startedUptime,phaseUptime,reportedUptime:uptime()}}:{}),...(typicalSeconds?{typicalSeconds}:{}),...extra});run('chmod',['644',path]);
  console.log(JSON.stringify({component:'tunebox-update',status,commit:available?.commit||current.commit||null,percent:extra.percent??null,...(extra.error?{error:extra.error,failedPhase:extra.failedPhase}:{})}));
 }

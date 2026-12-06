@@ -5,19 +5,21 @@ import {join} from 'node:path';
 export class OutputVolume{
  constructor({manage,music,localId,directory,onChange=()=>{},read=readJson,write=atomicJson}){
   Object.assign(this,{manage,music,localId,onChange,write});this.path=join(directory,'output-volume.json');
-  this.setup=read(this.path,{});this.state={supported:false};this.loading=null;this.configuring=false;
+  this.setup=read(this.path,{});this.state={supported:false};this.loading=null;this.configuring=false;this.intent=0;
  }
  status(){return {...this.state,setupRequired:!!this.music&&!(this.setup.schema===1&&this.setup.localId===this.localId&&this.setup.serverUrl===this.music.config.url&&this.setup.fixedInput===true),configuring:this.configuring};}
  async refresh(){
   if(this.loading)return this.loading;
-  this.loading=this.manage({command:'output-level'}).then(v=>{this.accept(v);return this.status();}).catch(()=>this.status()).finally(()=>{this.loading=null;});
+  const intent=this.intent;
+  this.loading=this.manage({command:'output-level'}).then(v=>{if(intent===this.intent)this.accept(v);return this.status();}).catch(()=>this.status()).finally(()=>{this.loading=null;});
   return this.loading;
  }
  accept(value){
   if(value?.supported!==true||!/^[-a-f0-9]{36}$/.test(value.sessionId)||!Number.isInteger(value.value)||value.value<0||value.value>100||typeof value.muted!=='boolean')throw Error('The local amplifier returned an invalid volume');
+  if(this.state.sessionId&&this.state.sessionId!==value.sessionId)this.intent++;
   this.state={...value};this.onChange();
  }
- async control(event,{limit=40}={}){
+ async control(event,{limit=40,muteLevel=2}={}){
   if(!['volume','mute'].includes(event.type))throw Error('Unsupported local volume action');
   const quiet=event.type==='mute'&&event.value===true||event.type==='volume'&&event.value===0;
   if(this.inputChanging&&!quiet)throw Error('The local input is being configured at volume 0. Wait for setup to finish.');
@@ -25,8 +27,9 @@ export class OutputVolume{
   if(event.type==='volume'&&(!Number.isInteger(event.value)||event.value<0||event.value>limit))throw Error('Volume exceeds the saved TuneBox limit');
   if(event.type==='mute'&&typeof event.value!=='boolean')throw Error('Choose mute or unmute');
   // No MA call, room lookup, controlEnabled flag or room-operation lock on this path.
-  const args={...(event.type==='volume'?{value:event.value}:{muted:event.value}),...(this.state.sessionId?{sessionId:this.state.sessionId}:{})};
-  try{this.accept(await this.manage({command:'output-volume',args}));return this.status();}
+  const args={...(event.type==='volume'?{value:event.value,muted:false}:{muted:event.value,...(event.value&&this.state.softMuteSupported?{muteLevel:Math.min(limit,Number.isInteger(muteLevel)&&muteLevel>=0&&muteLevel<=10?muteLevel:2)}:{})}),...(this.state.sessionId?{sessionId:this.state.sessionId}:{})};
+  const intent=++this.intent;
+  try{const result=await this.manage({command:'output-volume',args});if(intent===this.intent)this.accept(result);return this.status();}
   catch(e){await this.refresh();throw e;}
  }
  async configureMusic(){

@@ -37,6 +37,7 @@ export const defaults = {
   albumStories: 'on',
   // 3.26: the volume slider drags freely up to this level; above it only step by step (100 = no limit).
   volumeDragLimit: 60,
+  muteVolume: 2,
   button: buttonSettings(),
 };
 export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
@@ -57,6 +58,7 @@ export function settings(input = {}) {
     animations: input.animations === 'off' ? 'off' : 'on',
     albumStories: input.albumStories === 'off' ? 'off' : 'on',
     volumeDragLimit: volumeDragLimits.includes(input.volumeDragLimit) ? input.volumeDragLimit : defaults.volumeDragLimit,
+    muteVolume: Number.isInteger(input.muteVolume)&&input.muteVolume>=0&&input.muteVolume<=10?input.muteVolume:defaults.muteVolume,
     button: buttonSettings(input.button),
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),

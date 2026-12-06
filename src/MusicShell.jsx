@@ -19,7 +19,7 @@ import { NetworkStatus } from "./NetworkStatus.jsx";
 import { BuildBadge } from "./BuildBadge.jsx";
 import { TouchVolume, useVolumeRequests } from "./TouchVolume.jsx";
 import {createBrowseMemory} from './browse-memory.js';
-import {controlVolumeLimit} from '../shared/volume.js';
+import {controlVolumeLimit,muteFadeMs} from '../shared/volume.js';
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { saveSetupPreferences } from "./setup-api.js";
 const headerHideMs = 6000;
@@ -233,8 +233,9 @@ export function MusicShell({
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
-  const [mutePending,setMutePending]=useState(false);
-  const localMute=async()=>{if(mutePending)return;setMutePending(true);try{await send(bindPlaybackEvent({type:'mute',value:!muted},snapshot));}finally{setMutePending(false);}};
+  const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
+  const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,controlVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
+  const requestVolume=value=>{setMuteTarget(null);volumeRequests.request(value);};
   const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
   useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
   const canVolume =
@@ -242,8 +243,8 @@ export function MusicShell({
     Number.isFinite(volume) &&
     (snapshot.outputVolume?.supported||simulated || playback.capabilities?.includes("volume_set"));
   const hasMute=!!snapshot.outputVolume?.supported||!bluetoothActive&&(simulated||["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)));
-  const canMute=snapshot.outputVolume?.supported?!offline&&!mutePending:control&&!pending&&hasMute;
-  const toggleMute=()=>{if(canMute)return snapshot.outputVolume?.supported?localMute():command({type:'mute',value:!muted});};
+  const canMute=!mutePending&&(snapshot.outputVolume?.supported?!offline:control&&!pending&&hasMute);
+  const toggleMute=()=>{if(canMute)return snapshot.outputVolume?.supported||simulated?localMute():command({type:'mute',value:!muted});};
   const animation = useRef(null);
   const returnTo = useRef({ page: "discover", detail: null });
   const [direction, setDirection] = useState("crossfade");
@@ -891,7 +892,7 @@ export function MusicShell({
           data-feedback={
             offline || notice || device.faults.length
               ? "attention"
-              : pending
+              : pending||mutePending
                 ? "pending"
                 : "idle"
           }
@@ -934,9 +935,10 @@ export function MusicShell({
           muted={muted}
           onMute={wall&&hasMute?toggleMute:undefined}
           muteBusy={mutePending||pendingAction==='mute'}
+          muteTarget={muteTarget}
           muteDisabled={!canMute}
           target={volumeRequests.target}
-          onValue={volumeRequests.request}
+          onValue={requestVolume}
           disabled={!canVolume}
           limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}

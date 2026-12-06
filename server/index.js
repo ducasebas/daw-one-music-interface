@@ -38,6 +38,7 @@ import {DebugLog} from './debug-log.js';
 import {roomProfile,roomDefaults} from '../shared/room-measurement.js';
 import {DeviceSecurity} from './security.js';
 import {prepareMeasurement} from './measurement-prepare.js';
+import {localOutputIdle} from '../deploy/ota/policy.mjs';
 import {readPlayerStartupBlock} from './player-block.js';
 import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteQueueOptions} from './remote-control.js';
 import {createServer} from 'node:http';
@@ -381,7 +382,7 @@ const installDim=new InstallDim({directory:stateDirectory,preferences,onChange:(
 setInterval(()=>{if(preparation?.busy)return;try{const status=simulatedManager?simulatedManager.status():updateStatus();installDim.update(status?.status);}catch{}},2000).unref?.();
 preparation=new DevicePreparation({changed:()=>broadcast()});
 const prepareAudio=()=>preparation.stage('audio',async()=>{if(spotify.status().active){await manage({command:'spotify-stop',args:{confirmed:true,preserve:true,boot:true}});spotify.refresh();return true;}return prepareLocalPlayback({music,multiroom,bluetooth:bluetoothState,manage,runtime});});
-const prepareInstall=async()=>{if(preparation.value?.action==='install')installDim.dim();await preparation.stage('queue',async()=>queueResume.capture(selectionContext(),music,multiroom,{force:true}));await preparation.dim(()=>preparation.value?.action==='install'&&!simulatedManager?waitForDim({read:()=>{const v=JSON.parse(readFileSync('/run/daw-one-display/status.json','utf8'));return Date.now()-v.observedAt<5000?v:null;}}):undefined);};
+const prepareInstall=async()=>{if(preparation.value?.action==='install')installDim.hold();await preparation.stage('queue',async()=>queueResume.capture(selectionContext(),music,multiroom,{force:true}));await preparation.dim(()=>preparation.value?.action==='install'&&!simulatedManager?waitForDim({read:()=>{const v=JSON.parse(readFileSync('/run/daw-one-display/status.json','utf8'));return Date.now()-v.observedAt<5000?v:null;}}):undefined);};
 const manualUpdate=new ManualUpdate({snapshot:()=>{const state=snapshot();return {...state,activity:{...state.activity,roomControl:multiroom.busy||music?.controlBusy===true}};},status:readUpdates,manage,music,multiroom,preparePlayback:prepareAudio,beforeInstall:prepareInstall,pauseSimulation:()=>{runtime.dispatch({type:'pause'});broadcast();}});
 function assertDeviceAvailable(){manualUpdate.assertAvailable();preparation.assertAvailable();if(softwareStatus().busy)throw Error('Source software setup is running. Please wait.');}
 async function prepareDeviceOperation(request){
@@ -451,7 +452,7 @@ app.post("/api/device",async(q,r)=>{
     value={...await manage({command:'measurement-start',args}),stopped};
    }else if(q.body.command==='power-discover-20v'&&q.body.args?.stopOthers===true){
     // Owner 20 Nov 2026: tapping power setup pauses this TuneBox (and leaves its group) itself; the contract only changes while silent.
-    const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'power'});
+    const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'power',hardwareIdle:localOutputIdle});
     if(stopped.length){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);broadcast();await new Promise(r=>setTimeout(r,stopped.includes('playback')?800:0));}
     value={...await manage({command:'power-discover-20v',args:{}}),stopped};
    }else if(['spotify-start','bluetooth-start'].includes(q.body.command)){if(q.body.args?.confirmed!==true)throw Error('Confirm switching the local audio source.');await sourceSwitch.select(q.body.command==='spotify-start'?'spotify':'bluetooth');value={selected:true};}
@@ -766,7 +767,7 @@ async function playbackEvent(body){
       if(Object.keys(body).some(k=>!['type','value','outputId','target','sourceId'].includes(k)))throw Error('Unexpected local volume argument');
       const currentSource=bluetoothState(),sourceId=spotify.status().active?spotify.status().sessionId:currentSource.active?currentSource.sessionId:null,quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
       if(!quiet&&body.sourceId!==undefined&&body.sourceId!==sourceId)throw Error('The audio source changed. Adjust the current local volume again.');
-      await outputVolume.control(body,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40)});broadcast();return;
+      await outputVolume.control(body,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40),muteLevel:preferences.get().prefs.muteVolume});broadcast();return;
     }
     if(!['activity','display-timeout'].includes(body.type))assertDeviceAvailable();
     if(spotify.status().active&&!['activity','display-timeout'].includes(body.type)){await spotify.control(body);broadcast();return;}
@@ -792,7 +793,7 @@ async function playbackEvent(body){
         runtime.device.mode,
         `Music Assistant ${body.type} completed`,
       );
-    } else {if(standalone)throw Error('Choose a music source before using playback controls.');runtime.dispatch(body);}
+    } else {if(standalone)throw Error('Choose a music source before using playback controls.');runtime.dispatch({...body,...(body.type==='mute'?{muteLevel:preferences.get().prefs.muteVolume}:{})});}
     broadcast();
 }
 app.post("/api/event", async (q, r) => {

@@ -4,7 +4,13 @@
  * playback. Each step is a single attempt; any failure stops before the sweep starts.
  * Only this TuneBox is changed: other rooms keep playing without it.
  */
-export async function prepareMeasurement({bluetooth,syncRunning,manage,music,multiroom,runtime,purpose='measuring'}){
+export async function prepareMeasurement({bluetooth,syncRunning,manage,music,multiroom,runtime,purpose='measuring',hardwareIdle=()=>false}){
+ // Power recovery must not depend on the very player that failed PD qualification keeps stopped.
+ // Do not touch cached groups or other sources offline. The root manager rechecks every device gate.
+ if(purpose==='power'&&music&&music.status!=='connected'){
+  if(syncRunning()||bluetooth().active||!hardwareIdle())throw Error('Stop local audio and finish measurements before power setup. The audio output must be verified silent.');
+  return [];
+ }
  const stopped=[];
  if(syncRunning()){await manage({command:'sync-stop',args:{}});stopped.push('sync');}
  if(bluetooth().active){await manage({command:'bluetooth-stop',args:{}});stopped.push('bluetooth');}

@@ -120,6 +120,15 @@ export function maintenanceFailure(state=maintenanceState()){
  return label&& !['failed','interrupted'].includes(step)?'System maintenance stopped: '+label+'. The previous app has been kept.':'System maintenance was interrupted. Check the device before trying a system update again.';
 }
 
+/** Old failures remain actionable after a check, but are not the progress of a new accepted install.
+ * This only selects public copy: the private failed-maintenance latch/evidence is never cleared here. */
+export function progressMaintenance(state,{phase,release,started=false}={}){
+ if(!state)return null;
+ const failed=['failed','interrupted'].includes(state.status);
+ if(failed)return started&&['downloading','verifying','preparing','installing','restarting','checking-health','rolling-back','installed','rolled-back'].includes(phase)?null:state;
+ return state.release===release&&['installing','restarting','checking-health','installed'].includes(phase)?state:null;
+}
+
 function copyTree(from,to){
  for(const entry of readdirSync(from,{withFileTypes:true})){
   if(entry.name==='manager.sha256')continue;

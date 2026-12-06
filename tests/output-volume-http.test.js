@@ -7,7 +7,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DeviceManager} from '../shared/device-manager.js';
-import {outputVolumeController} from '../deploy/manager/output-volume.mjs';
+import {outputVolumeController,outputRaw} from '../deploy/manager/output-volume.mjs';
 
 test('the real event API controls only the local ALSA lane with MA offline, read-only and settings locked',async t=>{
  const directory=mkdtempSync(join(tmpdir(),'tb-output-http-')),socket=join(directory,'manager.sock'),writes=[];let raw=103;
@@ -23,7 +23,8 @@ test('the real event API controls only the local ALSA lane with MA offline, read
  const pin=await post('/api/security/set-pin',{pin:'849261',confirmation:'849261'},true);assert.equal(pin.status,200);
  const changed=await post('/api/event',{type:'volume',value:15,target:{playerId:'remote',revision:'b'.repeat(64)},outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(changed.status,200);
  state=await changed.json();assert.equal(state.outputVolume.value,15);assert.equal(state.playback.volume,15);assert.equal(state.musicAssistant.controlEnabled,false);
- assert.equal((await post('/api/event',{type:'mute',value:true,outputId:'old',sourceId:'old'})).status,200);assert.equal(raw,0);
+ const muted=await post('/api/event',{type:'mute',value:true,outputId:'old',sourceId:'old'});assert.equal(muted.status,200);state=await muted.json();assert.equal(raw,outputRaw(2));assert.equal(state.outputVolume.value,2);assert.equal(state.outputVolume.muted,true);
+ const adjusted=await post('/api/event',{type:'volume',value:3,outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(adjusted.status,200);state=await adjusted.json();assert.equal(state.outputVolume.value,3);assert.equal(state.outputVolume.muted,false);
  assert.equal((await post('/api/event',{type:'volume',value:15,outputId:'old'})).status,409);
  assert.equal((await post('/api/output/setup',{confirmed:true})).status,403);
  assert.equal((await post('/api/output/setup',{confirmed:true},true)).status,423);
