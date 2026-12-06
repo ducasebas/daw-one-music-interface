@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,symlinkSync,realpathSyn
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runtimeProblems,repairRuntime,signedFileCheck} from '../deploy/ota/verify-tree.mjs';
-import {systemPayload,maintenancePlan} from '../deploy/ota/maintenance.mjs';
+import {systemPayload,maintenancePlan,maintenanceBody} from '../deploy/ota/maintenance.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const A='a'.repeat(40),B='b'.repeat(40);
@@ -73,14 +73,21 @@ for(const version of ['3.27.2','3.27.3'])test('published FOOTER preserved accept
  const before=JSON.parse(readFileSync(`tests/fixtures/ota-${version}/host-payload.json`,'utf8')),after=JSON.parse(readFileSync('tests/fixtures/ota-3.27.4/host-payload.json','utf8'));
  assert.deepEqual(maintenancePlan(before,after),{kind:'none',changed:[],progress:false});
 });
-test('standalone sources explicitly require system maintenance and retain the calm installer and updater units',()=>{
- const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.4/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-sources-plan-'));
+test('published SOURCES required system maintenance and retained the accepted installer body and units',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.27.4/host-payload.json','utf8')),after=JSON.parse(readFileSync('tests/fixtures/ota-3.28.0/host-payload.json','utf8')),plan=maintenancePlan(before,after);
+ assert.equal(plan.kind,'system');assert.ok(plan.changed.includes('deploy/manager/spotify.mjs'));assert.ok(plan.changed.includes('deploy/install-sources.sh'));assert.ok(plan.changed.includes('deploy/manager/root-adapter.mjs'));
+ assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+});
+test('the offline maintenance repair declares a changed preflight while preserving every later install phase',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.28.0/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-offline-plan-'));
  try{
   for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
   const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));const after=systemPayload(root),plan=maintenancePlan(before,after);
-  assert.equal(plan.kind,'system');assert.ok(plan.changed.includes('deploy/manager/spotify.mjs'));assert.ok(plan.changed.includes('deploy/install-sources.sh'));assert.ok(plan.changed.includes('deploy/manager/root-adapter.mjs'));
-  assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+  assert.equal(plan.kind,'system');assert.ok(plan.changed.includes('deploy/update-appliance.sh'));assert.ok(plan.changed.includes('deploy/ota/policy.mjs'));
+  assert.notEqual(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
+  const withoutPreflight=text=>maintenanceBody(text).replace(/node --input-type=module - "\$repo" <<'JS'\n[\s\S]*?\nJS/g,block=>block.includes('localHttp')?'__EXPLICIT_REQUEST_PREFLIGHT__':block);
+  assert.equal(withoutPreflight(readFileSync('deploy/update-appliance.sh','utf8')),withoutPreflight(readFileSync('tests/fixtures/ota-3.28.0/update-appliance.sh','utf8')));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('the start check hashes the signed files but tolerates files that appear later (for example __pycache__)',()=>{

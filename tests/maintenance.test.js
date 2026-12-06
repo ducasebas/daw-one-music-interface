@@ -30,7 +30,8 @@ function fixture(t,{tools=false,progress=true}={}){
  for(const p of [paths.current,paths.updater,paths.manager,paths.display,paths.units,dirname(paths.state),dirname(paths.status)])mkdirSync(p,{recursive:true});
  const files={
   'package.json':'{"type":"module"}\n',
-  'deploy/update-appliance.sh':legacy('update-appliance.sh'),
+  // A tools-only fixture has the same installer body on both sides. Historical source files stay frozen.
+  'deploy/update-appliance.sh':tools?source('deploy/update-appliance.sh'):legacy('update-appliance.sh'),
   'deploy/install-ota.sh':legacy('install-ota.sh'),
   'deploy/host-files.py':source('deploy/host-files.py'),
   'deploy/manager/check-imports.mjs':source('deploy/manager/check-imports.mjs'),
@@ -92,9 +93,11 @@ test('unused GUI helpers and publishing scripts do not trigger host maintenance'
  f.next['deploy/manager/service.mjs']=f.files['deploy/manager/service.mjs'];manifest(f.paths.current,f.files);f.update();
  assert.equal(maintenancePlan(systemPayload(f.paths.current),systemPayload(f.candidate)).kind,'system');
 });
-test('the real legacy maintenance body and unit templates stay unchanged in the bootstrap',t=>{
+test('published SOURCES preserved the legacy body; a tools-only fixture retains installer and unit templates',t=>{
  const f=fixture(t,{tools:true}),before=systemPayload(f.paths.current),after=systemPayload(f.candidate),plan=maintenancePlan(before,after);
- assert.equal(maintenanceBody(legacy('update-appliance.sh')),maintenanceBody(source('deploy/update-appliance.sh')));
+ const published=readFileSync(new URL('./fixtures/ota-3.28.0/update-appliance.sh',import.meta.url),'utf8');
+ assert.equal(maintenanceBody(legacy('update-appliance.sh')),maintenanceBody(published));
+ assert.notEqual(maintenanceBody(published),maintenanceBody(source('deploy/update-appliance.sh')),'The deliberate preflight policy repair is a real system change.');
  assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
  assert.equal(plan.kind,'update-tools');assert.equal(plan.progress,true);assert.ok(plan.changed.includes('deploy/ota/maintenance.mjs'));
 });
@@ -216,6 +219,23 @@ test('real system changes retain the complete signed maintenance path and fixed 
  assert.throws(()=>maintainAppliance(f.candidate,run,true,{paths:f.paths}),/System maintenance stopped: Updating display services/);
  const state=maintenanceState(f.paths.state);assert.equal(state.status,'failed');assert.equal(state.failedStep,'display');
  assert.doesNotMatch(readFileSync(f.paths.status,'utf8'),/private arguments/);
+});
+test('system maintenance forwards only the explicit root manual request, never an ambient flag',{skip:!linux},t=>{
+ for(const manual of [true,false,undefined]){
+  const f=fixture(t);f.next['deploy/display/control.py']+='print("new")\n';f.update();
+  assert.equal(maintainAppliance(f.candidate,f.run,true,{paths:f.paths,manual}),true);
+  const args=f.calls.find(c=>c.cmd==='/usr/bin/env').args;
+  assert.ok(args.includes('TUNEBOX_APPLIANCE_OTA=1'));assert.ok(args.includes('TUNEBOX_APPLIANCE_MANUAL='+(manual===true?'1':'0')));
+ }
+});
+test('a failed signed maintenance subprocess leaves bounded root-only diagnostics and fixed public status',{skip:!linux},t=>{
+ const f=fixture(t);f.next['deploy/display/control.py']+='print("new")\n';f.update();
+ const run=(cmd,args)=>{if(cmd==='/usr/bin/env')throw Object.assign(Error('Never print arbitrary command arguments'),{status:1,stderr:Buffer.from('x'.repeat(20000)+'\nPRIVATE-PREFLIGHT-DETAIL')});return f.run(cmd,args);};
+ assert.throws(()=>maintainAppliance(f.candidate,run,true,{paths:f.paths,manual:true}),/Checking system components/);
+ const path=join(dirname(f.paths.state),'maintenance-error.log'),detail=JSON.parse(readFileSync(path,'utf8'));
+ assert.equal(statSync(path).mode&0o777,0o600);assert.equal(detail.exitCode,1);assert.equal(detail.stderr.length,16384);
+ assert.match(detail.stderr,/PRIVATE-PREFLIGHT-DETAIL/);
+ assert.doesNotMatch(readFileSync(f.paths.status,'utf8'),/PRIVATE|arbitrary|arguments/);
 });
 test('an interrupted maintenance operation retains its last step across process instances',t=>{
  const f=fixture(t);const before=recordMaintenance('network','running',{paths:f.paths,run:f.run,release:'new'});

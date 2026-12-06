@@ -1,6 +1,6 @@
 # Standalone listening — GUI 3.28.0 SOURCES
 
-Preview candidate `2026.12.05-sources.1`, cache 103, requested on 5 December 2026. TuneBox can select Spotify Connect or Bluetooth without depending on an external Music Assistant server. Music Assistant can run on a suitable TuneBox or on an existing server. Publication was separately approved on 5 December after the local build was presented; all required checks must pass. No live hardware experiment is authorized. [Validation](standalone-sources-validation.md).
+Published preview `2026.12.05-sources.1`, cache 103, requested and separately approved on 5 December 2026. TuneBox can select Spotify Connect or Bluetooth without depending on an external Music Assistant server. Music Assistant can run on a suitable TuneBox or on an existing server. All required review/main checks, signed publication and public-channel verification passed for main `ebe78a1`. Installation and hardware acceptance remain open; no live hardware experiment was performed. [Validation](standalone-sources-validation.md).
 
 ## Setup and controls
 

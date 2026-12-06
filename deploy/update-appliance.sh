@@ -42,9 +42,13 @@ node --input-type=module - "$repo" <<'JS'
 import {pathToFileURL} from 'node:url';
 const root=process.argv[2];
 const {localHttp}=await import(pathToFileURL(root+'/deploy/ota/local-http.mjs'));
-const {canUpdate}=await import(pathToFileURL(root+'/deploy/ota/policy.mjs'));
+const {canUpdate,canInstallManually,localOutputIdle}=await import(pathToFileURL(root+'/deploy/ota/policy.mjs'));
 const response=await localHttp('/api/state');
-if(!response.ok||!canUpdate(JSON.parse(response.body)))throw Error('Pause music and finish device changes before the complete device update.');
+const state=response.ok?JSON.parse(response.body):null;
+// Only an explicit root caller or a manual request identified by the updater may use the offline silence proof.
+// Legacy OTA callers without that context remain strict; they need a tool repair or a connected MA server once.
+const manual=process.env.TUNEBOX_APPLIANCE_OTA!=='1'||process.env.TUNEBOX_APPLIANCE_MANUAL==='1';
+if(!(manual?canInstallManually(state,localOutputIdle()):canUpdate(state)))throw Error('Pause music and finish device changes before the complete device update.');
 JS
 # BEGIN TUNEBOX OTA CONTROL
 if [[ ${TUNEBOX_APPLIANCE_OTA:-0} == 1 ]]; then

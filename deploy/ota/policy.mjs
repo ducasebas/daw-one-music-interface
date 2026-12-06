@@ -25,7 +25,7 @@ export function canInstallManually(state,hardwareIdle){
   if(canUpdate(state))return true;
   const a=state?.activity||{},d=state?.device;
   if(state?.mode!=='music-assistant'||state.musicAssistant?.connected===true)return false;
-  if(a.syncCalibration===true||a.bluetoothActive===true||a.roomMeasurement===true||a.roomControl===true||a.localPlayback===true)return false;
+  if(a.syncCalibration===true||a.bluetoothActive===true||a.spotifyActive===true||state?.sources?.software?.busy===true||a.roomMeasurement===true||a.roomControl===true||a.localPlayback===true)return false;
   if(!['ready','standby'].includes(d?.mode)||d.amplifierEnabled!==false||!Array.isArray(d.faults)||d.faults.length)return false;
   return hardwareIdle===true;
 }
