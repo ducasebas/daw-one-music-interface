@@ -2,13 +2,15 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.28.0 SOURCES — publication approved
+## GUI 3.28.0 SOURCES — published preview
 
 On 5 December 2026 the owner requested local Music Assistant and Spotify Connect choices in first start, then explicitly asked for standalone operation and controls that match the selected source: “Bouwen maar”. This authorizes implementation, local builds and tests. It does not authorize pushing a branch, merging, signed publication, deployment or live hardware experiments. The earlier FOOTER publication approval is specific to FOOTER.
 
 After the local build and its remaining test scope were presented, the owner separately approved on 5 December 2026 with “Ja doe maar daarna pushen”. This authorizes finishing validation, the SOURCES review branch, configured CI and scope fixes, merge and signed preview publication after all required checks pass. It does not authorize live account, audio, PD, GPIO or resource experiments on the Pi. Publication and physical acceptance remain separate.
 
-Candidate `2026.12.05-sources.1`, cache 103, builds on published FOOTER main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`. This is a deliberate system update: bounded source-software jobs, private Spotify audio ownership, owner-supplied Soloist software/key, local MA installation and explicit own-player reconnection. Preserve dim confirmation, calm install phases, runtime integrity, independent HAT volume, GPU choice and channel gains. Optional sound/sync setup remains skippable. [Scope](standalone-sources.md) · [Validation](standalone-sources-validation.md). No SOURCES release has been published; account pairing, physical audio/recovery and Pi co-hosting acceptance remain open.
+Release `2026.12.05-sources.1`, cache 103, builds on published FOOTER main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`. This is a deliberate system update: bounded source-software jobs, private Spotify audio ownership, owner-supplied Soloist software/key, local MA installation and explicit own-player reconnection. Preserve dim confirmation, calm install phases, runtime integrity, independent HAT volume, GPU choice and channel gains. Optional sound/sync setup remains skippable. [Scope](standalone-sources.md) · [Validation](standalone-sources-validation.md). Installation, account pairing, physical audio/recovery and Pi co-hosting acceptance remain open.
+
+PR #57 was squash-merged as `ebe78a159bb6b1ecab453272fe22ff33148900dd`. Corrected review head `6b0fb1f6369ad0df2b7e0a8861483d24eb5d7b4d` and main share tree `0862078626c1cfdd368798db78dcdca581e8dc57`. All eleven review checks passed in `47584319713`, and all eleven main checks passed in `47584817063`. Signing/publication `47585192815` passed; its public-channel check at 23:59:02 UTC on 5 December selected this exact commit/release with `public: visible`. All three OTA assets are public, and the release description was updated and read back. These publication notes are local pending the next authorized source update, avoiding an OTA solely for bookkeeping.
 
 ## GUI 3.27.4 FOOTER — published preview
 

@@ -156,7 +156,7 @@ try{
  if(finalDecision!=='install'){report(finalDecision);process.exit(0);}
  await prepareDisplay();
  if(realpathSync(app)===app){const old=slots+'/legacy-'+Date.now();atomic(base+'/pending.json',{previous:old,candidate:manifest.commit,kiosk:false});renameSync(app,old);symlinkSync(old,app);}
- const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true);
+ const applianceChanged=maintainAppliance(dest,run,config.applianceUpdates===true,{manual:manualInstall});
  // 3.26: system maintenance rewrites kiosk.sh from the release; apply the GPU choice again afterwards.
  kioskGpu(dest+'/kiosk.sh');
  await activate(host,manifest,report);

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.05-sources.1",
-  label: "GUI 3.28.0 · SOURCES",
+  id: "2026.12.06-sources.1",
+  label: "GUI 3.28.1 · SOURCES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Standalone source setup: Spotify Connect, Bluetooth and a local or existing Music Assistant server. Controls follow the selected input; amplifier volume stays local. Phone setup for your own Spotify software and key. This version requires a device-service refresh and restart. New source software is installed only after confirmation."
+  notes: "Repairs the system-install check for manual updates while Music Assistant is offline. Local silence and device checks remain required; scheduled updates stay strict. Saves a private diagnostic when a system step fails. Includes SOURCES standalone setup. Older updaters need a one-time tool repair or a connected Music Assistant server for the first upgrade."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
