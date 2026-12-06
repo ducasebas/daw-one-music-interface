@@ -1,6 +1,6 @@
 # GUI 3.28.2 RECOVERY
 
-Local candidate `2026.12.06-recovery.1`, service-worker cache 105. Publication is not approved. The accepted installed baseline is 3.28.1 SOURCES, main `bce4d3597696097d18d1bf6a9441b92edea67223`.
+Local candidate `2026.12.06-recovery.1`, service-worker cache 105. The owner approved publication on 6 December 2026; configured review/main CI must pass before signed publication. The accepted installed baseline is 3.28.1 SOURCES, main `bce4d3597696097d18d1bf6a9441b92edea67223`.
 
 ## Power recovery
 

@@ -2,6 +2,14 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.28.2 RECOVERY — publication approved
+
+On 6 December 2026, after the completed local hotfix and validation were presented, the owner replied “Pushen”. This approves the reviewed GUI 3.28.2 candidate (`2026.12.06-recovery.1`, cache 105; local implementation `5b47d3c4bdd2e333d06931f4678c9de2f8212e31`), its review branch, configured CI and fixes within scope, squash merge and signed preview publication after all configured checks pass. No new PD request, voltage change, physical experiment or automatic startup opt-in is authorized.
+
+Scope: power recovery without a mandatory MA connection when the local output is verified silent; relative ordinary tone controls and presets/defaults that preserve established channel gain; current installation progress instead of stale failure copy; continuous update dimming through Checking and display-service restarts, with a clear screen notice; configurable user attenuation (default 2%, 0–10%), a matching slider fade, volume-to-unmute and independent local master control. Safety mute stays immediate zero. Exactly ten source host dependencies require deliberate system maintenance; the complete system installer and updater service/timer templates are unchanged. Preserve all calm-install phases, historical fixtures, the original project signing key and the accepted 3.28.1 delivery.
+
+Local validation before approval: 749 JavaScript and 159 Python tests, 73 Chromium and 85 WebKit journeys covered with documented corrections/rechecks, 16 production/offline cases, zero dependency audit findings, build and a complete 523-file local package verification. The existing software's separately authorized DSP recovery was confirmed audible at the established −9 dB gains. New attenuation/dimming and installed build/reboot acceptance remain for an authorized Pi update. [Scope](hotfix-3-28-2-recovery.md) · [Validation](hotfix-3-28-2-validation.md).
+
 ## GUI 3.28.1 SOURCES — installed preview
 
 On 6 December 2026 the owner requested deeper debugging after repeated SOURCES installation failures. Read-only device checks accepted the signed candidate and identified a failed PD qualification blocking the local player, producing MA `player-missing` and rejection by the old system installer's connected-player gate. The active 15 V contract and earlier qualification error are observations, not permission to change PD or invent a cause for the voltage transition.

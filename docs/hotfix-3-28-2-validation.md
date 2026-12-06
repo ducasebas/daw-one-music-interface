@@ -1,6 +1,6 @@
 # RECOVERY validation
 
-Local GUI 3.28.2 candidate only; publication is not approved. The owner separately authorized and confirmed the immediate DSP recovery on the existing installed software. No new PD contract or hardware experiment was performed.
+GUI 3.28.2 publication was approved on 6 December 2026; the configured remote checks and signed publication are pending. The owner separately authorized and confirmed the immediate DSP recovery on the existing installed software. No new PD contract or hardware experiment was performed.
 
 ## Reproduction and correction
 
@@ -39,6 +39,6 @@ Early overlapping local test jobs shared a default simulator port and regenerate
 
 ## Remaining release and hardware checks
 
-Local validation and package verification are complete. The staged-source privacy and host-integrity checks also pass (21 cases). No GitHub review branch, configured remote CI, merge or signed OTA publication has been authorized for 3.28.2 yet. Those configured checks must pass before any later approved publication.
+Local validation and package verification are complete. The staged-source privacy and host-integrity checks also pass (21 cases). The owner now approved the review branch, configured CI, merge and signed preview publication. Those configured checks must pass before publication; their results are recorded separately from local and physical acceptance.
 
 The owner still needs to confirm the new mute level and cancellation with real sound, uninterrupted dimming across the actual update handoff/display restart, exact installed build/commit, the display service and ordinary reboot recovery after an authorized install. The installed 3.28.1 frontend starts the first upgrade, so its early Checking transition can still show the old bright flash once. Keep automatic PD startup off until the owner deliberately reconfigures it on the device.
