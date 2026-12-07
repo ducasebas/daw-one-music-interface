@@ -1,9 +1,29 @@
 const capability=location.hash.slice(1);history.replaceState(null,'',location.pathname);
-const form=document.querySelector('#setup'),status=document.querySelector('#status'),button=document.querySelector('#install');
+const $=s=>document.querySelector(s),status=$('#status'),button=$('#install');
+const nl={title:'Spotify op TuneBox',s1:'1 · Je Spotify-sleutel',s1p:'Spotify geeft je een persoonlijke sleutel. Log in, maak de sleutel aan en kopieer hem. Je hebt Spotify Premium nodig.',s1a:'Open Spotify voor de sleutel',s1l:'Plak de sleutel hier',paste:'Plakken',next:'Volgende',back:'Terug',
+ s2:'2 · Spotify-download',s2p:'Download bij Spotify het bestand voor “Linux ARM64”. Niet openen of uitpakken.',s2a:'Open de Spotify-download',s2l:'Kies het gedownloade bestand',
+ s3:'3 · Installeren',s3p:'TuneBox installeert Spotify met de audio-ondersteuning die nodig is. Dit duurt een paar minuten; je kunt deze pagina open laten.',s3n:'Naam in Spotify: TuneBox',s3nl:'Naam',install:'Installeer Spotify op TuneBox',
+ done:'Klaar',d1:'Open Spotify op deze telefoon.',d2:'Tik op het luidsprekericoon onder het nummer.',d3:'Kies TuneBox.',d4:'Het TuneBox-volume begint op nul; zet het hoger op de TuneBox.',foot:'Je sleutel blijft op de TuneBox. Deze link werkt 15 minuten.',
+ needKey:'Plak eerst je sleutel.',needFile:'Kies het ARM64-bestand van Spotify (maximaal 64 MiB).',saving:'Instellingen opslaan…',uploading:'Bestand uploaden…',starting:'Installatie starten…',installing:'Spotify wordt geïnstalleerd… Laat deze pagina gerust open.',interrupted:'De installatie is onderbroken. Probeer het opnieuw.',fresh:'Scan een nieuwe Spotify-code op de TuneBox.'};
+const en={needKey:'Paste your key first.',needFile:'Choose Spotify\'s ARM64 file (up to 64 MiB).',saving:'Saving your setup…',uploading:'Uploading the file…',starting:'Starting installation…',installing:'Installing Spotify… You can keep this page open.',interrupted:'Installation was interrupted. Try again.',fresh:'Scan a fresh Spotify code on TuneBox.'};
+const dutch=/^nl\b/i.test(navigator.language||'');
+const t=k=>(dutch?nl[k]:en[k])||k;
+if(dutch){document.documentElement.lang='nl';document.querySelectorAll('[data-t]').forEach(e=>{if(nl[e.dataset.t])e.textContent=nl[e.dataset.t];});}
 let working=false,poll;
 async function api(action,body,raw=false){const r=await fetch('/api/sources/phone/'+action,{method:body===undefined?'GET':'POST',cache:'no-store',headers:{'X-TuneBox-Setup':capability,...(raw?{'Content-Type':'application/gzip'}:body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:raw?body:JSON.stringify(body),signal:AbortSignal.timeout(raw?180000:30000)});const value=await r.json();if(!r.ok)throw Error(value.error||'Setup could not continue.');return value;}
 function show(message,busy=false){status.textContent=message;status.dataset.busy=String(busy);}
-async function follow(){try{const info=await api('status');if(info.software?.busy){show('Installing source software… You can keep this page open.',true);poll=setTimeout(follow,3000);}else if(info.software?.phase==='failed'||info.software?.phase==='interrupted')throw Error(info.software.error||'Installation was interrupted. Try again.');else if(info.installed&&info.configured){show('Ready. Select Spotify Connect on the TuneBox screen.');working=false;button.disabled=false;}else{show('Choose your key and official download to finish setup.');working=false;button.disabled=false;}}catch(e){show(e.message);working=false;button.disabled=false;}}
-form.addEventListener('submit',async e=>{e.preventDefault();if(working)return;const file=document.querySelector('#archive').files[0];if(!file||file.size<128||file.size>67108864){show('Choose the official ARM64 archive, up to 64 MiB.');return;}working=true;button.disabled=true;clearTimeout(poll);try{show('Saving your Spotify setup…',true);await api('configure',{name:document.querySelector('#name').value,apiKey:document.querySelector('#key').value,confirmed:true});document.querySelector('#key').value='';show('Uploading the official archive…',true);const upload=await api('upload',file,true);show('Starting installation…',true);await api('install',{sha256:upload.sha256,confirmed:true});follow();}catch(e){show(e.message);working=false;button.disabled=false;}});
-if(!/^[a-f0-9]{64}$/.test(capability)){button.disabled=true;show('Scan a fresh Spotify setup code on TuneBox.');}else follow();
+function step(n){document.querySelectorAll('section[data-step]').forEach(s=>s.hidden=s.dataset.step!==String(n));document.querySelectorAll('[data-dot]').forEach(d=>d.dataset.on=String(n==='done'||Number(d.dataset.dot)<=Number(n)));show('');}
+const keyValue=()=>$('#key').value.trim(),file=()=>$('#archive').files[0],fileOk=f=>f&&f.size>=128&&f.size<=67108864;
+$('#next1').addEventListener('click',()=>keyValue().length>=16?step(2):show(t('needKey')));
+$('#next2').addEventListener('click',()=>fileOk(file())?step(3):show(t('needFile')));
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{if(!working)step(b.dataset.back);}));
+$('#archive').addEventListener('change',()=>{const f=file();if(f)$('#filename').textContent=f.name;show(f&&!fileOk(f)?t('needFile'):'');});
+if(navigator.clipboard?.readText){const paste=$('#paste');paste.hidden=false;paste.addEventListener('click',async()=>{try{$('#key').value=(await navigator.clipboard.readText()).trim();}catch{$('#key').focus();}});}
+async function follow(){try{const info=await api('status');if(info.software?.busy){step(3);button.disabled=true;show(t('installing'),true);poll=setTimeout(follow,3000);}else if(info.software?.phase==='failed'||info.software?.phase==='interrupted')throw Error(info.software.error||t('interrupted'));else if(info.installed&&info.configured){working=false;step('done');}else{working=false;button.disabled=false;}}catch(e){show(e.message);working=false;button.disabled=false;}}
+button.addEventListener('click',async()=>{if(working)return;const f=file();if(keyValue().length<16){step(1);show(t('needKey'));return;}if(!fileOk(f)){step(2);show(t('needFile'));return;}
+ working=true;button.disabled=true;clearTimeout(poll);
+ try{show(t('saving'),true);await api('configure',{name:$('#name').value.trim()||'TuneBox',apiKey:keyValue(),confirmed:true});$('#key').value='';show(t('uploading'),true);const upload=await api('upload',f,true);show(t('starting'),true);await api('install',{sha256:upload.sha256,confirmed:true});follow();}
+ catch(e){show(e.message);working=false;button.disabled=false;}});
+step(1);
+if(!/^[a-f0-9]{64}$/.test(capability)){document.querySelectorAll('button').forEach(b=>b.disabled=true);show(t('fresh'));}else follow();
 addEventListener('pagehide',()=>clearTimeout(poll));
