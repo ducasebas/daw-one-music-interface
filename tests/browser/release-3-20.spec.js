@@ -118,3 +118,16 @@ test('songs added by track radio slide into the queue with a short note, and the
  await expect(page.locator('.m2-queue-row')).toHaveCount(2,{timeout:10000});await page.waitForTimeout(600);
  await expect(page.locator('.m2-queue-row[data-added]')).toHaveCount(0);
 });
+// 3.28.3 (owner, 7 December 2026): the album facts are fetched a few seconds after the song starts, so turning the
+// cover shows them at once.
+test('album facts are preloaded after a few seconds and appear at once when the cover turns',async({page})=>{
+ await prefs(page);await live(page,[song('q1','Skinny Love')]);
+ let asked=0,release;await page.route('**/api/library/about?*',async r=>{asked++;await r.fulfill({json:{about:{album:{name:'For Emma, Forever Ago',year:2008,type:'album',text:'Recorded over three winter months in a remote cabin.',source:'Wikipedia'},artist:{name:'Bon Iver'},genres:['indie folk']}}});});
+ await page.goto(url);
+ const cover=page.locator('.m2-playing>.real-artwork');await expect(cover).toHaveClass(/artwork-flippable/);
+ await page.waitForTimeout(1500);expect(asked).toBe(0);
+ await expect.poll(()=>asked,{timeout:9000}).toBe(1);
+ await cover.click();await expect(cover).toHaveAttribute('data-flipped','true');
+ const back=cover.locator('.album-back');await expect(back).toContainText('remote cabin',{timeout:300});
+ await expect(back.locator('.album-back-note')).toHaveCount(0);expect(asked).toBe(1);
+});

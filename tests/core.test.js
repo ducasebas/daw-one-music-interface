@@ -174,7 +174,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       share: { message: "", playlistUrl: "" },
       animations: "on",
       albumStories: "on",
-      volumeDragLimit: 50,
+      volumeDragLimit: 60,
     muteVolume: 2,
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",

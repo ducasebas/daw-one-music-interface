@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.06-recovery.1",
-  label: "GUI 3.28.2 · RECOVERY",
+  id: "2026.12.07-recovery.2",
+  label: "GUI 3.28.3 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Power recovery works without Music Assistant when local silence is verified. Ordinary tone changes preserve amplifier gain. The screen stays dim through update preparation and display restarts. Mute fades to a configurable level, 2% by default; adjusting volume unmutes only TuneBox. Old failures no longer replace live installation progress."
+  notes: "The volume uses a natural scale: the lower half is finely adjustable and normal listening sits around the middle. Your current level is kept. The tone controls show what the EQ really does, and album facts are ready when you turn the cover."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
