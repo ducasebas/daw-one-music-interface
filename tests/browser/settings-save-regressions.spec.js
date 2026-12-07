@@ -1,4 +1,4 @@
-import {chooseSettingsSection} from './settings-helpers.js';
+import {chooseSettingsSection,openSettingsCategories} from './settings-helpers.js';
 import {test,expect} from '@playwright/test';
 import {presets} from '../../shared/themes.js';
 import {translate} from '../../shared/i18n.js';
@@ -25,7 +25,7 @@ test('the update-window checkbox uses the common Save/Cancel bar and survives re
 test('the Developer update shortcut shares Save and protects edits when returning to Developer',async({page})=>{
  await open(page,'Developer');const topics=page.getByRole('navigation',{name:'Developer topics'});await topics.getByRole('button',{name:'Updates',exact:true}).click();
  await page.getByLabel('Only within a time window',{exact:false}).check();await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
- await page.getByRole('navigation',{name:'Settings categories',exact:true}).getByRole('button',{name:'Device',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Unsaved changes'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Save and continue',exact:true}).click();await expect(dialog).not.toBeVisible();await page.getByRole('navigation',{name:'In this section',exact:true}).getByRole('button',{name:'Developer',exact:true}).click();await topics.getByRole('button',{name:'Status',exact:true}).click();await expect(page.locator('[data-section=developer] .system-dashboard')).toBeVisible();
+ await openSettingsCategories(page);await page.getByRole('navigation',{name:'Settings categories',exact:true}).getByRole('button',{name:'Device',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Unsaved changes'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Save and continue',exact:true}).click();await expect(dialog).not.toBeVisible();await page.getByRole('navigation',{name:'In this section',exact:true}).getByRole('button',{name:'Developer',exact:true}).click();await topics.getByRole('button',{name:'Status',exact:true}).click();await expect(page.locator('[data-section=developer] .system-dashboard')).toBeVisible();
  expect((await(await page.request.get('/api/updates')).json()).manager.policy.windowEnabled).toBe(true);
 });
 test('each date and time checkbox enables Save on its own without changing an unrelated clock value',async({page})=>{
