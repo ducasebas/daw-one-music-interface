@@ -11,6 +11,16 @@ export const tapSlop=14,dragThreshold=44;
 const interactive='button,a,input,select,textarea,label,[role=slider],[role=button],.touch-volume';
 /** True when the pointer starts on something that has its own touch meaning (a button, a slider...). */
 export function startsOnControl(event){return !!event.target?.closest?.(interactive);}
+/**
+ * After a handled gesture the bar has moved, so the click the browser sends after a touch can land on whatever now sits
+ * under the finger (for example a menu button). Swallow that one click.
+ */
+function swallowNextClick(){
+ const stop=e=>{e.preventDefault();e.stopPropagation();done();};
+ const done=()=>{window.removeEventListener('click',stop,true);clearTimeout(timer);};
+ const timer=setTimeout(done,500);
+ window.addEventListener('click',stop,true);
+}
 export function edgeDrag(event,{edge,shown,bar,onTap,onShow,onHide}){
  if(event.button>0)return;
  const el=typeof bar==='function'?bar():bar,start=event.clientY,id=event.pointerId,target=event.currentTarget;
@@ -33,7 +43,7 @@ export function edgeDrag(event,{edge,shown,bar,onTap,onShow,onHide}){
   try{target?.releasePointerCapture?.(id);}catch{}
   // Hand the bar back to the stylesheet; its own transition carries it to the chosen state.
   el.style.transition='';el.style.transform='';delete el.dataset.dragging;
-  if(e.type==='pointercancel'&&!moved)return onTap?.();
+  if(e.type==='pointerup')swallowNextClick();
   if(!moved)return onTap?.();
   const pull=towardShow(dy);
   if(!shown&&pull>=dragThreshold)onShow?.();
