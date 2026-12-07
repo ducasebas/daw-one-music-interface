@@ -1,0 +1,72 @@
+/* 3.28.7 (owner, 7 December 2026). */
+/* "Ik zie nog geen schaduw onder progress": the seek thumb and the bar get a soft drop shadow. */
+.music2 .seek-control input[type="range"]::-webkit-slider-thumb{box-shadow:0 3px 9px #000a,0 1px 2px #0008}
+.music2 .seek-control input[type="range"]::-moz-range-thumb{box-shadow:0 3px 9px #000a,0 1px 2px #0008}
+.music2 .seek-control input[type="range"]::-webkit-slider-runnable-track{box-shadow:0 2px 6px #0007}
+.music2 .seek-control input[type="range"]::-moz-range-track{box-shadow:0 2px 6px #0007}
+/* "Schaduw van het album draait niet mee": the shadow sat on the fixed frame; it now belongs to each face, so it turns
+ * with the cover when it flips. */
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing .real-artwork.artwork-flippable{box-shadow:none}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing .real-artwork.artwork-flippable .artwork-face{box-shadow:0 18px 50px #0008}
+/* Footer and menu bar respond to taps and drags from the first touch; the browser must not pan on these areas. */
+.music2 .m2-footer-pull,.music2 .m2-header-catch,.music2 .m2-header-pull{touch-action:none}
+.music2[data-panel="wall-16-10"]>.m2-player,.music2[data-panel="wall-16-10"]>.m2-header{touch-action:pan-x}
+.music2>[data-dragging]{will-change:transform}
+/* "Start radio pop-up animatie is niet mooi en hapering": the pop animation replaced the dialog's centring transform
+ * (translate -50%,-50%), so it started off-centre and snapped into place at the end. Centred pop-ups now keep their
+ * centring throughout, and only opacity and transform animate. */
+@keyframes tb-pop-centred{from{opacity:0;transform:translate(-50%,-50%) translateY(18px) scale(.94)}to{opacity:1;transform:translate(-50%,-50%)}}
+.music2[data-animations="on"] dialog.hub-confirm:is(.share-dialog,.playback-recovery-dialog,.track-radio-dialog,.bluetooth-help-dialog,.footer-info-dialog)[open]{animation:tb-pop-centred 340ms cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}
+@media (prefers-reduced-motion: reduce){.music2 dialog.hub-confirm[open]{animation:none!important}}
+/* "Optie om de volume pop-up transparant te maken, default on": a see-through surface in the skin's own colour.
+ * The blur stays off on the Pi 3 profile, where it costs too much. */
+.music2[data-volume-glass] .touch-volume-popup{background:color-mix(in srgb,var(--surface,#1b2022) 58%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-color:color-mix(in srgb,var(--text,#eee) 18%,transparent)}
+.music2[data-volume-glass][data-performance="pi3"] .touch-volume-popup{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--surface,#1b2022) 82%,transparent)}
+/* The "i" in the footer and its information sheet, in the skin's popup style. */
+.m2-player>.m2-info{width:64px;min-width:64px;height:64px;border-radius:16px;background:transparent;border-color:var(--divider,var(--skin-line));color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-player>.m2-info{width:80px;min-width:80px;height:80px}
+.m2-player>.m2-info:active{color:var(--accent);border-color:var(--accent)}
+.footer-info-dialog{width:min(760px,92vw)}
+.footer-info-dialog .footer-info-head{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.footer-info-dialog .footer-info-head h3{margin:0}
+.footer-info-dialog .footer-info-head p{margin:4px 0 0;color:var(--muted,#aeb5ba);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:560px}
+.footer-info-dialog .footer-info-icon{width:60px;height:60px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--accent,#c5a466);background:color-mix(in srgb,var(--accent,#c5a466) 16%,transparent)}
+.footer-info-dialog .footer-info-list{display:grid;grid-template-columns:minmax(200px,auto) 1fr;gap:10px 22px;margin:8px 0 16px;font-size:20px;max-height:min(520px,62vh);overflow:auto}
+.footer-info-dialog .footer-info-list dt{color:var(--muted,#aeb5ba)}
+.footer-info-dialog .footer-info-list dd{margin:0;overflow-wrap:anywhere}
+.footer-info-dialog .footer-info-actions{display:flex;justify-content:flex-end}
+/* Settings (owner, 7 December 2026): "settings tabs te klein, komt door de onderwerpen links, haal die weg maar uitklapbaar
+ * zelfde stijl als header en footer" and "meerdere sub-pagina's zodat er minder gescrold hoeft te worden".
+ * The category column becomes a drawer behind a round pull at the left edge; the topic tabs get the full width and are
+ * larger; each topic is a sub-page that slides in. */
+.music2 .settings-hub-v2:not(.settings-overview){grid-template-columns:minmax(0,1fr)!important}
+.music2 .settings-hub-v2:not(.settings-overview)>.hub-heading,.music2 .settings-hub-v2:not(.settings-overview)>.hub-body,.music2 .settings-hub-v2:not(.settings-overview)>.settings-detail{grid-column:1!important}
+.music2 .settings-hub-v2:not(.settings-overview)>.settings-categories{position:absolute;z-index:45;left:0;top:72px;bottom:0;width:300px;height:auto;padding:16px!important;box-sizing:border-box;border:2px solid var(--sheet-line,var(--divider))!important;border-left:0!important;border-radius:0 22px 22px 0;background:var(--surface,var(--panel,#1b2022));box-shadow:14px 0 40px #0008;transform:translateX(calc(-100% - 24px));visibility:hidden;transition:transform 0s,visibility 0s .38s;overflow:auto}
+.music2[data-animations="on"] .settings-hub-v2:not(.settings-overview)>.settings-categories{transition:transform 380ms cubic-bezier(.2,.8,.2,1),visibility 0s 380ms}
+.music2 .settings-hub-v2[data-cats=open]>.settings-categories{transform:none;visibility:visible;transition-delay:0s,0s!important}
+.music2 .settings-hub-v2>.hub-cats-scrim{position:absolute;inset:0;z-index:44;background:#0007}
+.music2[data-animations="on"] .settings-hub-v2>.hub-cats-scrim{animation:tb-fade 280ms ease-out}
+.music2 .settings-hub-v2>button.hub-cats-pull.m2-edge-pull{position:absolute;z-index:46;left:0;top:10px;width:76px!important;height:44px!important;border-radius:999px!important;padding:0}
+.music2 .settings-hub-v2:not(.settings-overview)>.hub-heading{padding-left:92px!important}
+.music2 .settings-hub-v2>.hub-cats-pull .tb-icon{transform:rotate(-90deg);transition:transform 300ms ease}
+.music2 .settings-hub-v2>.hub-cats-pull[data-direction=left] .tb-icon{transform:rotate(90deg)}
+/* Larger topic tabs, now that they have the full width. */
+.music2 .settings-hub-v2 .hub-section-links{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important;gap:12px!important}
+.music2 .settings-hub-v2 .hub-section-links>button{min-height:68px;font-size:22px;gap:12px;border-radius:16px}
+.music2 .settings-hub-v2 .hub-section-links>button[aria-current=location]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+/* Sub-pages slide in from the side of their tab. */
+@keyframes hub-in-forward{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes hub-in-back{from{opacity:0;transform:translateX(-56px)}to{opacity:1;transform:none}}
+.music2[data-animations="on"] .hub-body[data-motion=forward]>.hub-section{animation:hub-in-forward 340ms cubic-bezier(.2,.8,.2,1) both}
+.music2[data-animations="on"] .hub-body[data-motion=back]>.hub-section{animation:hub-in-back 340ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion: reduce){.music2 .hub-body>.hub-section,.music2 .settings-hub-v2>.settings-categories,.music2 .settings-hub-v2>.hub-cats-pull{animation:none!important;transition:none!important}}
+/* Visual effects: the light show sits behind the cover and text; the text keeps a soft shadow so it stays readable. */
+.music2 .m2-playing[data-effects]{position:relative;isolation:isolate}
+.music2 .m2-playing[data-effects]>.visual-effects{position:absolute;inset:-24px;z-index:-1;pointer-events:none;overflow:hidden;border-radius:0}
+.music2 .m2-playing[data-effects]>.visual-effects>canvas{display:block;width:100%;height:100%}
+.music2 .m2-playing[data-effects]>.visual-effects-label,.music2 .visual-effects>.visual-effects-label{position:absolute;right:32px;bottom:20px;font-size:16px;letter-spacing:.04em;color:color-mix(in srgb,#fff 70%,transparent);text-shadow:0 1px 4px #000}
+.music2 .visual-effects-label em{font-style:normal;opacity:.75}
+.music2 .m2-playing[data-effects] .m2-track{text-shadow:0 2px 14px #000c,0 1px 3px #000a}
+.music2 .m2-playing>.m2-artwork-controls .m2-effects-toggle,.music2 .m2-artwork-controls>.m2-effects-toggle[aria-pressed=true]{color:var(--accent)}
+.music2 .m2-artwork-controls>.m2-effects-toggle[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing:not(:has(.m2-video)):not(:has(>.np-widgets))>aside .m2-artwork-controls>.m2-effects-toggle{width:76px;min-height:60px;border-radius:16px}

@@ -83,6 +83,9 @@ function Cover({ index = 0, small = false }) {
   );
 }
 import {useFooterFlip} from './footer-flip.js';
+import {edgeDrag,startsOnControl} from './edge-drag.js';
+import {FooterInfo} from './FooterInfo.jsx';
+import {VisualEffects} from './VisualEffects.jsx';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
@@ -185,6 +188,8 @@ export function MusicShell({
   },[autoHideFooter,footerHideSeconds]);
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
   },[armFooter]);
+  const hideFooter=useCallback(()=>{clearTimeout(footerTimer.current);setFooterHidden(true);},[]);
+  const headerBar=useCallback(()=>document.querySelector('.music2 > .m2-header'),[]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
   useEffect(()=>{if(message||notice||offline)showFooter();},[message,notice,offline]);
   const prompted=useRef(false);
@@ -250,6 +255,10 @@ export function MusicShell({
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
   const visualizerOn=prefs.visualizer!=="off"&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
+  // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
+  const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
+  const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
+  async function toggleEffects(){const next=prefs.nowPlayingEffects!==true;update('nowPlayingEffects',next);if(wall&&!offline&&deviceUpdates?.info?.controlToken)await saveSetupPreferences(deviceUpdates.info.controlToken,{prefs:{nowPlayingEffects:next}}).catch(()=>setMessage('Visual effects preference could not be saved.'));}
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
@@ -405,6 +414,7 @@ export function MusicShell({
       data-page={page}
       data-header={autoHideHeader&&headerHidden?"hidden":"shown"}
       data-footer={autoHideFooter&&footerHidden?"hidden":"shown"}
+      data-volume-glass={prefs.volumePopupGlass!==false||undefined}
       data-header-mode={autoHideHeader?"auto":"fixed"}
       data-header-layout={overlayHeader?"overlay":"flow"}
       data-performance={prefs.presentationProfile||(prefs.lowPower?"pi3":"standard")}
@@ -440,9 +450,9 @@ export function MusicShell({
         onComplete={setStartupReady}
       />
       <StartupJoin active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
-      {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();showHeader();}}/>}
-      {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
-      <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined}>
+      {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'top',shown:false,bar:headerBar,onTap:showHeader,onShow:showHeader});}}/>}
+      {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>edgeDrag(e,{edge:'top',shown:!headerHidden,bar:headerBar,onTap:headerHidden?showHeader:hideHeader,onShow:showHeader,onHide:hideHeader})} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
+      <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined} onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader});}:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>
@@ -801,7 +811,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn}>
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={playback.queue?.[0]?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&playback.muted!==true} lowPower={prefs.lowPower||prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'}/>}
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
@@ -832,7 +842,7 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
@@ -863,8 +873,8 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onClick={showFooter}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
-      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden}>
+      {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -934,6 +944,7 @@ export function MusicShell({
                     ? "SIMULATIE · GEEN AUDIO"
                     : ""))}
         </div>
+        {wall&&<FooterInfo snapshot={snapshot} prefs={prefs} offline={offline}/>}
         {wall&&snapshot.mode==='music-assistant'&&!bluetoothActive&&<SongRadio variant="footer" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
         {!wall&&hasMute&&<button
           className="m2-mute"

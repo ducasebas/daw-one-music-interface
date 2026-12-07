@@ -53,7 +53,7 @@ export function SongRadio({snapshot,offline,onSnapshot,variant}){
  const tap=()=>{if(pending)return;if(radioOn)stop();else start(false);};
  const label=tr(radioOn?'Stop track radio':'Start track radio');
  const trigger=variant==='footer'?(available||radioOn?<button className="m2-radio" data-on={radioOn||pending||undefined} data-loading={loading||undefined} aria-label={label} aria-pressed={radioOn} aria-busy={loading||undefined} title={label} disabled={!available&&!radioOn} onClick={tap}>
-   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{(radioOn||pending)&&<span className="track-radio-label">{tr('Radio')}</span>}</button>:null)
+   <span className="track-radio-icon" aria-hidden="true"><Icon name="track-radio" size={26}/></span>{radioOn&&<span className="track-radio-label">{tr('Radio')}</span>}</button>:null)
   :<button className="song-radio" data-on={radioOn||undefined} aria-pressed={radioOn} disabled={!available||pending} aria-busy={pending||undefined} onClick={tap}><Icon name="track-radio" size={26}/>{tr(radioOn?'Stop track radio':'Start track radio')}</button>;
  return <>{trigger}{panel&&<Modal className="track-radio-dialog" label="Track radio" onCancel={()=>!pending&&setPanel(null)}>
   <header className="track-radio-head"><span className="track-radio-icon" data-on={radioOn||undefined}><Icon name="track-radio" size={40}/></span><div><h3>{tr('Track radio')}</h3>

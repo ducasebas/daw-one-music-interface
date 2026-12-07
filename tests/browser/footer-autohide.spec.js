@@ -42,3 +42,29 @@ test('the setting offers Never and fixed times with 10 s as default',async({page
  await setup(page);
  const p=await(await page.request.get('/api/preferences')).json();expect(p.prefs.footerAutoHide).toBe(10);
 });
+// 3.28.7 (owner): "Onderaan tikken brengt de footer niet terug, alleen op de pijl. Maak het ook sleepbaar boven en onder."
+async function drag(page,x,y1,y2){await page.mouse.move(x,y1);await page.mouse.down();for(let i=1;i<=8;i++)await page.mouse.move(x,y1+(y2-y1)*i/8);await page.mouse.up();}
+test('a slightly moving tap low on the screen brings the bar back, and a swipe up does too',async({page})=>{
+ await setup(page,{footerAutoHide:5});await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
+ // A real finger moves a few pixels: that used to cancel the click.
+ await drag(page,180,770,762);await expect(shell(page)).toHaveAttribute('data-footer','shown');
+ await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
+ await drag(page,900,790,640);await expect(shell(page)).toHaveAttribute('data-footer','shown');
+});
+test('dragging the bar down hides it; a short drag that stays below the threshold changes nothing',async({page})=>{
+ await setup(page,{footerAutoHide:30});
+ const bar=await page.locator('.m2-player').boundingBox();
+ // An empty spot in the bar, away from its buttons.
+ const spot=await page.evaluate(()=>{const b=document.querySelector('.m2-player').getBoundingClientRect();for(let x=b.left+8;x<b.right;x+=12)for(let y=b.top+6;y<b.bottom;y+=10){const e=document.elementFromPoint(x,y);if(e&&!e.closest('button,a,input,select,label,[role=slider],.touch-volume'))return {x,y};}return null;});
+ expect(spot).not.toBeNull();
+ await drag(page,spot.x,spot.y,spot.y+20);await expect(shell(page)).toHaveAttribute('data-footer','shown');
+ await drag(page,spot.x,spot.y,spot.y+120);await expect(shell(page)).toHaveAttribute('data-footer','hidden');
+ expect((await page.locator('.m2-player').boundingBox()).y).toBeGreaterThanOrEqual(bar.y+bar.height-1);
+});
+test('the menu bar is dragged down from the top edge and dragged up by its pull',async({page})=>{
+ await setup(page,{headerAutoHide:true,footerAutoHide:0});
+ await page.locator('.m2-header-pull').click();await expect(shell(page)).toHaveAttribute('data-header','hidden');
+ await drag(page,300,8,140);await expect(shell(page)).toHaveAttribute('data-header','shown');
+ const pull=await page.locator('.m2-header-pull').boundingBox();
+ await drag(page,pull.x+pull.width/2,pull.y+pull.height/2,pull.y-80);await expect(shell(page)).toHaveAttribute('data-header','hidden');
+});
