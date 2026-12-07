@@ -3,9 +3,9 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.4 RECOVERY — prepared, not pushed
+## GUI 3.28.4 RECOVERY — approved
 
-Skip without flashback, footer motion, cleaner Now Playing, light bars visualizer and a simpler Spotify phone setup; scope in [update-3-28-4.md](update-3-28-4.md). Requested by the owner on 7 December 2026, who also asked not to push yet ("push 3.28.4 nog niet. eerst dit toevoegen"). librespot research: [librespot-proposal.md](librespot-proposal.md). Pushing needs the owner's approval for this update.
+Skip without flashback, footer motion, cleaner Now Playing, light bars visualizer and a simpler Spotify phone setup; scope in [update-3-28-4.md](update-3-28-4.md). Requested by the owner on 7 December 2026, who also asked not to push yet ("push 3.28.4 nog niet. eerst dit toevoegen"). librespot research: [librespot-proposal.md](librespot-proposal.md). On 7 December 2026 the owner approved pushing it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover lifting the PCM suspension or any hardware experiment. Pushing needs the owner's approval for this update.
 
 ## GUI 3.28.3 RECOVERY (hotfix) — published
 

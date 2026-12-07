@@ -36,6 +36,9 @@ Candidate `2026.12.07-recovery.3`, cache 107, based on published 3.28.3 (main `8
 
 ### Suggested power check (owner's decision; not performed)
 
+Power budget from the owner (7 December 2026): the HAT's 5 V buck is rated 3 A including the display's 600 mA. Because of heat, the owner prefers to stay around 2 A. The 30 November INA228 log peaked at 7.9 W at the 20 V input during an install. That is an input figure: it does not give the 5 V current directly. Any re-enabled measurement should be judged against the 2 A preference.
+
+
 1. Full brightness, music playing, the measurement still suspended: log INA228 power for 10 minutes as the baseline.
 2. Only if the owner chooses to lift the suspension: the same with light bars on, then with the spectrum.
 3. Compare peak and average watts and watch for undervoltage flags.
