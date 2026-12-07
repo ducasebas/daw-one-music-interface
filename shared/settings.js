@@ -70,7 +70,7 @@ export function settings(input = {}) {
     graphicsMode: ['auto','smooth','full'].includes(input.graphicsMode)?input.graphicsMode:'auto',
     visualizerSensitivity: Number.isFinite(input.visualizerSensitivity)?Math.max(-12,Math.min(12,Math.round(input.visualizerSensitivity))):0,
     visualizerResponse: ['quick','natural','relaxed'].includes(input.visualizerResponse)?input.visualizerResponse:'natural',
-    visualizer: ["meters","spectrum"].includes(input.visualizer)?input.visualizer:"off",
+    visualizer: ["light","meters","spectrum"].includes(input.visualizer)?input.visualizer:"off",
     visualizerBands: input.visualizerBands===16?16:32,
     volumeControl: input.volumeControl === "circular" ? "circular" : "linear",
     volume: Number.isFinite(input.volume)

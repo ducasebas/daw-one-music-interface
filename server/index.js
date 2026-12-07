@@ -495,14 +495,14 @@ app.post('/api/sources/phone/upload',uploadSpotify);
 for(const [action,command] of [['configure','spotify-configure'],['install','spotify-import']])app.post('/api/sources/phone/'+action,async(q,r)=>{try{assertDeviceAvailable();const request=validateRequest({command,args:q.body});r.json(await manage(request));}catch(e){r.status(409).json({error:e.message});}});
 spotify.start();syncSourceMusic();
 app.get('/api/bluetooth',(_q,r)=>r.set('Cache-Control','no-store').json(bluetoothState()));
-function audioSnapshot(watch=false,spectrum=true){
+function audioSnapshot(watch=false,spectrum=true,light=false){
  if(spotify.status().active||bluetoothState().active)return {enabled:false,configured:audioAnalysis.configured,status:'source-unavailable',source:spotify.status().active?'spotify':'bluetooth',simulated:false,measurement:null};
- const value=audioAnalysis.get({watch,spectrum,awake:!screenOff&&(runtime.device.displayAwake||['vu','bars','spectrum'].includes(preferences.get().prefs.screen.mode))&&runtime.device.mode!=="shutdown",selectedId:music?.publicStatus().playerId});
+ const value=audioAnalysis.get({watch,spectrum,light,awake:!screenOff&&(runtime.device.displayAwake||['vu','bars','spectrum'].includes(preferences.get().prefs.screen.mode))&&runtime.device.mode!=="shutdown",selectedId:music?.publicStatus().playerId});
  return value.configured&&value.enabled?{...value,streamUrl:'/api/audio/events'}:value;
 }
 const audioFrames=new AudioFrames({read:()=>audioSnapshot()});
 app.get('/api/audio/events',(q,r)=>audioFrames.add(q,r));
-app.get('/api/audio',(q,r)=>r.set('Cache-Control','no-store').json(audioSnapshot(q.query.watch==='1',q.query.spectrum!=='0')));
+app.get('/api/audio',(q,r)=>r.set('Cache-Control','no-store').json(audioSnapshot(q.query.watch==='1',q.query.spectrum!=='0',q.query.light==='1')));
 app.post("/api/audio/settings",(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:"Reload TuneBox before changing measurement settings"});
  try{if(!q.body||Object.keys(q.body).length!==1||!Object.hasOwn(q.body,"enabled"))throw Error("Only enabled can be changed");if(audioAnalysis.suspended&&q.body.enabled===true)return r.status(409).json({error:"Audio analysis is paused for stability in this version."});audioAnalysis.setEnabled(q.body.enabled);preferences.save(preferences.get().revision,{audioEnabled:q.body.enabled});r.json(audioAnalysis.get());}catch(error){r.status(400).json({error:error.message});}
