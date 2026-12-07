@@ -38,9 +38,12 @@ export const defaults = {
   // 3.26: the volume slider drags freely up to this level; above it only step by step (100 = no limit).
   volumeDragLimit: 60,
   muteVolume: 2,
+  // 3.28.5: how long the volume pop-up stays after the last touch.
+  volumePopupMs: 2500,
   button: buttonSettings(),
 };
 export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
+export const volumePopupDurations=Object.freeze([1500,2500,4000,6000]);
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
   return {
@@ -59,6 +62,7 @@ export function settings(input = {}) {
     albumStories: input.albumStories === 'off' ? 'off' : 'on',
     volumeDragLimit: volumeDragLimits.includes(input.volumeDragLimit) ? input.volumeDragLimit : defaults.volumeDragLimit,
     muteVolume: Number.isInteger(input.muteVolume)&&input.muteVolume>=0&&input.muteVolume<=10?input.muteVolume:defaults.muteVolume,
+    volumePopupMs: volumePopupDurations.includes(input.volumePopupMs) ? input.volumePopupMs : defaults.volumePopupMs,
     button: buttonSettings(input.button),
     widgets: widgetSelection(input.widgets),
     restWidgets: restWidgetSelection(input.restWidgets),

@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.5 RECOVERY — local candidate
+
+Candidate `2026.12.07-recovery.4`, cache 108, based on published 3.28.4. Requested by the owner on 7 December 2026: a cleaner footer, mainly the volume part, a top-centre volume pop-up with a warning above a threshold, and Keep playing out of the footer ("Misschien die toch naar het menu onder afspelen verplaatsen?"). While it was being built, the owner removed the percentage from the footer ("Percentage weg") and then from the pop-up ("mag ook uit de pop-up"). The PCM enable steps are kept with this update, as the owner asked. Scope in [update-3-28-5.md](update-3-28-5.md). Not approved for push or publication.
+
 ## GUI 3.28.4 RECOVERY — published
 
 PR #61 merged as main `1a0222c102fbc07648239bab58c20520d0ead34d` after all eleven review checks passed. Main Verify `47848887351` and signed publication `47849932901` passed; the public channel check selected `2026.12.07-recovery.3` for this exact commit on 7 December 2026. Installation and physical acceptance are not yet confirmed.

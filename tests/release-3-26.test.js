@@ -6,7 +6,7 @@ import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
 test('the current release is RECOVERY and retains safe volume gestures',()=>{
- assert.equal(release.label,'GUI 3.28.4 · RECOVERY');assert.equal(releaseTitle(release),'Recovery · GUI 3.28.4');
+ assert.equal(release.label,'GUI 3.28.5 · RECOVERY');assert.equal(releaseTitle(release),'Recovery · GUI 3.28.5');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -75,7 +75,9 @@ test('3.26.1: the running build is never offered as an update after a restart',(
 });
 test('3.26.1: Bluetooth hides controls that do nothing there, names the device and looks up the cover',()=>{
  const shell=readFileSync('src/MusicShell.jsx','utf8'),index=readFileSync('server/index.js','utf8'),lib=readFileSync('server/music-library.js','utf8');
- for(const part of ["!bluetoothActive&&<SongRadio","!bluetoothActive&&<button\n          className=\"m2-keep-playing\"","{!wall&&hasMute&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ for(const part of ["!bluetoothActive&&<SongRadio","{!wall&&hasMute&&<button\n          className=\"m2-mute\"","!bluetoothActive&&<LocalControl"])assert.ok(shell.includes(part),part);
+ // 3.28.5: Keep playing left the footer (Settings → Playback); it can never appear for Bluetooth.
+ assert.ok(!shell.includes('m2-keep-playing'));
  assert.match(shell,/translateFormat\('Playing from \{device\}',\{device:device\.name\}\)/);
  assert.match(index,/app\.get\('\/api\/library\/artwork-for'/);assert.match(index,/library&&bluetoothState\(\)\.active\?await library\.artworkFor\(/);
  assert.match(lib,/media_types:\['track'\],limit:8/);

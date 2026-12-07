@@ -48,6 +48,8 @@ const paths = {
   previous: "M5 5h2v14H5Z M18 5v14L8 12Z",
   next: "M17 5h2v14h-2Z M6 5l10 7L6 19Z",
   volume: "M3 9h4l5-5v16l-5-5H3ZM16 8q5 4 0 8M19 5q8 7 0 14",
+  "volume-down": "M2 9h4l5-5v16l-5-5H2ZM15 12h7",
+  "volume-up": "M2 9h4l5-5v16l-5-5H2ZM15 12h7M18.5 8.5v7",
   mute: "M3 9h4l5-5v16l-5-5H3ZM17 9l5 6M22 9l-5 6",
   infinity: "M7.5 8C5 8 3 9.8 3 12s2 4 4.5 4c3.5 0 5.5-8 9-8 2.5 0 4.5 1.8 4.5 4s-2 4-4.5 4c-3.5 0-5.5-8-9-8Z",
   back: "M15 4l-8 8 8 8",

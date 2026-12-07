@@ -36,8 +36,18 @@ export function TouchVolume({
   muteTarget = null,
   muteDisabled = disabled,
   footerFeedback = false,
+  popup = false,
+  popupMs = 2500,
 }) {
-  const statusId=useId();
+  const statusId=useId(),popupId=useId();
+  const [open,setOpen]=useState(false),popupTimer=useRef(null),touching=useRef(false),rootRef=useRef(null),popupRef=useRef(null);
+  const popupLatest=useRef(popupMs);popupLatest.current=popupMs;
+  /** 3.28.5: show the volume pop-up and (re)start its timer; it stays while a finger is on a volume control. */
+  const poke=()=>{if(!popup)return;setOpen(true);clearTimeout(popupTimer.current);if(!touching.current)popupTimer.current=setTimeout(()=>setOpen(false),popupLatest.current);};
+  const hold=on=>{if(!popup)return;touching.current=on;if(on){clearTimeout(popupTimer.current);setOpen(true);}else poke();};
+  useEffect(()=>()=>clearTimeout(popupTimer.current),[]);
+  useEffect(()=>{clearTimeout(popupTimer.current);touching.current=false;setOpen(false);},[compact,disabled,scope,popup]);
+  useEffect(()=>{if(!open)return;const away=e=>{if(rootRef.current?.contains(e.target))return;clearTimeout(popupTimer.current);touching.current=false;setOpen(false);};document.addEventListener('pointerdown',away,true);return()=>document.removeEventListener('pointerdown',away,true);},[open]);
   const [fade,setFade]=useState(null),fadeFrame=useRef(null),lastShown=useRef(value);
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
@@ -73,6 +83,7 @@ export function TouchVolume({
     const g = gesture.current;
     if (!g || g.id !== event.pointerId) return;
     gesture.current = null;
+    hold(false);
     stopRepeat(g);
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -85,7 +96,7 @@ export function TouchVolume({
   const max = Math.max(0, Math.min(100, limit)),
     clipped = clampVolume(shown ?? 0, max);
   const change = (v) => {
-    if (!disabled){cancelFade();onValue(clampVolume(v, max));}
+    if (!disabled){cancelFade();poke();onValue(clampVolume(v, max));}
   };
   // 3.26 (owner, 2 December 2026): dragging stops at the safe level (default 60 %); above it only one step at a
   // time. A drag that starts above the level can only go down.
@@ -108,30 +119,26 @@ export function TouchVolume({
   const pressStep=(event,delta)=>{
     if(event.button!==0)return;
     event.preventDefault();
-    if(steps.current.down(event.pointerId,delta))event.currentTarget.setPointerCapture(event.pointerId);
+    if(steps.current.down(event.pointerId,delta)){event.currentTarget.setPointerCapture(event.pointerId);hold(true);}
   };
   const releaseStep=(event,cancel=false)=>{
     steps.current.up(event.pointerId,cancel);
+    if(touching.current)hold(false);
     if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
   };
-  const Readout=onMute?'button':'div';
-  const feedback=muteHolding?'Hold…':draft!==null||target!==null||footerFeedback&&muteBusy?'Adjusting volume':actual===null?'Niet beschikbaar':actual>max?`Speler · limiet ${max}%`:muted?footerFeedback?'Muted':'Gedempt · waarde behouden':footerFeedback?'':'Volume';
+  const Readout=popup||onMute?'button':'div';
+  const feedback=muteHolding?'Hold…':popup&&open?'':draft!==null||target!==null||footerFeedback&&muteBusy?'Adjusting volume':actual===null?'Niet beschikbaar':actual>max?`Speler · limiet ${max}%`:muted?footerFeedback?'Muted':'Gedempt · waarde behouden':footerFeedback?'':'Volume';
   const above = cap < max && (shown ?? 0) > cap;
   const tapStep = 5;
   const towards = (from, to) => (to > from ? Math.min(to, from + tapStep) : Math.max(to, from - tapStep));
-  return (
-    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-footer-feedback={footerFeedback||undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
-      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})} aria-describedby={footerFeedback&&feedback&&!capNote?statusId:undefined}>
-        <strong aria-busy={target!==null}>
-          {tr(shown ?? "—")}
-          <small>%</small>
-          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
-        </strong>
-        {!footerFeedback&&<span>{muted&&<Icon name="mute" size={16}/>}{tr(feedback)}</span>}
-      </Readout>
-      {footerFeedback&&<span id={statusId} className="touch-volume-status" role="status" aria-atomic="true">{!capNote&&feedback&&<>{muted&&!muteBusy&&<Icon name="mute" size={24}/>}<span>{tr(feedback)}</span></>}</span>}
-      {capNote && <p className="touch-volume-note" role="status">{translateFormat('Above {level}% only step by step with +',{level:cap})}</p>}
-      {!compact && <div
+  // 3.28.5: one line in the pop-up: the drag cap, a loudness warning above the safe level, or the control limit.
+  const popupNote=!popup?null:capNote?{kind:'warn',text:translateFormat('Above {level}% only step by step with +',{level:cap})}
+    :actual>max?{kind:'limit',text:translateFormat('Player · limit {level}%',{level:max})}
+    :above?{kind:'warn',text:translateFormat('Loud: above {level}%',{level:cap})}
+    :max<100&&shown>=max?{kind:'limit',text:translateFormat('Maximum {level}% reached',{level:max})}
+    :muted?{kind:'muted',text:tr('Muted')}:null;
+  const sliderEl = (
+<div
         className="touch-volume-slider"
         role="slider"
         aria-label={tr(label)}
@@ -199,6 +206,7 @@ export function TouchVolume({
             }, 220);
           }, 380);
           e.currentTarget.setPointerCapture(e.pointerId);
+          hold(true);
           setDraft(v);
         }}
         onPointerMove={(e) => {
@@ -241,7 +249,7 @@ export function TouchVolume({
             PageDown: -5,
           }[e.key];
           if (delta !== undefined || ["Home", "End"].includes(e.key)) {
-            e.preventDefault();
+            e.preventDefault();poke();
             change(
               e.key === "Home"
                 ? 0
@@ -274,7 +282,24 @@ export function TouchVolume({
             <i />
           </span>
         )}
-      </div>}
+      </div>
+  );
+  return (
+    <div ref={rootRef} className={`touch-volume touch-volume-${mode}`} data-popup={popup||undefined} data-popup-open={popup&&open||undefined} data-muted={muted} data-compact={compact || undefined} data-footer-feedback={footerFeedback||undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
+      {!popup&&<>
+      <Readout className="touch-volume-readout" {...(popup?{type:'button','aria-label':translateFormat(muted?'Volume {level}%, muted. Show the volume slider':'Volume {level}%. Show the volume slider',{level:shown??'—'}),'aria-expanded':open,'aria-controls':popupId,onClick:()=>open?(clearTimeout(popupTimer.current),setOpen(false)):poke()}:onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})} aria-describedby={footerFeedback&&feedback&&!capNote?statusId:undefined}>
+        <strong aria-busy={target!==null}>
+          {tr(shown ?? "—")}
+          <small>%</small>
+          <p className="touch-volume-popup-note" role="status" data-kind={popupNote?.kind}>{popupNote?.text||tr(label)}</p>
+          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
+        </strong>
+        {!footerFeedback&&<span>{muted&&<Icon name="mute" size={16}/>}{tr(feedback)}</span>}
+      </Readout>
+      </>}
+      {footerFeedback&&<span id={statusId} className="touch-volume-status" role="status" aria-atomic="true">{!capNote&&feedback&&<>{muted&&!muteBusy&&<Icon name="mute" size={24}/>}<span>{tr(feedback)}</span></>}</span>}
+      {!popup && capNote && <p className="touch-volume-note" role="status">{translateFormat('Above {level}% only step by step with +',{level:cap})}</p>}
+      {!popup && !compact && sliderEl}
       <button
         className="touch-volume-step"
         aria-label={tr(`${label} lager`)}
@@ -283,7 +308,7 @@ export function TouchVolume({
         onPointerUp={e=>releaseStep(e)} onPointerLeave={e=>releaseStep(e,true)} onPointerCancel={e=>releaseStep(e,true)} onLostPointerCapture={e=>releaseStep(e,true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) - step); } }}
       >
-        −
+        {popup?<Icon name="volume-down" size={40}/>:"−"}
       </button>
       <button
         className="touch-volume-step"
@@ -293,8 +318,17 @@ export function TouchVolume({
         onPointerUp={e=>releaseStep(e)} onPointerLeave={e=>releaseStep(e,true)} onPointerCancel={e=>releaseStep(e,true)} onLostPointerCapture={e=>releaseStep(e,true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) + step); } }}
       >
-        +
+        {popup?<Icon name="volume-up" size={40}/>:"+"}
       </button>
+      {popup&&<div id={popupId} ref={popupRef} className="touch-volume-popup" role="group" aria-label={tr(label)} data-open={open||undefined} data-warning={popupNote?.kind==='warn'||undefined} aria-hidden={!open} inert={!open}>
+        <div className="touch-volume-popup-head">
+          <Icon name={muted?'mute':'volume'} size={34}/>
+          <p className="touch-volume-popup-note" role="status" data-kind={popupNote?.kind}>{popupNote?.text||tr(label)}</p>
+          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
+          {onMute&&<button type="button" className="touch-volume-popup-mute" aria-pressed={!!muted} aria-busy={muteBusy} disabled={muteBusy||muteDisabled} onClick={()=>{poke();mute();}}><Icon name={muted?'volume':'mute'} size={28}/>{tr(muted?'Geluid aan':'Dempen')}</button>}
+        </div>
+        {sliderEl}
+      </div>}
     </div>
   );
 }
