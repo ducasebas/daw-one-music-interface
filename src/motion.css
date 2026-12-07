@@ -9,6 +9,8 @@
 @keyframes tb-art-swap{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
 /* Tiles and list rows only scale in, so they never stick out of their list and add a scrollbar. */
 @keyframes tb-tile-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes tb-icon-swap{from{opacity:0;transform:scale(.55) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes tb-status-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes tb-rest-in{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){
  /* Page changes: the content area remounts per page. */
@@ -47,6 +49,10 @@
  .music2[data-animations="on"] .real-artwork[data-flipped] .album-back>:nth-child(n+3){animation-delay:120ms}
  .music2[data-animations="on"] .real-artwork:not([data-flipped]) .album-back>*{animation:none}
  .music2[data-animations="on"] :is(.m2-radio,.m2-keep-playing,.m2-visualizer-toggle,.m2-share){transition:color 200ms,border-color 200ms,background-color 200ms}
+ /* 3.28.4: the play/pause icon turns over, the small footer cover settles in after a track change and footer messages slide in. The footer buttons glide between full and compact in footer-flip.js. */
+ .music2[data-animations="on"] .m2-play .m2-play-icon{animation:tb-icon-swap 260ms cubic-bezier(.3,1.4,.5,1) both}
+ .music2[data-animations="on"] .m2-current-cover{animation:tb-art-swap 420ms cubic-bezier(.16,1,.3,1) both}
+ .music2[data-animations="on"] .m2-player-status[data-message]{animation:tb-status-in 260ms ease-out both}
 }
 .music2[data-animations="off"] .artwork-flipper{transition:none}
 .music2[data-animations="off"] .m2-content,.music2[data-animations="off"] .sleep-surface,.music2[data-animations="off"] dialog[open]{animation:none!important}

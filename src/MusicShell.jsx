@@ -82,6 +82,7 @@ function Cover({ index = 0, small = false }) {
     </div>
   );
 }
+import {useFooterFlip} from './footer-flip.js';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
@@ -210,6 +211,9 @@ export function MusicShell({
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
   // 3.28.4: every track change (also from the remote, a button or Music Assistant) gets the same guard against a stale report of the previous track.
   const lastLive=useRef(current),liveKey=trackKey(current);
+  // 3.28.4: footer buttons glide to their new place between the full and the compact layout.
+  const footerRef=useRef(null),footerLayout=wall&&page!=='playing'?'compact':'full';
+  useFooterFlip(footerRef,footerLayout,prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
   useEffect(()=>{const before=lastLive.current;lastLive.current=current;if(!skipHold){const hold=changeHold(before,current,Date.now());if(hold)setSkipHold(hold);}},[liveKey]);
   // 3.22: the number of songs waiting, as a badge on Queue (Music Assistant's full count, else the visible window).
   const queueCount=bluetoothActive?0:Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
@@ -842,7 +846,7 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer className="m2-player" data-wall-volume={wall||undefined}>
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -880,7 +884,7 @@ export function MusicShell({
               command({ type: playback.playing ? "pause" : "play" })
             }
           >
-            <Icon name={playback.playing ? "pause" : "play"} />
+            <Icon key={playback.playing?"pause":"play"} className="m2-play-icon" name={playback.playing ? "pause" : "play"} />
           </button>
           <button
             aria-label={tr("Volgend nummer")} aria-busy={pendingAction==='next'}
@@ -893,6 +897,7 @@ export function MusicShell({
         <div
           className="m2-player-status"
           role="status"
+          data-message={message||notice?'shown':undefined}
           data-feedback={
             offline || notice || device.faults.length
               ? "attention"
