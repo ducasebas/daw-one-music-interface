@@ -28,7 +28,7 @@ Candidate `2026.12.07-recovery.5`, cache 109, based on published 3.28.5 (main `b
 `src/now-playing-clean.css`.
 
 - Before: the video and visualizer buttons stretched into wide buttons at the top of the right column, and the visualizer below them did not line up with the cover.
-- Now: the action buttons sit under the seek bar in the text column, as compact 76 × 60 buttons, the same as without the visualizer. The visualizer fills the right column exactly from the cover's top to its bottom (both 300 px, measured at 1280 × 800).
+- Now: the action buttons sit under the seek bar in the text column, as compact 76 × 60 buttons, the same as without the visualizer. The visualizer fills the right column exactly from the cover's top to its bottom (both 300 px, measured at 1280 × 800); the visualizer column keeps its earlier 512 px width so the PCM spectrum stays large.
 - Layouts with widgets or video keep their earlier arrangement.
 
 ## Answered question
