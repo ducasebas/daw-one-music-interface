@@ -25,7 +25,7 @@ test('the larger header leaves every visualizer control clear of widgets in both
  await page.route('**/api/state',async route=>{const state=await(await page.request.get('/api/state')).json();await route.fulfill({json:{...state,videoConfigured:true}});});
  await page.route('**/api/audio?*',route=>route.fulfill({json:{configured:true,enabled:true,status:'idle',measurement:null,matchesSelected:true}}));
  for(const language of ['en','nl'])for(const headerAutoHide of [false,true])for(const widgetPlacement of ['top','bottom'])for(const visualizer of ['spectrum','meters']){
-  await configure(page,{language,headerAutoHide,widgetPlacement,visualizer});await page.goto(url);const aside=page.locator('.m2-playing>aside'),controls=aside.locator('.m2-artwork-controls>button');await expect(controls).toHaveCount(2);
+  await configure(page,{language,headerAutoHide,widgetPlacement,visualizer});await page.goto(url);const aside=page.locator('.m2-playing>aside'),controls=aside.locator('.m2-artwork-controls>button');await expect(controls).toHaveCount(3);
   const area=await aside.boundingBox(),widgets=await page.locator('.np-widgets').boundingBox();
   const plot=await aside.locator('.real-audio').boundingBox();expect(plot.width).toBeGreaterThan(500);expect(plot.height).toBeGreaterThanOrEqual(250);
   for(const button of await controls.all()){
