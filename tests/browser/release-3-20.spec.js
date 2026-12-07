@@ -82,11 +82,13 @@ test('Queue shows how many songs wait, and track radio animates while songs are 
  await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveText('2');
  let release;await page.route('**/api/library/radio',async r=>{await new Promise(res=>release=res);box.queue=[song('q1','Skinny Love')];const s=await(await page.request.get('/api/state')).json();await r.fulfill({json:{...s,mode:'music-assistant',musicAssistant:{...(s.musicAssistant||{}),connected:true,controlEnabled:true},playback:{...s.playback,connected:true,playing:true,queue:[song('q1','Skinny Love')],index:0,queueId:'pi',radio:false}}});});
  const radio=page.locator('.m2-player>.m2-radio');await radio.click();
- await expect(radio).toHaveAttribute('data-loading','true');await expect(radio).toHaveAttribute('aria-busy','true');await expect(radio).toContainText('Radio');
+ await expect(radio).toHaveAttribute('data-loading','true');await expect(radio).toHaveAttribute('aria-busy','true');
+ // 3.28.7: the label waits until radio is on, so the footer buttons do not shift during the request.
+ await expect(radio.locator('.track-radio-label')).toHaveCount(0);
  await page.waitForTimeout(400);await page.screenshot({path:test.info().outputPath('radio-loading.png')});
  release();
  // Music Assistant has not added songs yet: the mode is on and still finding songs.
- await expect(radio).toHaveAttribute('aria-pressed','true');await expect(page.locator('.track-radio-badge')).toHaveAttribute('data-loading','true');
+ await expect(radio).toHaveAttribute('aria-pressed','true');await expect(radio).toContainText('Radio');await expect(page.locator('.track-radio-badge')).toHaveAttribute('data-loading','true');
  await expect(page.locator('.m2-header nav button[aria-label="Queue"] .m2-nav-badge')).toHaveCount(0);
  box.queue=[song('q1','Skinny Love'),song('r2','Holocene'),song('r3','Re: Stacks')];
  await expect(page.locator('.track-radio-badge')).not.toHaveAttribute('data-loading','true',{timeout:10000});
