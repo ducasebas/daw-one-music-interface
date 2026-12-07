@@ -18,7 +18,7 @@ So nothing was muted. The 3.27.1 master scale is linear in dB: 0–100 % maps to
 - The server translates to the device manager's unchanged linear step, so no manager or host file changes (light path).
 - **No level change on update:** the manager keeps its stored step and only the shown percentage changes. The owner's −33 dB shows as about 15 %.
 - A one-percent press near the top always moves one amplifier step.
-- The saved ceiling stays in amplifier steps, as the manager enforces it, and is shown on the new scale (100 stays 100).
+- The saved ceiling stays in amplifier steps, as the manager enforces it, and is shown on the new scale (100 stays 100). The unconfigured default of 40 steps (≈ −36 dB, unchanged in loudness) therefore shows as 13 %.
 - The safe drag level stays 60 %. On the natural scale that is ≈ −9 dB instead of the old ≈ −24 dB, so a free drag reaches further than before; above it the volume still moves step by step. The current level does not change on update. A saved choice is kept.
 
 **Tone read-back** (`src/sound-readback.js`, `SettingsHub`, `SimpleSound`):
