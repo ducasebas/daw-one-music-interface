@@ -1,5 +1,6 @@
 import { chooseSkin } from "./skin-helpers.js";
 import { test, expect } from "@playwright/test";
+import { openVolume } from "./volume-helpers.js";
 async function start(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.request.post("/api/scenario", { data: { name: "Playback" } });
@@ -47,7 +48,8 @@ test('wall Now Playing has a large footer volume: taps step, holding steps up to
  await page.getByRole('button',{name:'Now Playing',exact:true}).first().click();
  // GUI 3.10 reverts the 3.9.0 rail: the volume lives in the footer again, larger than elsewhere.
  await expect(page.locator('.m2-volume-rail')).toHaveCount(0);
- const footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true});
+ // 3.28.5: the slider lives in the volume pop-up; the footer keeps the two large buttons.
+ const footer=page.locator('.m2-player'),popup=await openVolume(page),slider=popup.getByRole('slider',{name:'Volume',exact:true});
  await expect(slider).toHaveAttribute('aria-orientation','horizontal');
  await expect(page.locator('.m2-player .m2-current')).toHaveCount(0);
  const box=await slider.boundingBox();expect(box.width).toBeGreaterThan(300);expect(box.height).toBeGreaterThanOrEqual(90);
@@ -59,7 +61,7 @@ test('wall Now Playing has a large footer volume: taps step, holding steps up to
  const target=box.x+28+(box.width-56)*.55;
  await page.mouse.move(target,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(1500);await page.mouse.up();
  await expect.poll(()=>volume(page)).toBeGreaterThanOrEqual(50);expect(await volume(page)).toBeLessThanOrEqual(56);
- const now=await volume(page),thumb=footer.locator('.touch-volume-track>i');const t=await thumb.boundingBox();
+ const now=await volume(page),thumb=popup.locator('.touch-volume-track>i');const t=await thumb.boundingBox();
  await page.mouse.click(t.x+t.width/2,t.y+t.height/2);await page.waitForTimeout(300);expect(await volume(page)).toBe(now);
  // Now Playing never shows a scrollbar.
  expect(await page.locator('.m2-content').evaluate(e=>getComputedStyle(e).overflowY)).toBe('hidden');

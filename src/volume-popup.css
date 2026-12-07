@@ -2,7 +2,7 @@
    around the percentage; the slider only appears in a pop-up at the top centre while the volume is being adjusted.
    Everything uses the skin's own colours, radius and popup tokens. */
 .music2[data-panel="wall-16-10"][data-page] .m2-player[data-wall-volume]>.touch-volume[data-popup]{display:flex;align-items:center;gap:12px;flex:none;width:auto;min-width:0;max-width:none;margin-left:auto}
-.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-step{order:1;display:inline-flex;align-items:center;justify-content:center;width:104px;min-width:104px;height:84px;min-height:84px;padding:0;border:var(--border-width,2px) solid var(--border-color,var(--divider));border-radius:min(22px,calc(var(--radius,16px) + 6px));background:color-mix(in srgb,var(--surface,#1b1b1b) 70%,transparent);color:var(--text);font-size:0}
+.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-step{order:1;display:inline-flex;align-items:center;justify-content:center;width:104px;min-width:104px;height:84px;min-height:84px;padding:0;border:3px solid var(--border-color,var(--divider));border-radius:min(22px,calc(var(--radius,16px) + 6px));background:color-mix(in srgb,var(--surface,#1b1b1b) 70%,transparent);color:var(--text);font-size:0}
 .music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-step .tb-icon{width:44px;height:44px}
 .music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-step:active:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-readout{order:2;display:flex;flex-direction:row;align-items:baseline;justify-content:center;width:96px;min-width:96px;max-width:96px;flex:0 0 96px;min-height:84px;padding:0!important;border:0!important;background:transparent;color:var(--text);cursor:pointer}
@@ -23,7 +23,7 @@
 .touch-volume-popup-head>.ui-spinner{width:22px;height:22px;flex:none}
 .touch-volume-popup-mute{margin-left:auto;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 20px;border:var(--border-width,2px) solid var(--border-color,var(--divider));border-radius:min(18px,calc(var(--radius,14px) + 4px));background:transparent;color:var(--text);font-size:21px}
 .touch-volume-popup-mute[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-.music2 .touch-volume-popup .touch-volume-slider{width:100%;min-width:0;min-height:72px;flex:none}
+.music2 .touch-volume-popup .touch-volume-slider{width:100%;min-width:0;min-height:90px;flex:none}
 .music2 .touch-volume-popup .touch-volume-track{left:18px;right:18px}
 .touch-volume-popup-note{flex:1 1 auto;min-width:0;margin:0;font-size:22px;line-height:28px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .touch-volume-popup-note[data-kind=limit]{color:var(--text)}
@@ -32,3 +32,7 @@
 .touch-volume-popup[data-warning] .touch-volume-popup-note,.touch-volume-popup[data-warning] .touch-volume-popup-head>.tb-icon{color:var(--tb-volume-warn)}
 .touch-volume-popup[data-warning] .touch-volume-track>span{background:var(--tb-volume-warn)}
 .touch-volume-popup-note[data-kind=warn]::before{content:"⚠";margin-right:10px}
+/* While the level is unknown the volume buttons are disabled, but local mute must stay one tap away. */
+.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-mute-fallback{order:2;display:inline-flex;align-items:center;justify-content:center;width:84px;min-width:84px;height:84px;padding:0;border:3px solid var(--border-color,var(--divider));border-radius:min(22px,calc(var(--radius,16px) + 6px));background:transparent;color:var(--text)}
+.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-mute-fallback[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+@media (prefers-reduced-motion: reduce){.music2 .touch-volume-popup,.music2 .touch-volume-popup:not([data-open]){transition:none!important}}

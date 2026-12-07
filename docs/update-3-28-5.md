@@ -44,6 +44,7 @@ Candidate `2026.12.07-recovery.4`, cache 108, based on published 3.28.4 (main `1
 **What changes for mute**
 - The percentage in the footer was also the one-finger mute fallback. Without it, mute is the Mute button in the pop-up (press − or + first, so the volume moves one step).
 - The two-finger mute is unchanged.
+- While the amplifier level is unknown, the volume buttons are disabled. In that case a direct mute button appears in the footer, so local mute stays one tap away.
 
 **Scope**
 - Other panels (not `wall-16-10`) keep the earlier footer exactly.

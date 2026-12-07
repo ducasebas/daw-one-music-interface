@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {chooseSettingsSection} from './settings-helpers.js';
+import {openVolume} from './volume-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 const sessionId='11111111-2222-4333-8444-555555555555';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
@@ -7,7 +8,7 @@ async function emit(page,state){await page.evaluate(v=>window.tbState.onmessage(
 async function fixture(page,{connected=true,muteLevel=2}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  const prefs=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off',muteVolume:muteLevel}}}});
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off',muteVolume:muteLevel,volumePopupMs:6000}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  await page.addInitScript(()=>{window.EventSource=class{constructor(path){if(path==='/api/events')window.tbState=this;}close(){}addEventListener(){}removeEventListener(){}};});
  await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
@@ -17,11 +18,12 @@ async function fixture(page,{connected=true,muteLevel=2}={}){
  await emit(page,state);return f;
 }
 test('MA outage and a missing local player do not disable local volume or mute',async({page})=>{
- const f=await fixture(page,{connected:false}),footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true});
+ // 3.28.5: slider and mute live in the volume pop-up on the wall panel.
+ const f=await fixture(page,{connected:false}),footer=await openVolume(page),slider=footer.getByRole('slider',{name:'Volume',exact:true});
  await expect(slider).toHaveAttribute('aria-valuenow','12');await expect(slider).toHaveAttribute('aria-disabled','false');
  await slider.focus();await page.keyboard.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','13');
  expect(f.calls.at(-1)).toEqual({type:'volume',value:13,outputId:sessionId,sourceId:null});
- await expect(footer.locator('button.touch-volume-readout')).toBeEnabled();await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
+ await expect(footer.locator('.touch-volume-popup-mute')).toBeEnabled();await footer.locator('.touch-volume-popup-mute').click();await expect(footer.locator('.touch-volume-popup-mute')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.at(-1)).toEqual({type:'mute',value:true,outputId:sessionId,sourceId:null});
 });
 test('a pending skip and changing group leave the amplifier controls usable and local',async({page})=>{
@@ -29,18 +31,18 @@ test('a pending skip and changing group leave the amplifier controls usable and 
  const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Next track',exact:true}).click();
  await expect(footer.getByRole('button',{name:'Next track',exact:true})).toHaveAttribute('aria-busy','true');
  f.state.controlTarget={playerId:'remote',revision:'b'.repeat(64)};await emit(page,f.state);
- const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');
+ const popup=await openVolume(page),slider=popup.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');
  await slider.focus();await page.keyboard.press('ArrowLeft');await expect(slider).toHaveAttribute('aria-valuenow','11');
- await footer.locator('button.touch-volume-readout').click();await expect(footer.locator('button.touch-volume-readout')).toHaveAttribute('aria-pressed','true');
+ await popup.locator('.touch-volume-popup-mute').click();await expect(popup.locator('.touch-volume-popup-mute')).toHaveAttribute('aria-pressed','true');
  expect(f.calls.filter(e=>['mute','volume'].includes(e.type)).every(e=>e.outputId===sessionId&&!e.target)).toBe(true);release();
 });
 test('a manager restart cancels an active drag and ignores its old reply',async({page})=>{
- const f=await fixture(page),slider=page.getByRole('slider',{name:'Volume',exact:true});
+ const f=await fixture(page),slider=(await openVolume(page)).getByRole('slider',{name:'Volume',exact:true});
  let release;const gate=new Promise(r=>release=r),old=structuredClone(f.state);
  await page.route('**/api/event',async route=>{const event=route.request().postDataJSON();if(event.type!=='volume')return route.fallback();f.calls.push(event);await gate;await route.fulfill({json:old});});
  const b=await slider.boundingBox();await page.mouse.move(b.x+b.width*.2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2);await expect.poll(()=>f.calls.length).toBe(1);
  f.state.outputVolume={...f.state.outputVolume,sessionId:'22222222-3333-4444-8555-666666666666',value:9};await emit(page,f.state);
- await page.mouse.up();release();await expect(slider).toHaveAttribute('aria-valuenow','9');expect(f.calls).toHaveLength(1);
+ await page.mouse.up();release();await expect(page.locator('.touch-volume-popup .touch-volume-slider')).toHaveAttribute('aria-valuenow','9');expect(f.calls).toHaveLength(1);
 });
 for(const success of [true,false])test(`one-time volume setup ${success?'confirms the fixed input':'reports a failed handover'} and leaves local level at zero`,async({page})=>{
  const f=await fixture(page);f.state.outputVolume.setupRequired=true;await emit(page,f.state);
@@ -58,11 +60,11 @@ for(const success of [true,false])test(`one-time volume setup ${success?'confirm
  await expect(dialog.getByRole('button',{name:'Configuring local volume…',exact:true})).toHaveAttribute('aria-busy','true');finish();
  if(success){await expect(dialog).toContainText('TuneBox starts at volume 0.');await dialog.getByRole('button',{name:'Close',exact:true}).click();}
  else{await expect(dialog.getByRole('alert')).toHaveText('The fixed input could not be confirmed.');await dialog.getByRole('button',{name:'Later',exact:true}).click();}
- const slider=page.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow','0');await expect(slider).toHaveAttribute('aria-disabled','false');
+ const slider=(await openVolume(page)).getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow','0');await expect(slider).toHaveAttribute('aria-disabled','false');
 });
 test('mute shows a smooth descent to 2%; unmute restores the old level and a fresh drag cancels mute without jumping back',async({page})=>{
  const f=await fixture(page);await page.emulateMedia({reducedMotion:'no-preference'});await page.clock.install();
- const footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true}),mute=footer.locator('button.touch-volume-readout');
+ const footer=await openVolume(page),slider=footer.getByRole('slider',{name:'Volume',exact:true}),mute=footer.locator('.touch-volume-popup-mute');
  f.muteDelay=750;await mute.click();await page.clock.runFor(225);
  const middle=Number(await slider.getAttribute('aria-valuenow'));expect(middle).toBeGreaterThan(2);expect(middle).toBeLessThan(12);
  await page.clock.runFor(300);await expect(slider).toHaveAttribute('aria-valuenow','2');await expect(mute).toHaveAttribute('aria-pressed','true');await expect(mute).toBeEnabled();

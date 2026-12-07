@@ -1,6 +1,7 @@
 import {holdToWake} from './wake-helper.js';
 import {chooseSettingsSection,chooseDeveloperTopic} from './settings-helpers.js';
 import {test,expect} from '@playwright/test';
+import {openVolume} from './volume-helpers.js';
 import {presets} from '../../shared/themes.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
@@ -106,7 +107,8 @@ test('volume dial and real PCM preview are large; a saved cap changes the contro
  await expect(page.locator('.hub-audio .audio-spectrum')).toBeVisible();expect((await page.locator('.hub-audio .audio-spectrum').boundingBox()).height).toBeGreaterThanOrEqual(240);
  await page.getByLabel('Visualizer',{exact:true}).selectOption('spectrum');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.m2-playing .audio-spectrum')).toBeVisible();expect((await page.locator('.m2-playing .audio-spectrum').boundingBox()).width).toBeGreaterThan(500); // The Now Playing volume rail takes about 190 px.await page.screenshot({path:'test-results/touch-pcm-large.png'});
- const dial=page.getByRole('slider',{name:'Volume',exact:true});await expect(dial).toHaveAttribute('aria-valuemax','65');expect((await dial.boundingBox()).width).toBeGreaterThanOrEqual(112);
+ // 3.28.5: on the wall panel the slider (always linear) appears in the volume pop-up.
+ const dial=(await openVolume(page)).getByRole('slider',{name:'Volume',exact:true});await expect(dial).toHaveAttribute('aria-valuemax','65');expect((await dial.boundingBox()).width).toBeGreaterThanOrEqual(112);
  await dial.focus();await page.keyboard.press('End');await expect.poll(async()=>(await(await page.request.get('/api/state')).json()).audio.volume).toBe(65);
 });
 test('Wi-Fi header uses measured fan bars, with percentages only in details',async({page})=>{

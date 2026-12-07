@@ -17,7 +17,9 @@ test('English default, larger transport and all top-level routes fit the physica
  const play=await page.locator('.m2-play').boundingBox();expect(play.width).toBeGreaterThanOrEqual(100);expect(play.height).toBeGreaterThanOrEqual(100);
  // GUI 3.10: the footer carries transport and a large volume again; no side rail.
  const footer=await page.locator('.m2-player').boundingBox();expect(footer.height).toBeGreaterThanOrEqual(120);
- const slider=await page.locator('.m2-player').getByRole('slider',{name:'Volume',exact:true}).boundingBox();expect(slider.width).toBeGreaterThanOrEqual(300);expect(slider.x+slider.width).toBeLessThanOrEqual(1280);await expect(page.locator('.m2-volume-rail')).toHaveCount(0);
+ // 3.28.5: two large volume buttons; the slider only appears in the pop-up while adjusting.
+ await expect(page.locator('.m2-player').getByRole('slider',{name:'Volume',exact:true})).toHaveCount(0);
+ for(const name of ['Volume down','Volume up']){const b=await page.locator('.m2-player').getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(96);expect(b.x+b.width).toBeLessThanOrEqual(1280);}await expect(page.locator('.m2-volume-rail')).toHaveCount(0);
  for(const name of ['Previous track','Next track']){const b=await page.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(64);expect(b.height).toBeGreaterThanOrEqual(64);}
  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.m2-play')).borderTopWidth)).toBe('3px');
  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.m2-play')).cursor)).toBe('none');

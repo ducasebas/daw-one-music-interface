@@ -119,7 +119,7 @@ export function TouchVolume({
   const pressStep=(event,delta)=>{
     if(event.button!==0)return;
     event.preventDefault();
-    if(steps.current.down(event.pointerId,delta)){event.currentTarget.setPointerCapture(event.pointerId);hold(true);}
+    if(steps.current.down(event.pointerId,delta)){try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}hold(true);}
   };
   const releaseStep=(event,cancel=false)=>{
     steps.current.up(event.pointerId,cancel);
@@ -320,6 +320,7 @@ export function TouchVolume({
       >
         {popup?<Icon name="volume-up" size={40}/>:"+"}
       </button>
+      {popup&&disabled&&onMute&&<button type="button" className="touch-volume-mute-fallback" aria-label={tr(muted?'Geluid aan':'Dempen')} aria-pressed={!!muted} aria-busy={muteBusy} disabled={muteBusy||muteDisabled} onClick={mute}><Icon name={muted?'mute':'volume'} size={36}/></button>}
       {popup&&<div id={popupId} ref={popupRef} className="touch-volume-popup" role="group" aria-label={tr(label)} data-open={open||undefined} data-warning={popupNote?.kind==='warn'||undefined} aria-hidden={!open} inert={!open}>
         <div className="touch-volume-popup-head">
           <Icon name={muted?'mute':'volume'} size={34}/>
