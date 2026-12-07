@@ -2709,9 +2709,6 @@
   "Configure local volume": "Lokale volumeregeling instellen",
   "Volume and mute only control this TuneBox.": "Volume en dempen regelen alleen deze TuneBox.",
   "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Ontgrendel instellingen om groepen te wijzigen of muziek te verplaatsen. De volumeregelaar bedient altijd alleen deze TuneBox.",
-<<<<<<< HEAD
-  "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates starten weer vanaf een helder scherm: TuneBox wacht nu tot het scherm klaar is met dimmen voordat het installeert."
-=======
   "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates starten weer vanaf een helder scherm: TuneBox wacht nu tot het scherm klaar is met dimmen voordat het installeert.",
   "Change music source": "Muziekbron wijzigen",
   "Change source": "Bron wijzigen",
@@ -2780,5 +2777,4 @@
   "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.": "Het scherm blijft gedimd tijdens de installatie. Bij het herstarten van de schermdiensten kan het kort knipperen, verder dimmen of zwart worden. Laat de voeding aangesloten.",
   "Muted volume": "Dempniveau",
   "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Dempen verlaagt het volume van deze TuneBox geleidelijk tot dit niveau. Kies 0% voor stilte. Volume bedienen heft de demping op."
->>>>>>> origin/main
 }

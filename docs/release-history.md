@@ -2,10 +2,6 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-<<<<<<< HEAD
-
-## GUI 3.27.2 LOCAL (hotfix) — approved
-=======
 ## GUI 3.28.2 RECOVERY — publication approved
 
 On 6 December 2026, after the completed local hotfix and validation were presented, the owner replied “Pushen”. This approves the reviewed GUI 3.28.2 candidate (`2026.12.06-recovery.1`, cache 105; local implementation `5b47d3c4bdd2e333d06931f4678c9de2f8212e31`), its review branch, configured CI and fixes within scope, squash merge and signed preview publication after all configured checks pass. No new PD request, voltage change, physical experiment or automatic startup opt-in is authorized.
@@ -54,23 +50,18 @@ Prepared locally on 3 December 2026 for the owner's prototype feedback: precise 
 
 Device health on 3 December 2026 confirmed `2026.12.03-local.2`, main `68b3ddf660762bb59047757d055a07185ca4ba35`. This is evidence of the installed software version, not complete physical acceptance.
 
->>>>>>> origin/main
 
 The scope is in [hotfix-3-27-2.md](hotfix-3-27-2.md): installs no longer stop with "display has not confirmed dimming" from a bright screen.
 
 ### Approval
 
 On 3 December 2026 the owner approved with "Ja push". The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication. It authorizes no hardware experiment.
-<<<<<<< HEAD
-## GUI 3.27.1 LOCAL — approved, publication pending
-=======
 
 ## GUI 3.27.1 LOCAL — published
 
 Published on 3 December 2026 through PR #53, main `6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f`, source tree `b96a9168754b1d3cd25d4ee4c7cef30d321b9fe8` (identical to reviewed head `34c679101be217123f9928a1fdb48b7f1ce538de`). All eleven review jobs passed in 47089221610 and all eleven main jobs in 47090159618. Coverage: 667 JavaScript and 139 Python cases on each of Node 22/24, 322 Chromium, 16 production/offline and 12 configured WebKit cases; production audit is clear. [Validation](local-output-volume-validation.md).
 
 Workflow 47090909206 signed and published the [immutable release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f), including manifest and signature. Archive: 20,309,291 bytes, SHA-256 `265b248fe7652b5a84e9f3cbc296eac48e640c0b0a6a131ba65f0668b5568247`. The existing public selector independently selected this exact signed commit, release and sequence with `public: visible`; only channel metadata was downloaded. The workflow also finished successfully, confirming `public: visible` at 11:06:42 UTC. Physical installation, local ALSA writes, fixed-input setup and hardware acceptance remain unobserved. This bookkeeping stays local for the next authorized source update and does not require another OTA.
->>>>>>> origin/main
 
 On 3 December 2026 the owner requested a volume hotfix: every TuneBox volume/mute control must affect only its own amplifier, including in the Squeezelite group. They explicitly rejected disabling those controls when MA/local-player information is missing. Read-only diagnostics identified the local PCM endpoint separately from the selected/default group and confirmed the independent HAT Digital Volume integer control. The candidate adds a local master-volume lane and quiet fixed-input handover; MA retains music, queue and group control. See [scope and deliberate root-manager update plan](local-output-volume.md). No live hardware write or MA configuration change has occurred. The previous READY approval did not cover this candidate. On 3 December 2026 the owner separately authorized it with “Pushen maar”. This covers the review branch, configured CI and scope fixes, merge and signed preview publication after all checks pass. It does not confirm physical acceptance or authorize direct hardware experiments.
 

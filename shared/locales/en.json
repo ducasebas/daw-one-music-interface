@@ -2709,9 +2709,6 @@
   "Configure local volume": "Configure local volume",
   "Volume and mute only control this TuneBox.": "Volume and mute only control this TuneBox.",
   "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.": "Unlock settings to edit groups or move music. The main volume control always belongs to this TuneBox.",
-<<<<<<< HEAD
-  "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs."
-=======
   "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.": "Updates start again from a bright screen: TuneBox now waits for the display to finish dimming before it installs.",
   "Change music source": "Change music source",
   "Change source": "Change source",
@@ -2780,5 +2777,4 @@
   "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.": "The screen stays dim during installation. It may briefly flicker, dim further or go dark while display services restart. Keep the power connected.",
   "Muted volume": "Muted volume",
   "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off."
->>>>>>> origin/main
 }
