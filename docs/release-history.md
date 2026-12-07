@@ -5,7 +5,7 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 ## GUI 3.28.6 RECOVERY — local candidate
 
-Candidate `2026.12.07-recovery.5`, cache 109, based on published 3.28.5. Requested by the owner on 7 December 2026: "Instelbaar dat ook footer automatisch kan verdwijnen. Default na 10 seconden. Omhoog halen is op plek van footer tikken." Also a menu bar that only slides up, rounder and clearer pulls, and better alignment of the visualizer and the right side of Now Playing. Scope in [update-3-28-6.md](update-3-28-6.md). Not yet approved for push or publication.
+Candidate `2026.12.07-recovery.5`, cache 109, based on published 3.28.5. Requested by the owner on 7 December 2026: "Instelbaar dat ook footer automatisch kan verdwijnen. Default na 10 seconden. Omhoog halen is op plek van footer tikken." Also a menu bar that only slides up, rounder and clearer pulls, and better alignment of the visualizer and the right side of Now Playing. Scope in [update-3-28-6.md](update-3-28-6.md). On 7 December 2026 the owner approved it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover any hardware experiment.
 
 ## GUI 3.28.5 RECOVERY — published
 
