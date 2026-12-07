@@ -82,7 +82,7 @@ function Cover({ index = 0, small = false }) {
     </div>
   );
 }
-import {startSkipHold,observeSkip,skipHoldMs} from '../shared/skip-hold.js';
+import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
   offline,
@@ -208,6 +208,9 @@ export function MusicShell({
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
   const skipView=observeSkip(skipHold,current,Date.now()),shown=skipView.display||current,skipLoading=skipView.loading;
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
+  // 3.28.4: every track change (also from the remote, a button or Music Assistant) gets the same guard against a stale report of the previous track.
+  const lastLive=useRef(current),liveKey=trackKey(current);
+  useEffect(()=>{const before=lastLive.current;lastLive.current=current;if(!skipHold){const hold=changeHold(before,current,Date.now());if(hold)setSkipHold(hold);}},[liveKey]);
   // 3.22: the number of songs waiting, as a badge on Queue (Music Assistant's full count, else the visible window).
   const queueCount=bluetoothActive?0:Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
   // 3.23: songs that keep playing or track radio add to the queue arrive with an animation and a short note.
@@ -232,7 +235,7 @@ export function MusicShell({
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
-  useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
+  useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:settleMs+100);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
   const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
   const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,localVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};

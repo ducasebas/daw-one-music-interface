@@ -22,3 +22,19 @@ test('skipping keeps the old cover with a loading ring until Music Assistant rep
  state=make(0);await page.waitForTimeout(1500);await expect(title).toHaveText('Second song');
  expect(events).toContain('next');
 });
+test('3.28.4: a skip from the remote or Music Assistant itself does not flash back to the previous cover either',async({page})=>{
+ const base=await(await page.request.get('/api/state')).json();
+ const make=index=>({...base,mode:'music-assistant',musicAssistant:{connected:true,status:'connected',playerId:'pi',controlEnabled:true,volumeLimit:40},playback:{...base.playback,connected:true,playerId:'pi',playing:true,position:5,observedAt:Date.now(),volume:20,capabilities:['volume_set'],index,
+  queue:[{id:'t1',title:'First song',artist:'A',album:'X',duration:200,artwork:art('a')},{id:'t2',title:'Second song',artist:'B',album:'Y',duration:180,artwork:art('b')}]}});
+ let state=make(0);
+ await page.addInitScript(()=>{window.EventSource=class{constructor(path){if(path==='/api/events')window.tbState=this;}close(){}addEventListener(){}removeEventListener(){}};});
+ await page.route('**/api/state',r=>r.fulfill({json:state}));
+ await page.route('**/api/artwork/**',r=>r.fulfill({contentType:'image/svg+xml',body:svg(r.request().url().endsWith('a')?'#c33':'#33c')}));
+ await page.goto(url);const title=page.locator('.m2-playing h2');await expect(title).toHaveText('First song');
+ const push=async s=>page.evaluate(v=>window.tbState.onmessage({data:JSON.stringify(v)}),s);
+ state=make(1);await push(state);await expect(title).toHaveText('Second song');
+ // Music Assistant briefly reports the previous track again, with less detail.
+ const stale=make(0);stale.playback.queue[0]={...stale.playback.queue[0],album:'',artwork:null};state=stale;await push(stale);
+ await page.waitForTimeout(800);await expect(title).toHaveText('Second song');
+ state=make(1);await push(state);await expect(title).toHaveText('Second song');
+});
