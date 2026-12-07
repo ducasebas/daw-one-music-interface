@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {ampStepFor} from '../shared/volume-curve.js';
 import assert from 'node:assert/strict';
 import {outputVolumeController,parseOutputVolume,outputRaw} from '../deploy/manager/output-volume.mjs';
 import {OutputVolume} from '../server/output-volume.js';
@@ -81,7 +82,7 @@ test('the manager handles local volume and mute while an unrelated device task i
 });
 test('MA outage, missing room inventory and a group edit never redirect or disable the local lane',async()=>{
  const f=outputFixture();await f.output.refresh();f.calls.length=0;f.music.status='disconnected';f.music.players=[];f.music.roomCommandBusy=true;
- await f.output.control({type:'volume',value:20,outputId:sessionId});await f.output.control({type:'mute',value:true,outputId:sessionId,sourceId:null});
+ await f.output.control({type:'volume',value:10,outputId:sessionId});await f.output.control({type:'mute',value:true,outputId:sessionId,sourceId:null});
  assert.equal(f.calls.length,2);assert.ok(f.calls.every(c=>c[0]==='manager'));assert.equal(f.output.status().supported,true);
 });
 test('fixed-input setup touches only the PCM-identified physical endpoint, after confirmed local attenuation',async()=>{
@@ -101,7 +102,7 @@ test('a configured group or an external volume redirect cannot be promoted to th
 test('a failed input migration stays at minimum and keeps local controls usable',async()=>{
  const f=outputFixture();await f.output.refresh();f.music.transport.savePlayerConfig=async()=>{throw Error('MA refused');};
  await assert.rejects(f.output.configureMusic(),/MA refused/);assert.equal(f.hardware().value,0);assert.equal(f.output.status().supported,true);assert.equal(f.output.status().setupRequired,true);
- await f.output.control({type:'volume',value:10});assert.equal(f.hardware().value,10);assert.equal(f.writes.length,0);
+ await f.output.control({type:'volume',value:10});assert.equal(f.hardware().value,ampStepFor(10),'3.28.3: the natural scale is translated to the manager step');assert.equal(f.writes.length,0);
 });
 test('a concurrent level increase cannot undo the minimum while the MA input changes',async()=>{
  const f=outputFixture();let release;f.music.transport.control=()=>new Promise(r=>release=r);

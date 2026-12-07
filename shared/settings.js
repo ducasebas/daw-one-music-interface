@@ -36,7 +36,8 @@ export const defaults = {
   animations: 'on',
   albumStories: 'on',
   // 3.26: the volume slider drags freely up to this level; above it only step by step (100 = no limit).
-  volumeDragLimit: 60,
+  // 3.28.3: on the natural volume scale 50 % is about −12 dB on the amplifier; above it only step by step.
+  volumeDragLimit: 50,
   muteVolume: 2,
   button: buttonSettings(),
 };

@@ -6,7 +6,8 @@ const value=page=>page.locator('.m2-player .touch-volume-slider').getAttribute('
 
 // Owner, 2 December 2026: "volume mag je niet voorbij een bepaalde waarde slepen, dan alleen stapsgewijs".
 test('the volume drags freely up to 60 % and above that only goes up one step at a time',async({page})=>{
- await prefs(page);await page.goto(url);
+ // 3.28.3: the default is 50 %; this test keeps a saved 60 %, as on the owner\'s TuneBox.
+ await prefs(page,{volumeDragLimit:60});await page.goto(url);
  const slider=page.locator('.m2-player .touch-volume-slider');await expect(slider).toBeVisible();
  await expect(page.locator('.m2-player .touch-volume')).toHaveAttribute('style',/--touch-volume-cap: ?60%/);
  const box=await slider.boundingBox(),y=box.y+box.height/2,start=await value(page),x=box.x+12+(box.width-24)*start/100;

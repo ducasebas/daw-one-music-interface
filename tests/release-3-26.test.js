@@ -14,10 +14,10 @@ test('the restart button in the power dialog sends the confirmation the manager 
  assert.doesNotThrow(()=>validateRequest({command:'reboot',args:{confirmed:true}}));
  assert.match(readFileSync('src/PowerControls.jsx','utf8'),/updates\.action\('reboot',\{confirmed:true\}\)/);
 });
-test('the safe volume level defaults to 60 % and accepts only the offered choices',()=>{
- assert.equal(defaults.volumeDragLimit,60);assert.equal(settings({}).volumeDragLimit,60);
+test('the safe volume level defaults to 50 % (3.28.3, natural scale) and accepts only the offered choices',()=>{
+ assert.equal(defaults.volumeDragLimit,50);assert.equal(settings({}).volumeDragLimit,50);
  for(const v of volumeDragLimits)assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,v);
- for(const v of [0,59,101,'60',null])assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,60);
+ for(const v of [0,59,101,'60',null])assert.equal(settings({volumeDragLimit:v}).volumeDragLimit,50);
  assert.ok(volumeDragLimits.includes(100),'No limit is a choice');
 });
 test('TouchVolume retains its drag safety boundary and configured limit',()=>{

@@ -1,4 +1,5 @@
 import {calibratedPresentation} from '../shared/presentation-timing.js';
+import {localVolumeLimit} from './volume-limit.js';
 import {bindPlaybackEvent,playbackResponseMatches} from '../shared/control-target.js';
 import {ApplianceHandoff} from './ApplianceHandoff.jsx';
 import {setLanguage} from '../shared/i18n.js';
@@ -467,7 +468,7 @@ function App() {
                 }
                 live={liveMusic}
                 limit={
-                  controlVolumeLimit(snapshot)
+                  localVolumeLimit(snapshot)
                 }
                 disabled={!volumeEnabled}
                 muteDisabled={
