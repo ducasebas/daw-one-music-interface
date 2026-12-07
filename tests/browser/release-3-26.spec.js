@@ -121,10 +121,11 @@ test('3.26.1: Bluetooth shows the cover Music Assistant finds for the song from 
  expect(asked[0]).toBe('title=Holocene&artist=Bon+Iver');
  await page.waitForTimeout(500);await page.screenshot({path:test.info().outputPath('bluetooth-art.png')});
 });
-test('3.26.1: a tap in the top band brings the hidden menu back, and the name stays faintly visible',async({page})=>{
+test('3.26.1/3.28.6: a tap in the top band brings the hidden menu back; the menu slides up without fading',async({page})=>{
  await prefs(page,{headerAutoHide:true});await page.goto(url);
  const shell=page.locator('.music2');await page.locator('.m2-header-pull').click();await expect(shell).toHaveAttribute('data-header','hidden');
- const brand=page.locator('.m2-header .m2-brand');await expect.poll(async()=>Number(await brand.evaluate(e=>getComputedStyle(e).opacity))).toBeGreaterThan(.3);
+ const brand=page.locator('.m2-header .m2-brand');await expect.poll(async()=>Number(await brand.evaluate(e=>getComputedStyle(e).opacity))).toBe(1);
+ await expect.poll(async()=>(await page.locator('.m2-header').boundingBox())?.y+((await page.locator('.m2-header').boundingBox())?.height??0)).toBeLessThanOrEqual(1);
  await page.mouse.click(420,30);await expect(shell).toHaveAttribute('data-header','shown');
 });
 test('3.28.3: the simple tone controls show what the EQ reads back, not an old saved Bass +3',async({page})=>{

@@ -2787,5 +2787,9 @@
   "Maximum {level}% reached": "Maximum {level}% reached",
   "Volume slider stays visible": "Volume slider stays visible",
   "After the last touch, the volume pop-up with the slider closes by itself.": "After the last touch, the volume pop-up with the slider closes by itself.",
-  "+{count} similar songs": "+{count} similar songs"
+  "+{count} similar songs": "+{count} similar songs",
+  "Hide the player bar when idle": "Hide the player bar when idle",
+  "After {seconds} s": "After {seconds} s",
+  "On Now Playing the player bar slides away; tap where it was to bring it back.": "On Now Playing the player bar slides away; tap where it was to bring it back.",
+  "Show player controls": "Show player controls"
 }

@@ -18,3 +18,18 @@
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside .m2-artwork-controls>*{flex:0 0 auto}
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside .m2-artwork-controls button{width:76px;min-height:60px;border-radius:16px}
 .music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets)) h2{-webkit-line-clamp:2}
+/* 3.28.6 (owner, 7 December 2026): with the visualizer on, align the right column with the cover.
+ * The action buttons stay in the text column under the seek bar (same compact 76x60 buttons as without visualizer);
+ * the visualizer fills the third column from the cover's top to its bottom instead of sitting under wide buttons. */
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets)){grid-template-columns:300px minmax(0,1fr) 460px;grid-template-rows:auto auto;align-content:center;row-gap:18px;column-gap:32px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>:is(.real-artwork,.m2-cover){grid-column:1;grid-row:1/3;align-self:center}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>.m2-track{grid-column:2;grid-row:1;align-self:end;min-width:0}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside{display:contents}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.m2-artwork-controls{grid-column:2;grid-row:2;align-self:start;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;gap:12px;width:auto}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.m2-artwork-controls>*{flex:0 0 auto}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.m2-artwork-controls button{width:76px;min-height:60px;border-radius:16px;padding:8px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>:not(.m2-artwork-controls){grid-column:3;grid-row:1/3;align-self:center;width:100%;height:300px;min-height:0;max-height:300px;overflow:hidden}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.real-audio{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.real-audio>:is(.audio-spectrum,.audio-meter-pair,.audio-light-bars){flex:1 1 auto;min-height:0;height:auto;max-height:100%}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets)) h2{-webkit-line-clamp:2}
+.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=true]:not(:has(.m2-video)):not(:has(>.np-widgets))>aside>.real-audio>.audio-meter-pair{align-items:center}

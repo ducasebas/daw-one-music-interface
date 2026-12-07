@@ -1,0 +1,32 @@
+/* 3.28.6 (owner, 7 December 2026): a cleaner Now Playing. The menu bar slides up and the player bar slides down when
+   idle, without fading; round, clear tabs bring them back. Only transform moves, so the GPU composites it. */
+.music2[data-panel="wall-16-10"]{overflow:hidden}
+
+/* Header: the whole bar slides up as one piece, no fade. */
+.music2[data-panel="wall-16-10"][data-header-layout=overlay]>.m2-header{will-change:transform}
+.music2[data-animations="on"][data-panel="wall-16-10"][data-header-layout=overlay]>.m2-header{transition:transform 420ms cubic-bezier(.2,.8,.2,1)}
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header{transform:translateY(calc(-100% - 4px));background:color-mix(in srgb,var(--background,#111) 92%,transparent);border-color:var(--divider);pointer-events:none}
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header>*,
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header>.m2-brand,
+.music2[data-panel="wall-16-10"][data-header-layout=overlay][data-header=hidden]>.m2-header>nav{opacity:1;transform:none;pointer-events:none}
+/* A tap in the top band brings the menu back (since 3.26.1). */
+.m2-header-catch{position:absolute;top:0;left:0;right:0;height:72px;z-index:34}
+
+/* Player bar: slides down out of view; the empty band where it was is one large tap target. */
+/* No will-change here: it would make the bar the containing block of the fixed volume pop-up and move it out of place. */
+.music2[data-animations="on"][data-panel="wall-16-10"]>.m2-player{transition:transform 460ms cubic-bezier(.2,.8,.2,1)}
+.music2[data-panel="wall-16-10"][data-footer=hidden]>.m2-player{transform:translateY(calc(100% + 48px))}
+.m2-footer-pull{position:absolute;left:0;right:0;bottom:0;height:178px;z-index:36;display:flex;align-items:flex-end;justify-content:center;padding:0 0 22px;margin:0;border:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important;color:inherit}
+.music2[data-animations="on"] .m2-footer-pull>.m2-edge-pull{animation:tb-pull-in 420ms cubic-bezier(.2,.8,.2,1) 200ms backwards}
+@keyframes tb-pull-in{from{transform:translateY(24px);opacity:0}}
+
+/* Both tabs: a round pill with a bold chevron, clearly a handle. */
+.music2 .m2-edge-pull{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:160px;height:44px;min-height:0!important;padding:0;border-radius:999px!important;border:2px solid color-mix(in srgb,var(--text,#eee) 30%,transparent)!important;background:color-mix(in srgb,var(--surface,#1b2022) 90%,transparent)!important;color:var(--text,#eee)!important;opacity:1!important;box-shadow:0 6px 18px rgb(0 0 0/.35)!important;--icon-stroke:2.6}
+.music2 .m2-edge-pull .tb-icon{width:30px;height:30px;transition:transform 260ms ease}
+.music2 .m2-edge-pull[data-direction=up] .tb-icon{transform:rotate(180deg)}
+.music2 .m2-edge-pull:active,.m2-footer-pull:active>.m2-edge-pull{border-color:var(--accent)!important;color:var(--accent)!important}
+.music2 button.m2-header-pull.m2-edge-pull{position:absolute;left:50%;transform:translateX(-50%);z-index:40;top:12px}
+.music2[data-header=shown] button.m2-header-pull.m2-edge-pull{top:112px;height:40px}
+.music2 .m2-header-pull.m2-edge-pull .m2-header-pull-icon{transform:none}
+.music2 .m2-header-pull.m2-edge-pull[data-direction=up] .m2-header-pull-icon{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){.music2 .m2-header,.music2>.m2-player,.music2 .m2-edge-pull,.music2 .m2-edge-pull .tb-icon{transition:none!important;animation:none!important}}

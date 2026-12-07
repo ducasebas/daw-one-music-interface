@@ -57,6 +57,7 @@ import "./release-3-26.css";
 import "./touch-browse.css";
 import "./footer-readability.css";
 import "./volume-popup.css";
+import "./autohide.css";
 import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {

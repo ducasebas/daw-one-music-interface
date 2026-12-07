@@ -172,6 +172,21 @@ export function MusicShell({
   const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(false);if(autoHideHeader)headerTimer.current=setTimeout(()=>setHeaderHidden(true),headerHideMs);},[autoHideHeader]);
   const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(true);},[]);
   useEffect(()=>{showHeader();return()=>clearTimeout(headerTimer.current);},[showHeader]);
+  // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
+  // it was brings it back. It never hides while the volume pop-up is open, and comes back for a message.
+  const footerHideSeconds=Number.isInteger(prefs.footerAutoHide)?prefs.footerAutoHide:10;
+  const autoHideFooter=wall&&page==='playing'&&startupReady&&!sleeping&&footerHideSeconds>0;
+  const [footerHidden,setFooterHidden]=useState(false),footerTimer=useRef(null);
+  // Restarting the idle time on a touch must not re-render the shell: a render in the middle of a volume drag
+  // would disturb the slider, so only the timer is reset while the bar is already visible.
+  const armFooter=useCallback(()=>{
+   clearTimeout(footerTimer.current);if(!autoHideFooter)return;
+   const arm=()=>{footerTimer.current=setTimeout(()=>{if(document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
+  },[autoHideFooter,footerHideSeconds]);
+  const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
+  },[armFooter]);
+  useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
+  useEffect(()=>{if(message||notice||offline)showFooter();},[message,notice,offline]);
   const prompted=useRef(false);
   useEffect(()=>{const manager=deviceUpdates?.info?.manager;if(!prompted.current&&manager?.managed&&!manager.simulated&&manager.setupComplete===false){prompted.current=true;setSettingsPage(13);setPage("settings");}},[deviceUpdates?.info?.manager?.managed,deviceUpdates?.info?.manager?.setupComplete]);
   const [favorites, setFavorites] = useState(() => {
@@ -381,7 +396,7 @@ export function MusicShell({
       data-panel={wall ? "wall-16-10" : "legacy-wide"}
       onContextMenu={e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();}}
       onDragStart={e=>{if(e.target.tagName==='IMG')e.preventDefault();}}
-      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:undefined}
+      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:autoHideFooter&&!footerHidden?armFooter:undefined}
       onPointerUpCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();endWakeHold();}:undefined}
       onPointerCancelCapture={sleeping ? ()=>endWakeHold():undefined}
       onClickCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();}:undefined}
@@ -389,6 +404,7 @@ export function MusicShell({
       data-theme={theme.id}
       data-page={page}
       data-header={autoHideHeader&&headerHidden?"hidden":"shown"}
+      data-footer={autoHideFooter&&footerHidden?"hidden":"shown"}
       data-header-mode={autoHideHeader?"auto":"fixed"}
       data-header-layout={overlayHeader?"overlay":"flow"}
       data-performance={prefs.presentationProfile||(prefs.lowPower?"pi3":"standard")}
@@ -424,7 +440,8 @@ export function MusicShell({
         onComplete={setStartupReady}
       />
       <StartupJoin active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
-      {autoHideHeader&&<button className="m2-header-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="back" size={30} className="m2-header-pull-icon"/></button>}
+      {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();showHeader();}}/>}
+      {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
       <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
@@ -846,7 +863,8 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined}>
+      {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onClick={showFooter}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"

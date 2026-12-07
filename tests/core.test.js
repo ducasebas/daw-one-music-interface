@@ -177,6 +177,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       volumeDragLimit: 60,
     muteVolume: 2,
     volumePopupMs: 2500,
+    footerAutoHide: 10,
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       widgets: ["clock", "upnext", "source"],
