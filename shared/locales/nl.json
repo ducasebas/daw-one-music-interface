@@ -2787,5 +2787,9 @@
   "Maximum {level}% reached": "Maximum {level}% bereikt",
   "Volume slider stays visible": "Volumeschuif blijft zichtbaar",
   "After the last touch, the volume pop-up with the slider closes by itself.": "Na de laatste aanraking sluit de volume-pop-up met de schuif vanzelf.",
-  "+{count} similar songs": "+{count} vergelijkbare nummers"
+  "+{count} similar songs": "+{count} vergelijkbare nummers",
+  "Hide the player bar when idle": "Spelerbalk verbergen bij inactiviteit",
+  "After {seconds} s": "Na {seconds} s",
+  "On Now Playing the player bar slides away; tap where it was to bring it back.": "Op Nu spelen schuift de spelerbalk weg; tik op de plek waar hij stond om hem terug te halen.",
+  "Show player controls": "Spelerbalk tonen"
 }

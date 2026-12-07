@@ -40,9 +40,12 @@ export const defaults = {
   muteVolume: 2,
   // 3.28.5: how long the volume pop-up stays after the last touch.
   volumePopupMs: 2500,
+  // 3.28.6: the Now Playing player bar slides away after this many idle seconds (0 = never).
+  footerAutoHide: 10,
   button: buttonSettings(),
 };
 export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
+export const footerAutoHideSeconds=Object.freeze([0,5,10,20,30,60]);
 export const volumePopupDurations=Object.freeze([1500,2500,4000,6000]);
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
@@ -62,6 +65,7 @@ export function settings(input = {}) {
     albumStories: input.albumStories === 'off' ? 'off' : 'on',
     volumeDragLimit: volumeDragLimits.includes(input.volumeDragLimit) ? input.volumeDragLimit : defaults.volumeDragLimit,
     muteVolume: Number.isInteger(input.muteVolume)&&input.muteVolume>=0&&input.muteVolume<=10?input.muteVolume:defaults.muteVolume,
+    footerAutoHide: footerAutoHideSeconds.includes(input.footerAutoHide) ? input.footerAutoHide : defaults.footerAutoHide,
     volumePopupMs: volumePopupDurations.includes(input.volumePopupMs) ? input.volumePopupMs : defaults.volumePopupMs,
     button: buttonSettings(input.button),
     widgets: widgetSelection(input.widgets),

@@ -53,6 +53,7 @@ const paths = {
   mute: "M3 9h4l5-5v16l-5-5H3ZM17 9l5 6M22 9l-5 6",
   infinity: "M7.5 8C5 8 3 9.8 3 12s2 4 4.5 4c3.5 0 5.5-8 9-8 2.5 0 4.5 1.8 4.5 4s-2 4-4.5 4c-3.5 0-5.5-8-9-8Z",
   back: "M15 4l-8 8 8 8",
+  chevron: "M5 9l7 7 7-7",
   close: "M6 6l12 12M18 6L6 18",
   expand: "M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6",
   backspace: "M9 5h12v14H9L2 12ZM12 9l6 6M18 9l-6 6",
