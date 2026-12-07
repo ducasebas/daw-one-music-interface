@@ -795,8 +795,11 @@ export function MusicShell({
               <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} back={snapshot.mode==='music-assistant'&&shown.id!=='none'?<AlbumBack track={shown} open={coverFlipped}/>:null} flipped={coverFlipped} onFlip={setCoverFlipped}/>
             )}
             <div className="m2-track">
-              <button className="source-caption" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"MUSIC ASSISTANT")} · {tr("Change source")}</button>
-              {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
+              {/* 3.28.4: source and radio as one quiet line above the title (owner, 7 December 2026: cleaner and better aligned). */}
+              <div className="np-source-row">
+                <button className="source-caption source-chip" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}><Icon name={spotifyActive?"speaker":source==='none'?"more":"library"} size={20}/><span>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"Music Assistant")}</span><Icon name="back" size={16} className="source-chip-arrow"/></button>
+                {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
+              </div>
               <TrackText as="h2" text={tr(shown.title)} kind="title"/>
               {spotifyActive&&!snapshot.spotify?.connected&&<p>{tr('Open Spotify on your phone and choose TuneBox in the device list.')}</p>}
               {source==='none'&&<button className="source-caption" onClick={()=>setSourceOpen(true)}>{tr("Choose a music source")}</button>}
