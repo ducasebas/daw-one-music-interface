@@ -604,3 +604,4 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 import './sources.css';
+import './now-playing-clean.css';

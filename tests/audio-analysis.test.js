@@ -117,3 +117,11 @@ test('the HTTP API refuses to switch a suspended measurement on, after the usual
   const state=await(await fetch(origin+'/api/state')).json();assert.equal(state.audioSuspended,true);
  }finally{child.kill();}
 });
+test('3.28.4: light bars analyse at most ten times a second; the full spectrum keeps every packet',async()=>{
+ make('running');const engine=new AudioAnalysis({reader,directory:nativeDir,playerId:mac,stateDir:join(nativeDir,'light-state')});
+ const count=async light=>{make('running');const seen=new Set();for(let i=0;i<100&&!engine.get({watch:true,light,selectedId:mac}).measurement;i++)await new Promise(r=>setTimeout(r,20));const end=Date.now()+2000;while(Date.now()<end){const data=engine.get({watch:true,light,selectedId:mac});if(data.measurement)seen.add(data.measurement.capturedAt);await new Promise(r=>setTimeout(r,5));}return seen.size;};
+ try{engine.setEnabled(true);
+  const light=await count(true);engine.stop();await new Promise(r=>setTimeout(r,2100));const full=await count(false);
+  assert.ok(light>=12&&light<=22,`light analyses in 2 s: ${light}`);assert.ok(full>light*1.5,`full ${full} vs light ${light}`);
+ }finally{engine.close();}
+});

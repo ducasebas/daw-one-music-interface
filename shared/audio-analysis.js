@@ -1,4 +1,6 @@
 export const FFT_SIZE=4096,DB_FLOOR=-96,BAND_COUNT=32;
+/** 3.28.4: the light bars analyse at most ten times a second instead of every packet (about 30 per second). */
+export const lightAnalysisMs=100,LIGHT_BARS=12;
 export const bandEdges=Object.freeze(Array.from({length:BAND_COUNT+1},(_,i)=>20*Math.pow(1000,i/BAND_COUNT)));
 export const amplitudeDb=value=>value>0?Math.max(DB_FLOOR,Math.min(0,20*Math.log10(value))):DB_FLOOR;
 /** Stereo power spectrum, not L+R folding: out-of-phase music must remain visible. */

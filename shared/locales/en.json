@@ -2778,5 +2778,6 @@
   "Muted volume": "Muted volume",
   "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.",
   "The EQ was changed under Advanced. These controls take over only when you change them here.": "The EQ was changed under Advanced. These controls take over only when you change them here.",
-  "The volume uses a natural scale: the lower half is finely adjustable and normal listening sits around the middle. Your current level is kept. The tone controls show what the EQ really does, and album facts are ready when you turn the cover.": "The volume uses a natural scale: the lower half is finely adjustable and normal listening sits around the middle. Your current level is kept. The tone controls show what the EQ really does, and album facts are ready when you turn the cover."
+  "Light bars": "Light bars",
+  "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.": "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps."
 }

@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {existsSync,readFileSync,mkdirSync,writeFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
-import {FFT_SIZE} from '../shared/audio-analysis.js';
+import {FFT_SIZE,lightAnalysisMs} from '../shared/audio-analysis.js';
 import {LatestPcmAnalysis} from './pcm-analysis-worker-client.js';
 export class PcmPackets{
  constructor(){this.buffer=Buffer.alloc(0);}
@@ -40,6 +40,8 @@ export class AudioAnalysis{
   child.stdout.on('data',chunk=>{if(this.child!==child)return;const packet=packets.push(chunk);if(!packet)return;this.lastPacket=Date.now();
    if(packet.status!==2){this.analysisEpoch++;this.latest=null;this.change(statuses[packet.status]);return;}
    const now=Date.now();if(packet.sourceTime*1000>now+2000||now-packet.sourceTime*1000>3000){this.analysisEpoch++;this.latest=null;this.change('stale');return;}
+   // 3.28.4: light bars need far fewer analyses; skipped packets cost only the read.
+   if(now<(this.lightUntil||0)&&now-(this.lastSubmit||0)<lightAnalysisMs)return;this.lastSubmit=now;
    if(!this.analysis)this.analysis=new LatestPcmAnalysis({onResult:(data,context)=>{
     if(this.child!==child||context.epoch!==this.analysisEpoch||Number(process.hrtime.bigint())/1e6-context.capturedMonotonicMs>=750)return;
     this.lastSampleRate=data.sampleRate;
@@ -50,9 +52,9 @@ export class AudioAnalysis{
   const failed=()=>{if(this.child===child){this.child=null;this.analysisEpoch++;this.analysis?.close();this.analysis=null;this.latest=null;this.change('reader-error');}};child.on('error',failed);child.on('exit',failed);
  }
  stop(status='inactive'){const child=this.child;this.child=null;this.analysisEpoch++;this.analysis?.close();this.analysis=null;if(child){child.kill('SIGTERM');const kill=setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');},500);kill.unref();child.once('exit',()=>clearTimeout(kill));}this.latest=null;this.demandUntil=0;this.change(this.enabled?status:'disabled');}
- get({watch=false,awake=true,selectedId,spectrum=true}={}){
+ get({watch=false,awake=true,selectedId,spectrum=true,light=false}={}){
   if(!awake&&this.child)this.stop('sleeping');
-  if(watch&&awake&&this.enabled&&this.configured){this.demandUntil=Date.now()+3000;if(spectrum)this.spectrumUntil=this.demandUntil;this.start();}
+  if(watch&&awake&&this.enabled&&this.configured){this.demandUntil=Date.now()+3000;if(spectrum)this.spectrumUntil=this.demandUntil;this.lightUntil=light?this.demandUntil:0;this.start();}
   const fresh=this.child&&Date.now()-this.lastPacket<750;
   const measurementFresh=this.latest&&Number(process.hrtime.bigint())/1e6-this.latest.capturedMonotonicMs<750;
   const status=!this.configured?'not-configured':!this.enabled?'disabled':!awake?'sleeping':this.child&&(!fresh||['pcm','silence'].includes(this.status)&&!measurementFresh)&&Date.now()-this.startedAt>750?'stale':this.status;

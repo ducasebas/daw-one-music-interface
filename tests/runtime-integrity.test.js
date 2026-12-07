@@ -189,3 +189,14 @@ test('3.24: the updater installs in steps: a 900 MHz cap, a pause after each hea
  assert.ok(pauses.some(i=>i>prepare&&i<display),'a pause before activation');
  assert.match(readFileSync('server/manual-update.js','utf8'),/if\(paused\)await this\.sleep\(3000\);/);
 });
+test('candidates after installed 3.28.3 take the light path: no host file or manager dependency changes',()=>{
+ const before=JSON.parse(readFileSync('tests/fixtures/ota-3.28.3/host-payload.json','utf8')),root=mkdtempSync(join(tmpdir(),'tunebox-3283-plan-'));
+ try{
+  for(const d of ['deploy','shared','server'])symlinkSync(join(process.cwd(),d),join(root,d));
+  const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
+  writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
+  const plan=maintenancePlan(before,systemPayload(root));
+  assert.equal(plan.kind,'none',`changed host files: ${plan.changed?.join(', ')}`);
+  assert.equal(readFileSync('deploy/update-appliance.sh','utf8'),readFileSync('tests/fixtures/ota-3.28.3/update-appliance.sh','utf8'));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

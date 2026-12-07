@@ -82,7 +82,8 @@ function Cover({ index = 0, small = false }) {
     </div>
   );
 }
-import {startSkipHold,observeSkip,skipHoldMs} from '../shared/skip-hold.js';
+import {useFooterFlip} from './footer-flip.js';
+import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
   offline,
@@ -208,6 +209,12 @@ export function MusicShell({
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
   const skipView=observeSkip(skipHold,current,Date.now()),shown=skipView.display||current,skipLoading=skipView.loading;
   useEffect(()=>{if(skipView.hold!==skipHold)setSkipHold(skipView.hold);},[skipView.hold,skipHold]);
+  // 3.28.4: every track change (also from the remote, a button or Music Assistant) gets the same guard against a stale report of the previous track.
+  const lastLive=useRef(current),liveKey=trackKey(current);
+  // 3.28.4: footer buttons glide to their new place between the full and the compact layout.
+  const footerRef=useRef(null),footerLayout=wall&&page!=='playing'?'compact':'full';
+  useFooterFlip(footerRef,footerLayout,prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
+  useEffect(()=>{const before=lastLive.current;lastLive.current=current;if(!skipHold){const hold=changeHold(before,current,Date.now());if(hold)setSkipHold(hold);}},[liveKey]);
   // 3.22: the number of songs waiting, as a badge on Queue (Music Assistant's full count, else the visible window).
   const queueCount=bluetoothActive?0:Number.isInteger(playback?.upcoming)?playback.upcoming:Math.max(0,(playback?.queue?.length||0)-1-(playback?.index||0));
   // 3.23: songs that keep playing or track radio add to the queue arrive with an animation and a short note.
@@ -232,7 +239,7 @@ export function MusicShell({
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
-  useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
+  useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:settleMs+100);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
   const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
   const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,localVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
@@ -321,7 +328,8 @@ export function MusicShell({
   async function toggleVisualizer(){
     if(visualizerWorking.current)return;visualizerWorking.current=true;setVisualizerPending(true);
     try{
-    const next=prefs.visualizer==='off'?'spectrum':prefs.visualizer==='spectrum'?'meters':'off';
+    // 3.28.4: the light bars come first (owner: lighter, simply moving bars).
+    const next=prefs.visualizer==='off'?'light':prefs.visualizer==='light'?'spectrum':prefs.visualizer==='spectrum'?'meters':'off';
     update('artwork','cover');
     if(next!=='off'&&!offline){
       try{
@@ -788,8 +796,11 @@ export function MusicShell({
               <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} back={snapshot.mode==='music-assistant'&&shown.id!=='none'?<AlbumBack track={shown} open={coverFlipped}/>:null} flipped={coverFlipped} onFlip={setCoverFlipped}/>
             )}
             <div className="m2-track">
-              <button className="source-caption" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"MUSIC ASSISTANT")} · {tr("Change source")}</button>
-              {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
+              {/* 3.28.4: source and radio as one quiet line above the title (owner, 7 December 2026: cleaner and better aligned). */}
+              <div className="np-source-row">
+                <button className="source-caption source-chip" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}><Icon name={spotifyActive?"speaker":source==='none'?"more":"library"} size={20}/><span>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"Music Assistant")}</span><Icon name="back" size={16} className="source-chip-arrow"/></button>
+                {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
+              </div>
               <TrackText as="h2" text={tr(shown.title)} kind="title"/>
               {spotifyActive&&!snapshot.spotify?.connected&&<p>{tr('Open Spotify on your phone and choose TuneBox in the device list.')}</p>}
               {source==='none'&&<button className="source-caption" onClick={()=>setSourceOpen(true)}>{tr("Choose a music source")}</button>}
@@ -808,7 +819,7 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
@@ -839,7 +850,7 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer className="m2-player" data-wall-volume={wall||undefined}>
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -877,7 +888,7 @@ export function MusicShell({
               command({ type: playback.playing ? "pause" : "play" })
             }
           >
-            <Icon name={playback.playing ? "pause" : "play"} />
+            <Icon key={playback.playing?"pause":"play"} className="m2-play-icon" name={playback.playing ? "pause" : "play"} />
           </button>
           <button
             aria-label={tr("Volgend nummer")} aria-busy={pendingAction==='next'}
@@ -890,6 +901,7 @@ export function MusicShell({
         <div
           className="m2-player-status"
           role="status"
+          data-message={message||notice?'shown':undefined}
           data-feedback={
             offline || notice || device.faults.length
               ? "attention"

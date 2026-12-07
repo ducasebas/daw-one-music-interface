@@ -1,9 +1,9 @@
 /** Local analysis frames use one live feed; HTTP remains the compatible, bounded fallback. */
-export function connectAudio({active=true,paused=false,spectrum=true,onAudio},environment=globalThis){
+export function connectAudio({active=true,paused=false,spectrum=true,light=false,onAudio},environment=globalThis){
  const document=environment.document,now=()=>environment.performance?.now?.()??environment.Date.now();
  const requests=new Map();
  let stopped=false,epoch=0,watch=true,stream=null,pollTimer=null,renewTimer=null,deadline=null,watchdog=null,retryAt=0,lastMessage=0,latest=null;
- const watchUrl=()=>'/api/audio?watch=1'+(spectrum?'':'&spectrum=0');
+ const watchUrl=()=>'/api/audio?watch=1'+(spectrum?'':'&spectrum=0')+(light?'&light=1':'');
  const emit=value=>{latest=typeof value.enabled==='boolean'?value:{...latest,...value};onAudio(latest);};
  const allowed=value=>value?.enabled===true&&value?.configured===true&&(!paused||value.matchesSelected===false);
  const current=own=>!stopped&&epoch===own&&active&&!document?.hidden;

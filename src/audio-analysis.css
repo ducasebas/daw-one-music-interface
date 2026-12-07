@@ -9,3 +9,7 @@
 [data-meter=dots] .audio-band{stroke:var(--bg);stroke-dasharray:2 3;stroke-width:2}
 @media(prefers-reduced-motion:reduce){.audio-band,.audio-meter-pair line{transition:none}}
 .audio-settings-controls>.update-toggle{min-height:44px}
+/* 3.28.4: light bars — twelve plain bars that only scale (composited), updated about 15 times a second. */
+.audio-light-bars{display:flex;align-items:flex-end;gap:10px;width:100%;height:212px;min-height:160px;padding:0 4px;box-sizing:border-box}
+.audio-light-bars span{flex:1 1 0;height:100%;border-radius:8px 8px 3px 3px;background:var(--accent,#c5a466);transform-origin:50% 100%;transform:scaleY(max(.03,var(--level,0)));will-change:transform;opacity:.9}
+.audio-light-bars span.unresolved{opacity:.25}
