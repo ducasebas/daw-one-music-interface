@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+
+## GUI 3.28.3 RECOVERY (hotfix) — approved
+
+The scope is in [hotfix-3-28-3.md](hotfix-3-28-3.md): a natural local volume scale without a level change on update, tone read-back, and preloaded album facts. On 7 December 2026 the owner asked for it to be built as a hotfix ("ja bouw dit als hotfix inderdaad!"). On 7 December 2026 the owner approved pushing it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover hardware experiments or physical confirmations.
 ## GUI 3.28.2 RECOVERY — publication approved
 
 On 6 December 2026, after the completed local hotfix and validation were presented, the owner replied “Pushen”. This approves the reviewed GUI 3.28.2 candidate (`2026.12.06-recovery.1`, cache 105; local implementation `5b47d3c4bdd2e333d06931f4678c9de2f8212e31`), its review branch, configured CI and fixes within scope, squash merge and signed preview publication after all configured checks pass. No new PD request, voltage change, physical experiment or automatic startup opt-in is authorized.

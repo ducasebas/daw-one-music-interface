@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {ampPercent} from '../shared/volume-curve.js';
 import assert from 'node:assert/strict';
 import {createServer as httpServer} from 'node:http';
 import {createServer as ipcServer} from 'node:net';
@@ -21,9 +22,9 @@ test('the real event API controls only the local ALSA lane with MA offline, read
  const token=(await(await fetch(base+'/api/updates')).json()).controlToken;
  const post=(path,body,nonce=false)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(nonce?{'X-TuneBox-Control':token}:{})},body:JSON.stringify(body)});
  const pin=await post('/api/security/set-pin',{pin:'849261',confirmation:'849261'},true);assert.equal(pin.status,200);
- const changed=await post('/api/event',{type:'volume',value:15,target:{playerId:'remote',revision:'b'.repeat(64)},outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(changed.status,200);
- state=await changed.json();assert.equal(state.outputVolume.value,15);assert.equal(state.playback.volume,15);assert.equal(state.musicAssistant.controlEnabled,false);
- const muted=await post('/api/event',{type:'mute',value:true,outputId:'old',sourceId:'old'});assert.equal(muted.status,200);state=await muted.json();assert.equal(raw,outputRaw(2));assert.equal(state.outputVolume.value,2);assert.equal(state.outputVolume.muted,true);
+ const changed=await post('/api/event',{type:'volume',value:12,target:{playerId:'remote',revision:'b'.repeat(64)},outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(changed.status,200);
+ state=await changed.json();assert.equal(state.outputVolume.value,12);assert.equal(state.playback.volume,12);assert.equal(state.musicAssistant.controlEnabled,false);
+ const muted=await post('/api/event',{type:'mute',value:true,outputId:'old',sourceId:'old'});assert.equal(muted.status,200);state=await muted.json();assert.equal(raw,outputRaw(2));assert.equal(state.outputVolume.value,ampPercent(2));assert.equal(state.outputVolume.muted,true);
  const adjusted=await post('/api/event',{type:'volume',value:3,outputId:state.outputVolume.sessionId,sourceId:null});assert.equal(adjusted.status,200);state=await adjusted.json();assert.equal(state.outputVolume.value,3);assert.equal(state.outputVolume.muted,false);
  assert.equal((await post('/api/event',{type:'volume',value:15,outputId:'old'})).status,409);
  assert.equal((await post('/api/output/setup',{confirmed:true})).status,403);

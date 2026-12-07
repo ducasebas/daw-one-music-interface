@@ -1,4 +1,5 @@
 import {SongRadio,TrackRadioBadge,trackRadioOn} from './SongRadio.jsx';
+import {localVolumeLimit} from './volume-limit.js';
 import {PhysicalPowerFeedback} from './PowerControls.jsx';
 import {DevicePreparation} from './DevicePreparation.jsx';
 import {QueueResume} from './QueueResume.jsx';
@@ -234,7 +235,7 @@ export function MusicShell({
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
   const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
-  const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,controlVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
+  const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,localVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
   const requestVolume=value=>{setMuteTarget(null);volumeRequests.request(value);};
   const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
   useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
@@ -940,7 +941,7 @@ export function MusicShell({
           target={volumeRequests.target}
           onValue={requestVolume}
           disabled={!canVolume}
-          limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
+          limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,localVolumeLimit(snapshot)):localVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
           step={1}
           dragLimit={prefs.volumeDragLimit??60}

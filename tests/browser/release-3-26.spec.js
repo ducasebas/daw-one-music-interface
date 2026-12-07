@@ -6,7 +6,8 @@ const value=page=>page.locator('.m2-player .touch-volume-slider').getAttribute('
 
 // Owner, 2 December 2026: "volume mag je niet voorbij een bepaalde waarde slepen, dan alleen stapsgewijs".
 test('the volume drags freely up to 60 % and above that only goes up one step at a time',async({page})=>{
- await prefs(page);await page.goto(url);
+ // 3.28.3: the default is 50 %; this test keeps a saved 60 %, as on the owner\'s TuneBox.
+ await prefs(page,{volumeDragLimit:60});await page.goto(url);
  const slider=page.locator('.m2-player .touch-volume-slider');await expect(slider).toBeVisible();
  await expect(page.locator('.m2-player .touch-volume')).toHaveAttribute('style',/--touch-volume-cap: ?60%/);
  const box=await slider.boundingBox(),y=box.y+box.height/2,start=await value(page),x=box.x+12+(box.width-24)*start/100;
@@ -123,4 +124,17 @@ test('3.26.1: a tap in the top band brings the hidden menu back, and the name st
  const shell=page.locator('.music2');await page.locator('.m2-header-pull').click();await expect(shell).toHaveAttribute('data-header','hidden');
  const brand=page.locator('.m2-header .m2-brand');await expect.poll(async()=>Number(await brand.evaluate(e=>getComputedStyle(e).opacity))).toBeGreaterThan(.3);
  await page.mouse.click(420,30);await expect(shell).toHaveAttribute('data-header','shown');
+});
+test('3.28.3: the simple tone controls show what the EQ reads back, not an old saved Bass +3',async({page})=>{
+ await prefs(page,{sound:{preset:'warm',bass:3,treble:0,loudness:false}});
+ // A warm EQ with Bass 0, as read back on the owner's TuneBox; the saved tone still says Bass +3.
+ const freqs=[20,32,50,80,125,200,315,500,800,1250,2000,3150,5000,8000,16000],warm=hz=>hz<250?0:hz<1000?-1:hz<4000?-2:-3,sets=[];
+ const controls=[{id:22,name:'Equalizer',type:'ENUMERATED',min:0,max:1,value:0,options:[{value:0,label:'On'},{value:1,label:'Off'}]},...freqs.map((hz,i)=>({id:i+2,name:String(hz).padStart(5,'0')+' Hz',type:'INTEGER',min:-15,max:15,value:warm(hz)})),{id:23,name:'Channel Left Gain',type:'INTEGER',min:-110,max:0,value:-9},{id:24,name:'Channel Right Gain',type:'INTEGER',min:-110,max:0,value:-9}];
+ await page.route('**/api/device',async r=>{const body=r.request().postDataJSON();if(body.command==='dsp')return r.fulfill({json:{supported:true,card:'LouderRaspberry',controls,faults:[]}});if(body.command==='dsp-set'){sets.push(body.args.controls);return r.fulfill({json:{supported:true,card:'LouderRaspberry',controls,faults:[]}});}return r.continue();});
+ await page.goto(url);await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
+ await page.locator('.settings-categories').getByRole('button',{name:'Audio',exact:true}).click();
+ const bass=page.locator('.simple-sound').getByRole('slider',{name:'Bass',exact:true});await expect(bass).toBeVisible({timeout:8000});
+ await expect(bass).toHaveValue('0');
+ await expect(page.locator('.settings-hub-v2')).not.toHaveAttribute('data-savebar','true');
+ expect(sets).toEqual([]);
 });

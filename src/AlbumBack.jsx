@@ -7,12 +7,29 @@ const fmt=s=>Number.isFinite(s)&&s>0?`${Math.floor(s/60)}:${String(Math.floor(s%
 /** 3.20: the back of the cover on Now Playing. Facts come from Music Assistant's metadata (album year, type,
  * label, description; artist biography). It reads them only once the cover is turned over, and shows what the
  * song itself tells when Music Assistant has nothing more. */
+/** 3.28.3 (owner, 7 December 2026): the facts are fetched quietly a few seconds after a song starts, so they are
+ * there at once when the cover is turned. A small memory keeps the last songs; nothing is fetched while hidden. */
+export const albumPreloadMs=6000;
+const remembered=new Map();
+const aboutKey=key=>key+'|'+(getLanguage()==='nl'?'nl':'en');
+function loadAbout(key){
+ const id=aboutKey(key);if(remembered.has(id))return remembered.get(id);
+ const job=fetch('/api/library/about?key='+encodeURIComponent(key)+'&lang='+(getLanguage()==='nl'?'nl':'en'),{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(v=>v?.about||null).catch(()=>{remembered.delete(id);return null;});
+ remembered.set(id,job);while(remembered.size>24)remembered.delete(remembered.keys().next().value);
+ return job;
+}
 export function AlbumBack({track,open}){
  const key=track?.mediaKey,[about,setAbout]=useState(null),[state,setState]=useState('idle'),current=useRef(key);current.current=key;
  useEffect(()=>{setAbout(null);setState('idle');},[key]);
+ // Preload: a few seconds after the song appears, quietly, while the screen is visible.
+ useEffect(()=>{
+  if(!key)return;
+  const timer=setTimeout(()=>{if(document.hidden)return;loadAbout(key).then(v=>{if(current.current===key){setAbout(v);setState('done');}});},albumPreloadMs);
+  return()=>clearTimeout(timer);
+ },[key]);
  useEffect(()=>{
   if(!open||!key||state!=='idle')return;setState('loading');
-  fetch('/api/library/about?key='+encodeURIComponent(key)+'&lang='+(getLanguage()==='nl'?'nl':'en'),{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(v=>{if(current.current===key){setAbout(v?.about||null);setState('done');}}).catch(()=>{if(current.current===key)setState('done');});
+  loadAbout(key).then(v=>{if(current.current===key){setAbout(v);setState('done');}});
  },[open,key,state]);
  const album=about?.album||{},artist=about?.artist||{},genres=about?.genres?.length?about.genres:(track?.genres||[]).slice(0,4);
  const line=[album.year,types[album.type]&&tr(types[album.type]),album.label].filter(Boolean).join(' · ');

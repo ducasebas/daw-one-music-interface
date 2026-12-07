@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {ampPercent} from '../shared/volume-curve.js';
 import assert from 'node:assert/strict';
 import {outputVolumeController,outputRaw} from '../deploy/manager/output-volume.mjs';
 import {OutputVolume} from '../server/output-volume.js';
@@ -66,7 +67,7 @@ test('new user mute parameters are bounded and cannot be used to set arbitrary v
 });
 test('the backend uses the configured local attenuation and a volume gesture explicitly unmutes without any MA call',async()=>{
  const f=fixture(),calls=[];const output=new OutputVolume({directory:'/state',read:()=>({}),write:()=>{},music:{get status(){throw Error('Never consult MA for volume');}},manage:async({command,args})=>{calls.push({command,args});return command==='output-level'?f.controller.get():f.controller.set(args);}});
- await output.refresh();await output.control({type:'mute',value:true},{muteLevel:7});assert.equal(output.status().value,7);assert.equal(output.status().muted,true);
+ await output.refresh();await output.control({type:'mute',value:true},{muteLevel:7});assert.equal(output.status().value,ampPercent(7));assert.equal(output.status().muted,true);
  await output.control({type:'volume',value:8});assert.equal(output.status().muted,false);assert.equal(output.status().value,8);assert.equal(calls.at(-1).args.muted,false);
 });
 test('a late mute reply from the previous manager cannot replace a newly verified amplifier session',async()=>{
@@ -75,7 +76,7 @@ test('a late mute reply from the previous manager cannot replace a newly verifie
  const output=new OutputVolume({directory:'/state',read:()=>({}),write:()=>{},manage:async({command})=>command==='output-level'?current:new Promise(r=>release=r)});
  await output.refresh();const pending=output.control({type:'mute',value:true});while(!release)await new Promise(r=>setImmediate(r));
  current=second;await output.refresh();release({...first,value:2,muted:true});await pending;
- assert.equal(output.status().sessionId,second.sessionId);assert.equal(output.status().value,9);assert.equal(output.status().muted,false);
+ assert.equal(output.status().sessionId,second.sessionId);assert.equal(output.status().value,ampPercent(9));assert.equal(output.status().muted,false);
 });
 test('the simulator follows user attenuation and fresh volume input clears it',()=>{
  const runtime=new DeviceRuntime();runtime.dispatch({type:'volume',value:32});runtime.dispatch({type:'mute',value:true,muteLevel:2});

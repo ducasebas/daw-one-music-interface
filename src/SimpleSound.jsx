@@ -4,7 +4,7 @@ import {soundCurve,soundSettings} from '../shared/dsp-settings.js';
 
 /** GUI 3.14 SOUND: the everyday layer over the Louder DSP. Every control says what it does;
  * changes apply on Save through the same headroom-protected, verified path as Advanced. */
-export function SimpleSound({controls,sound,onChange,automatic,roomProfile,onRoom}){
+export function SimpleSound({controls,sound,onChange,automatic,roomProfile,onRoom,custom=false}){
  const value=soundSettings(sound);
  let available=true;try{if(controls?.length)soundCurve(controls,value);else available=false;}catch{available=false;}
  if(!available)return <section className="simple-sound" aria-label={tr('Sound')}><p role="status">{tr('Simple sound controls need readable amplifier controls. Use Advanced below, or complete the device update.')}</p></section>;
@@ -12,6 +12,8 @@ export function SimpleSound({controls,sound,onChange,automatic,roomProfile,onRoo
  const slider=(key,label,hint)=><label className="simple-sound-slider"><span><strong>{tr(label)}</strong><output>{value[key]>0?'+':''}{value[key]} dB</output></span><input type="range" min={-6} max={6} step={1} value={value[key]} aria-label={tr(label)} disabled={automatic} onChange={e=>set({[key]:Number(e.target.value)})}/><small>{tr(hint)}</small></label>;
  return <section className="simple-sound" aria-label={tr('Sound')}>
   {automatic&&<p role="status">{tr('Automatic sound is active. Switch it to manual to use these controls.')}</p>}
+  {/* 3.28.3: the EQ was shaped in the advanced controls; nothing below is applied until a tone is chosen here. */}
+  {custom&&!automatic&&<p role="status" className="simple-sound-custom">{tr('The EQ was changed under Advanced. These controls take over only when you change them here.')}</p>}
   <div className="simple-sound-presets" role="radiogroup" aria-label={tr('Sound preset')}>
    {[['flat','Flat','Neutral: the music as recorded.'],['warm','Warm','Slightly softer highs for long listening.'],['soft','Soft','Everything a little quieter and gentler.']].map(([id,name,hint])=><button key={id} role="radio" aria-checked={value.preset===id} disabled={automatic} onClick={()=>set({preset:id})}><strong>{tr(name)}</strong><span>{tr(hint)}</span></button>)}
   </div>
