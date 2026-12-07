@@ -3,7 +3,7 @@ export const release = Object.freeze({
   id: "2026.12.07-recovery.3",
   label: "GUI 3.28.4 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Spotify setup on the phone is now three short steps in your language: paste your key, choose Spotify's download, install. Everything from 3.28.3 is included."
+  notes: "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

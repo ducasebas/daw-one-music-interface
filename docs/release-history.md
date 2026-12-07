@@ -5,7 +5,7 @@ Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it e
 
 ## GUI 3.28.4 RECOVERY — prepared, not pushed
 
-Simpler Spotify phone setup in three steps; scope in [spotify-phone-setup.md](spotify-phone-setup.md). Requested by the owner on 7 December 2026. Pushing needs the owner's approval for this update.
+Skip without flashback, footer motion, cleaner Now Playing, light bars visualizer and a simpler Spotify phone setup; scope in [update-3-28-4.md](update-3-28-4.md). Requested by the owner on 7 December 2026, who also asked not to push yet ("push 3.28.4 nog niet. eerst dit toevoegen"). librespot research: [librespot-proposal.md](librespot-proposal.md). Pushing needs the owner's approval for this update.
 
 ## GUI 3.28.3 RECOVERY (hotfix) — published
 
