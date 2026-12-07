@@ -176,6 +176,7 @@ test("settings whitelist, clamp and safe defaults", () => {
       albumStories: "on",
       volumeDragLimit: 60,
     muteVolume: 2,
+    volumePopupMs: 2500,
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       widgets: ["clock", "upnext", "source"],

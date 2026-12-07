@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {chooseSettingsSection} from './settings-helpers.js';
+import {openVolume} from './volume-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function token(page){return (await(await page.request.get('/api/updates')).json()).controlToken;}
@@ -86,10 +87,10 @@ test('a player without native mute can still be muted from Now Playing',async({p
  const state=await live(page);state.playback.capabilities=['volume_set','volume_mute_soft'];
  const sent=[];await page.route('**/api/event',r=>{const e=r.request().postDataJSON();sent.push(e);if(e.type==='mute'){state.playback.muted=e.value;}return r.fulfill({json:state});});
  await page.goto(url);await page.getByRole('button',{name:'Now Playing',exact:true}).first().click();
- const mute=page.locator('.m2-player').getByRole('button',{name:'Mute',exact:true});await expect(mute).toBeEnabled();
+ const mute=(await openVolume(page)).getByRole('button',{name:'Mute',exact:true});await expect(mute).toBeEnabled();
  await mute.click();await expect.poll(()=>sent.filter(e=>e.type==='mute').length).toBe(1);expect(sent.find(e=>e.type==='mute')).toEqual({type:'mute',value:true});
  state.playback.capabilities=['volume_set'];await page.reload();await page.getByRole('button',{name:'Now Playing',exact:true}).first().click();
- await expect(page.locator('.m2-player').getByRole('button',{name:/^(Mute|Unmute)$/})).toHaveCount(0);await expect(page.locator('.m2-player .touch-volume-readout')).toContainText('20%');
+ const popup=await openVolume(page);await expect(popup.getByRole('button',{name:/^(Mute|Unmute)$/})).toHaveCount(0);await expect(popup.getByRole('slider',{name:'Volume',exact:true})).toHaveAttribute('aria-valuenow','20');
 });
 test('Play now asks before replacing a queue with music waiting, and can save it as a playlist first',async({page})=>{
  const state=await live(page);const plays=[],saves=[];let waiting=2;

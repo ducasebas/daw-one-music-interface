@@ -1,18 +1,20 @@
 import {test,expect} from '@playwright/test';
+import {openVolume} from './volume-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function prefs(page,patch={}){const t=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':t};await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...patch}}}});await page.request.post('/api/scenario',{data:{name:'Playback'}});}
-const value=page=>page.locator('.m2-player .touch-volume-slider').getAttribute('aria-valuenow').then(Number);
+// 3.28.5: the slider lives in the volume pop-up.
+const value=page=>page.locator('.touch-volume-popup .touch-volume-slider').getAttribute('aria-valuenow').then(Number);
 
 // Owner, 2 December 2026: "volume mag je niet voorbij een bepaalde waarde slepen, dan alleen stapsgewijs".
 test('the volume drags freely up to 60 % and above that only goes up one step at a time',async({page})=>{
  // 3.28.3: the default is 50 %; this test keeps a saved 60 %, as on the owner\'s TuneBox.
- await prefs(page,{volumeDragLimit:60});await page.goto(url);
- const slider=page.locator('.m2-player .touch-volume-slider');await expect(slider).toBeVisible();
+ await prefs(page,{volumeDragLimit:60,volumePopupMs:6000});await page.goto(url);
+ const slider=(await openVolume(page)).locator('.touch-volume-slider');await expect(slider).toBeVisible();
  await expect(page.locator('.m2-player .touch-volume')).toHaveAttribute('style',/--touch-volume-cap: ?60%/);
  const box=await slider.boundingBox(),y=box.y+box.height/2,start=await value(page),x=box.x+12+(box.width-24)*start/100;
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+40,y);await page.mouse.move(box.x+box.width-2,y,{steps:8});
- await expect(page.locator('.touch-volume-note')).toContainText('Above 60% only step by step with +');
+ await expect(page.locator('.touch-volume-popup-note')).toContainText('Above 60% only step by step with +');
  await page.mouse.up();
  await expect.poll(()=>value(page)).toBe(60);
  await page.waitForTimeout(300);await page.screenshot({path:test.info().outputPath('volume-cap.png')});
@@ -37,11 +39,11 @@ test('outside Now Playing the footer has large − and + buttons instead of a ti
  await prefs(page);await page.goto(url);
  await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
  const footer=page.locator('.m2-player');await expect(footer.locator('.touch-volume[data-compact]')).toBeVisible();
- await expect(footer.locator('.touch-volume-slider')).toHaveCount(0);
+ await expect(footer.getByRole('slider',{name:'Volume',exact:true})).toHaveCount(0);
  for(const name of ['Volume down','Volume up']){const b=await footer.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(80);expect(b.height).toBeGreaterThanOrEqual(64);}
- const before=Number((await footer.locator('.touch-volume-readout strong').innerText()).replace(/\D/g,''));
+ const level=async()=>(await(await page.request.get('/api/state')).json()).audio.volume,before=await level();
  await footer.getByRole('button',{name:'Volume up',exact:true}).click();
- await expect.poll(async()=>Number((await footer.locator('.touch-volume-readout strong').innerText()).replace(/\D/g,''))).toBe(before+1);
+ await expect.poll(level).toBe(before+1);await expect.poll(()=>value(page)).toBe(before+1);
  await page.screenshot({path:test.info().outputPath('compact-footer.png')});
 });
 test('Bluetooth Now Playing: instructions behind a question mark, and play, pause and skip go to the device',async({page})=>{

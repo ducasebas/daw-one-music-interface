@@ -2779,5 +2779,13 @@
   "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Dempen verlaagt het volume van deze TuneBox geleidelijk tot dit niveau. Kies 0% voor stilte. Volume bedienen heft de demping op.",
   "The EQ was changed under Advanced. These controls take over only when you change them here.": "De EQ is aangepast onder Geavanceerd. Deze regelaars nemen het pas over als je ze hier wijzigt.",
   "Light bars": "Lichte balken",
-  "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.": "Bij overslaan springt hij niet meer terug naar de vorige plaat. De footerknoppen glijden tussen de volledige en compacte indeling. Nu spelen is rustiger, met bron en radio op één regel. Nieuwe visualizer Lichte balken, veel lichter dan het spectrum. Spotify instellen op je telefoon gaat in drie korte stappen."
+  "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.": "Bij overslaan springt hij niet meer terug naar de vorige plaat. De footerknoppen glijden tussen de volledige en compacte indeling. Nu spelen is rustiger, met bron en radio op één regel. Nieuwe visualizer Lichte balken, veel lichter dan het spectrum. Spotify instellen op je telefoon gaat in drie korte stappen.",
+  "Volume {level}%. Show the volume slider": "Volume {level}%. Toon de volumeschuif",
+  "Volume {level}%, muted. Show the volume slider": "Volume {level}%, gedempt. Toon de volumeschuif",
+  "Player · limit {level}%": "Speler · limiet {level}%",
+  "Loud: above {level}%": "Luid: boven {level}%",
+  "Maximum {level}% reached": "Maximum {level}% bereikt",
+  "Volume slider stays visible": "Volumeschuif blijft zichtbaar",
+  "After the last touch, the volume pop-up with the slider closes by itself.": "Na de laatste aanraking sluit de volume-pop-up met de schuif vanzelf.",
+  "+{count} similar songs": "+{count} vergelijkbare nummers"
 }

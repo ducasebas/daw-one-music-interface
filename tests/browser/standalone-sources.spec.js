@@ -18,14 +18,14 @@ async function fixture(page,source='spotify'){
  await page.route('**/api/device',async r=>{const e=r.request().postDataJSON();f.device.push(e);if(e.command==='spotify-status')return r.fulfill({json:{supported:true,configured:true,installed:true,software:{phase:'ready',busy:false}}});if(e.command==='local-ma-status')return r.fulfill({json:{supported:true,dockerAvailable:false,capacity:{eligible:true,reasons:[]},installing:!!f.installing,job:{phase:f.installing?'packages':'idle'}}});if(e.command==='local-ma-install'){f.installing=true;return r.fulfill({json:{queued:true}});}return r.continue();});
  await page.route('**/api/sources/select',async r=>{f.selects.push(r.request().postDataJSON());if(f.selectGate)await f.selectGate;return r.fulfill({status:409,json:{error:'Finish the current operation first.'}});});
  await page.route('**/api/sources/spotify-link',r=>r.fulfill({json:{url:'http://127.0.0.1:3005/spotify-setup.html#'+'a'.repeat(64),expiresInSeconds:900}}));
- await page.goto(url);await expect(page.locator('.touch-volume-slider')).toBeVisible();return f;
+ await page.goto(url);await expect(page.locator('.m2-player .touch-volume-step').first()).toBeVisible();return f;
 }
 const nav=page=>page.getByRole('navigation',{name:'Music navigation'});
 test('Spotify shows only its source navigation, sends source-bound transport and retains exact local volume',async({page},info)=>{
  const f=await fixture(page);await expect(nav(page).getByRole('button',{name:'Search',exact:true})).toHaveCount(0);await expect(nav(page).getByRole('button',{name:'Rooms',exact:true})).toHaveCount(0);await expect(page.locator('.m2-keep-playing')).toHaveCount(0);await expect(page.locator('.m2-visualizer-toggle')).toHaveCount(0);
  await page.getByRole('button',{name:'Next track',exact:true}).click();await expect.poll(()=>f.events.at(-1)).toMatchObject({type:'next',sourceId:session});
  await page.getByRole('button',{name:'Volume up',exact:true}).click();await expect.poll(()=>f.events.some(e=>e.type==='volume'&&e.value===33&&e.outputId===session&&e.sourceId===session)).toBe(true);
- await expect(page.locator('.touch-volume-readout .ui-spinner')).toHaveCount(0);await expect(page.getByRole('slider',{name:'Volume',exact:true})).toHaveAttribute('aria-valuenow','33');
+ await expect(page.locator('.touch-volume-popup .ui-spinner')).toHaveCount(0);await expect(page.getByRole('slider',{name:'Volume',exact:true})).toHaveAttribute('aria-valuenow','33');
  await page.screenshot({path:info.outputPath('spotify-playing.png')});
 });
 test('Spotify restrictions disable only the unsupported transport actions and leave volume usable',async({page})=>{

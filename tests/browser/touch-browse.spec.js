@@ -1,13 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {chooseSettingsSection} from './settings-helpers.js';
 import {presets} from '../../shared/themes.js';
+import {openVolume} from './volume-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 const outputId='11111111-2222-4333-8444-555555555555';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function fixture(page){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
- const prefs=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off'}}}});
+ const prefs=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off',volumePopupMs:6000}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  const state=await(await page.request.get('/api/state')).json();state.mode='music-assistant';state.musicAssistant={...state.musicAssistant,connected:true,controlEnabled:true,volumeLimit:100};
  state.outputVolume={supported:true,sessionId:outputId,value:32,muted:false,setupRequired:false};state.controlTarget={playerId:'fixture-group',revision:'a'.repeat(64)};
@@ -19,25 +20,26 @@ async function fixture(page){
  await page.route('**/api/library?*',async r=>{const params=Object.fromEntries(new URL(r.request().url()).searchParams);f.queries.push(params);const data=f.library?await f.library(params):{items:f.items,limit:12,hasMore:false};return r.fulfill({json:data});});
  await page.route('**/api/event',async r=>{const e=r.request().postDataJSON();f.events.push(e);if(e.type==='volume'){if(f.volumeGate)await f.volumeGate;state.outputVolume.value=e.value;}if(e.type==='mute')state.outputVolume.muted=e.value;await r.fulfill({json:state});});
  await page.route('**/api/library/play',async r=>{f.plays.push(r.request().postDataJSON());if(f.playGate)await f.playGate;await r.fulfill({json:state});});
- await page.goto(url);await expect(page.locator('.touch-volume-slider')).toBeVisible();return f;
+ await page.goto(url);await expect(page.locator('.m2-player .touch-volume-step').first()).toBeVisible();return f;
 }
 const nav=(page,name)=>page.getByRole('navigation',{name:'Music navigation'}).getByRole('button',{name,exact:true});
-test('active radio and keep playing leave a precise footer rail without shrinking the step targets',async({page})=>{
+test('3.28.5: active radio leaves two large volume buttons, and the volume pop-up fits in every skin',async({page})=>{
  const f=await fixture(page);const footer=page.locator('.m2-player');
- await expect(footer.locator('.m2-mute')).toHaveCount(0);await expect(footer.locator('.track-radio-label')).toHaveText('Radio');
- const slider=await footer.getByRole('slider',{name:'Volume',exact:true}).boundingBox();expect(slider.width).toBeGreaterThanOrEqual(350);
- for(const name of ['Volume down','Volume up']){const b=await footer.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(80);expect(b.height).toBeGreaterThanOrEqual(76);}
- const readout=await footer.locator('.touch-volume-readout').boundingBox();expect(readout.width).toBeLessThanOrEqual(80);expect(slider.x-readout.x-readout.width).toBeLessThanOrEqual(12);
+ await expect(footer.locator('.m2-mute')).toHaveCount(0);await expect(footer.locator('.track-radio-label')).toHaveText('Radio');await expect(footer.locator('.m2-keep-playing')).toHaveCount(0);
+ for(const name of ['Volume down','Volume up']){const b=await footer.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(96);expect(b.height).toBeGreaterThanOrEqual(80);}
  for(const {id,name} of presets){
   await chooseSettingsSection(page,'Appearance',{open:true});await page.getByRole('button',{name,exact:true}).click();
   const save=page.getByRole('button',{name:'Save',exact:true});if(await save.count()&&await save.isEnabled()){const saved=page.waitForResponse(r=>r.url().endsWith('/api/preferences')&&r.request().method()==='POST');await save.click();expect((await saved).ok()).toBe(true);}
   await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.music2')).toHaveAttribute('data-skin',id);expect(await footer.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-  const rail=footer.getByRole('slider',{name:'Volume',exact:true});await rail.focus();await page.keyboard.press('End');await expect(rail).toHaveAttribute('aria-valuenow','100');expect(await footer.locator('.touch-volume-readout').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  const popup=await openVolume(page),rail=popup.getByRole('slider',{name:'Volume',exact:true});expect((await rail.boundingBox()).width).toBeGreaterThanOrEqual(350);
+  await rail.focus();await page.keyboard.press('End');await expect(rail).toHaveAttribute('aria-valuenow','100');
+  const box=await popup.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(1280);expect(await popup.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  await rail.press('Home');await page.mouse.click(1100,470);await expect(popup).toBeHidden();
  }
 });
-test('a pending 100 percent value keeps its number and spinner within the readout',async({page})=>{
+test('a pending 100 percent value shows its spinner inside the volume pop-up',async({page})=>{
  const f=await fixture(page);let finish;f.volumeGate=new Promise(r=>finish=r);
- try{const rail=page.getByRole('slider',{name:'Volume',exact:true});await rail.focus();await page.keyboard.press('End');const readout=page.locator('.m2-player .touch-volume-readout');await expect(rail).toHaveAttribute('aria-valuenow','100');await expect(readout.locator('.ui-spinner')).toBeVisible();expect(await readout.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);}
+ try{const popup=await openVolume(page),rail=popup.getByRole('slider',{name:'Volume',exact:true});await rail.focus();await page.keyboard.press('End');await expect(rail).toHaveAttribute('aria-valuenow','100');await expect(popup.locator('.ui-spinner')).toBeVisible();expect(await popup.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);}
  finally{finish();await page.unrouteAll({behavior:'wait'});}
 });
 test('two actual fingers mute once without sending any volume or group command',async({page,browserName})=>{
@@ -93,11 +95,12 @@ test('Bluetooth keeps local HAT volume and mute available while Music Assistant 
  f.state.bluetooth={...f.state.bluetooth,available:true,active:true,sessionId:sourceId,devices:[{address:'00:11:22:33:44:55',name:'Test phone',connected:true,status:'playing',controls:true,title:'Bluetooth music'}]};
  await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);await expect(page.locator('.bluetooth-playing')).toContainText('Test phone');
  const footer=page.locator('.m2-player');await footer.getByRole('button',{name:'Volume up',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'volume',value:1,outputId,sourceId});
- await footer.getByRole('button',{name:'Mute',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(2);expect(f.events[1]).toEqual({type:'mute',value:true,outputId,sourceId});
+ await page.locator('.touch-volume-popup').getByRole('button',{name:'Mute',exact:true}).tap();await expect.poll(()=>f.events.length).toBe(2);expect(f.events[1]).toEqual({type:'mute',value:true,outputId,sourceId});
 });
 test('local mute stays available when the numeric amplifier level is temporarily unknown',async({page})=>{
  const f=await fixture(page);f.state.outputVolume.value=null;await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);
- const footer=page.locator('.m2-player');await expect(footer.getByRole('slider',{name:'Volume',exact:true})).toHaveAttribute('aria-disabled','true');
+ // 3.28.5: the volume buttons are disabled, so a direct mute button takes their place in the footer.
+ const footer=page.locator('.m2-player');await expect(footer.getByRole('button',{name:'Volume up',exact:true})).toBeDisabled();
  const mute=footer.getByRole('button',{name:'Mute',exact:true});await expect(mute).toBeEnabled();await mute.tap();await expect.poll(()=>f.events.length).toBe(1);expect(f.events[0]).toEqual({type:'mute',value:true,outputId,sourceId:null});
 });
 
@@ -151,33 +154,34 @@ test('stale suggestions cannot play while the new query waits and every single v
 test('holding fine volume repeats to the safe ceiling, then requires another deliberate tap',async({page})=>{
  const f=await fixture(page);f.state.outputVolume.value=58;await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);
  const footer=page.locator('.m2-player'),plus=footer.getByRole('button',{name:'Volume up',exact:true}),b=await plus.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();
- try{await expect.poll(()=>f.state.outputVolume.value).toBe(60);await expect(footer.locator('.touch-volume-note')).toBeVisible();await page.waitForTimeout(300);expect(f.events.filter(e=>e.type==='volume').map(e=>e.value)).toEqual([59,60]);}finally{await page.mouse.up();}
+ try{await expect.poll(()=>f.state.outputVolume.value).toBe(60);await expect(page.locator('.touch-volume-popup-note')).toContainText('only step by step');await page.waitForTimeout(300);expect(f.events.filter(e=>e.type==='volume').map(e=>e.value)).toEqual([59,60]);}finally{await page.mouse.up();}
  await plus.tap();await expect.poll(()=>f.state.outputVolume.value).toBe(61);expect(f.events.at(-1)).toEqual({type:'volume',value:61,outputId,sourceId:null});
 });
 
 async function emitFooter(page,f){await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);}
 async function readableFooterStatus(page,text){
  const footer=page.locator('.m2-player'),status=footer.locator('.touch-volume-status');await expect(status).toHaveText(text);
- const box=await status.boundingBox(),bounds=await footer.boundingBox(),readout=await footer.locator('.touch-volume-readout').boundingBox();expect(box.y).toBeGreaterThanOrEqual(bounds.y);expect(box.y+box.height).toBeLessThanOrEqual(readout.y+1);
+ const box=await status.boundingBox(),bounds=await footer.boundingBox(),readout=await footer.locator('.touch-volume-step').first().boundingBox();expect(box.y).toBeGreaterThanOrEqual(bounds.y);expect(box.y+box.height).toBeLessThanOrEqual(readout.y+1);
  expect(await status.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(22);expect(await status.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
  expect(await status.evaluate(e=>getComputedStyle(e).color)).toBe(await page.locator('.music2').evaluate(e=>getComputedStyle(e).color));
 }
 async function footerLanguage(page,f,language){
  const p=await(await page.request.get('/api/preferences')).json(),r=await page.request.post('/api/preferences',{headers:f.headers,data:{revision:p.revision,patch:{language}}});expect(r.ok()).toBe(true);f.state.preferences=(await r.json()).settings;await emitFooter(page,f);await expect(page.locator('html')).toHaveAttribute('lang',language);
 }
-test('FOOTER keeps the wide rail and a readable percent sign without an idle caption in every skin',async({page})=>{
+test('FOOTER shows no percentage and no idle caption in every skin, and the pop-up slider stays wide',async({page})=>{
  const f=await fixture(page),footer=page.locator('.m2-player');
  for(const {id,name} of presets){
   await chooseSettingsSection(page,'Appearance',{open:true});await page.getByRole('button',{name,exact:true}).click();const save=page.getByRole('button',{name:'Save',exact:true});if(await save.count()&&await save.isEnabled())await save.click();await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.music2')).toHaveAttribute('data-skin',id);
-  for(const value of [32,100]){f.state.outputVolume.value=value;await emitFooter(page,f);const slider=footer.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow',String(value));expect((await slider.boundingBox()).width).toBeGreaterThanOrEqual(350);await expect(footer.locator('.touch-volume-readout>span')).toHaveCount(0);await expect(footer.locator('.touch-volume-status')).toBeEmpty();expect(await footer.locator('.touch-volume-readout small').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(20);expect(await footer.locator('.touch-volume-readout').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);}
+  for(const value of [32,100]){f.state.outputVolume.value=value;await emitFooter(page,f);await expect(footer.locator('.touch-volume-readout')).toHaveCount(0);await expect(footer.locator('.touch-volume-status')).toBeEmpty();
+   const popup=await openVolume(page),slider=popup.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-valuenow',String(value));expect((await slider.boundingBox()).width).toBeGreaterThanOrEqual(350);await page.mouse.click(1100,470);await expect(popup).toBeHidden();}
  }
  await page.screenshot({path:test.info().outputPath('footer-idle.png')});
 });
-test('FOOTER puts pending volume feedback above a stationary rail and clears it after acknowledgement',async({page})=>{
- const f=await fixture(page),footer=page.locator('.m2-player'),slider=footer.getByRole('slider',{name:'Volume',exact:true}),before=await slider.boundingBox();let finish;f.volumeGate=new Promise(r=>finish=r);
- try{await slider.press('ArrowRight');await readableFooterStatus(page,'Adjusting volume');expect(await slider.boundingBox()).toEqual(before);await expect(footer.locator('.touch-volume-readout .ui-spinner')).toBeVisible();expect(f.events).toEqual([{type:'volume',value:33,outputId,sourceId:null}]);await footer.screenshot({path:test.info().outputPath('footer-adjusting.png')});}
+test('FOOTER shows pending volume feedback in the pop-up on a stationary slider and clears it after acknowledgement',async({page})=>{
+ const f=await fixture(page),footer=page.locator('.m2-player'),popup=await openVolume(page),slider=popup.getByRole('slider',{name:'Volume',exact:true}),before=await slider.boundingBox();let finish;f.volumeGate=new Promise(r=>finish=r);
+ try{await slider.press('ArrowRight');await expect(popup.locator('.ui-spinner')).toBeVisible();expect(await slider.boundingBox()).toEqual(before);await expect(footer.locator('.touch-volume-status')).toBeEmpty();expect(f.events).toEqual([{type:'volume',value:33,outputId,sourceId:null}]);await page.screenshot({path:test.info().outputPath('footer-adjusting.png')});}
  finally{finish();}
- await expect(footer.locator('.touch-volume-status')).toBeEmpty();expect(await slider.boundingBox()).toEqual(before);
+ await expect(popup.locator('.ui-spinner')).toHaveCount(0);expect(await slider.boundingBox()).toEqual(before);
 });
 test('FOOTER keeps mute, unknown-level and return-to-music text readable in English and Dutch',async({page})=>{
  const f=await fixture(page),footer=page.locator('.m2-player');

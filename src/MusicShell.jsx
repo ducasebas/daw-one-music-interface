@@ -318,12 +318,7 @@ export function MusicShell({
       setPending(false);setPendingAction(null);setPendingItem(null);
     }
   }
-  // Keep playing (Music Assistant 'Don't stop the music'): on → the queue is topped up with similar music; off → the queue stays and the music can end.
-  function toggleKeepPlaying(){
-    const next=prefs.keepPlaying===false;
-    update('keepPlaying',next);
-    if(deviceUpdates?.info?.controlToken)saveSetupPreferences(deviceUpdates.info.controlToken,{prefs:{keepPlaying:next}}).catch(()=>{update('keepPlaying',!next);setMessage('Keep playing could not be changed. Try again.');});
-  }
+  // 3.28.5 (owner, 7 December 2026): Keep playing left the footer; it is set in Settings → Playback, and the queue says when it added songs.
   const visualizerWorking=useRef(false),[visualizerPending,setVisualizerPending]=useState(false);
   async function toggleVisualizer(){
     if(visualizerWorking.current)return;visualizerWorking.current=true;setVisualizerPending(true);
@@ -800,6 +795,7 @@ export function MusicShell({
               <div className="np-source-row">
                 <button className="source-caption source-chip" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}><Icon name={spotifyActive?"speaker":source==='none'?"more":"library"} size={20}/><span>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"Music Assistant")}</span><Icon name="back" size={16} className="source-chip-arrow"/></button>
                 {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
+                {snapshot.mode==='music-assistant'&&queueAdded.by==='keep'&&!trackRadioOn(snapshot.playback)&&<p className="track-radio-badge keep-playing-badge" role="status" key={queueAdded.at}><Icon name="infinity" size={18}/><b>{tr('Keep playing')}</b><span>{translateFormat('+{count} similar songs',{count:queueAdded.count})}</span></p>}
               </div>
               <TrackText as="h2" text={tr(shown.title)} kind="title"/>
               {spotifyActive&&!snapshot.spotify?.connected&&<p>{tr('Open Spotify on your phone and choose TuneBox in the device list.')}</p>}
@@ -921,16 +917,6 @@ export function MusicShell({
                     : ""))}
         </div>
         {wall&&snapshot.mode==='music-assistant'&&!bluetoothActive&&<SongRadio variant="footer" snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
-        {wall&&snapshot.mode==='music-assistant'&&!bluetoothActive&&<button
-          className="m2-keep-playing"
-          aria-label={tr("Keep playing")}
-          aria-pressed={prefs.keepPlaying!==false}
-          title={tr(prefs.keepPlaying!==false?"Keep playing is on: similar music is added when the queue ends.":"Keep playing is off: the music stops when the queue ends.")}
-          disabled={offline||!deviceUpdates?.info?.controlToken}
-          onClick={toggleKeepPlaying}
-        >
-          <Icon name="infinity" />
-        </button>}
         {!wall&&hasMute&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
@@ -943,6 +929,8 @@ export function MusicShell({
         </button>}
         <TouchVolume
           footerFeedback={wall}
+          popup={wall}
+          popupMs={prefs.volumePopupMs??2500}
           scope={volumeScope(snapshot)}
           value={volume}
           muted={muted}
@@ -954,7 +942,7 @@ export function MusicShell({
           onValue={requestVolume}
           disabled={!canVolume}
           limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,localVolumeLimit(snapshot)):localVolumeLimit(snapshot)}
-          mode={wall&&page==='playing'?'linear':prefs.volumeControl}
+          mode={wall?'linear':prefs.volumeControl}
           step={1}
           dragLimit={prefs.volumeDragLimit??60}
           compact={wall&&page!=='playing'}

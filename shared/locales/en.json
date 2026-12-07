@@ -2779,5 +2779,13 @@
   "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.": "Mute gently lowers this TuneBox to this level. Choose 0% for silence. Adjusting volume turns mute off.",
   "The EQ was changed under Advanced. These controls take over only when you change them here.": "The EQ was changed under Advanced. These controls take over only when you change them here.",
   "Light bars": "Light bars",
-  "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.": "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps."
+  "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.": "Skipping no longer jumps back to the previous record. Footer buttons glide between the full and compact layout. Now Playing is cleaner, with the source and radio on one quiet line. New Light bars visualizer, much lighter than the spectrum. Spotify setup on the phone is three short steps.",
+  "Volume {level}%. Show the volume slider": "Volume {level}%. Show the volume slider",
+  "Volume {level}%, muted. Show the volume slider": "Volume {level}%, muted. Show the volume slider",
+  "Player · limit {level}%": "Player · limit {level}%",
+  "Loud: above {level}%": "Loud: above {level}%",
+  "Maximum {level}% reached": "Maximum {level}% reached",
+  "Volume slider stays visible": "Volume slider stays visible",
+  "After the last touch, the volume pop-up with the slider closes by itself.": "After the last touch, the volume pop-up with the slider closes by itself.",
+  "+{count} similar songs": "+{count} similar songs"
 }

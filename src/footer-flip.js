@@ -6,7 +6,7 @@ import {useRef,useLayoutEffect} from 'react';
  * place to the new one (FLIP: measure before, measure after, animate the difference). Only transform and opacity are
  * animated, so the GPU composites it; nothing animates with Animations off or reduced motion.
  */
-export const flipParts={current:'.m2-current',previous:'.m2-transport>button:first-child',play:'.m2-play',next:'.m2-transport>button:last-child',radio:'.m2-radio',keep:'.m2-keep-playing',volume:'.touch-volume-readout',minus:'.touch-volume-step@0',plus:'.touch-volume-step@1',slider:'.touch-volume-slider'};
+export const flipParts={current:'.m2-current',previous:'.m2-transport>button:first-child',play:'.m2-play',next:'.m2-transport>button:last-child',radio:'.m2-radio',volume:'.touch-volume-readout',minus:'.touch-volume-step@0',plus:'.touch-volume-step@1'};
 /** `selector@n` picks the n-th match. */
 const pick=(root,selector)=>{const [css,n]=selector.split('@');return n===undefined?root.querySelector(css):root.querySelectorAll(css)[Number(n)]||null;};
 export const flipMs=420,flipEase='cubic-bezier(.2,.8,.2,1)';
