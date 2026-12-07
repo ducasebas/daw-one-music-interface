@@ -178,6 +178,8 @@ test("settings whitelist, clamp and safe defaults", () => {
     muteVolume: 2,
     volumePopupMs: 2500,
     footerAutoHide: 10,
+    volumePopupGlass: true,
+    nowPlayingEffects: false,
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       widgets: ["clock", "upnext", "source"],

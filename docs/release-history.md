@@ -3,7 +3,13 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.6 RECOVERY — local candidate
+## GUI 3.28.7 RECOVERY — approved
+
+Candidate `2026.12.07-recovery.6`, cache 110, based on published 3.28.6. On 7 December 2026 the owner asked "Is crossfader mogelijk?" and had never seen the option ("Nee niet gezien"). The cause: current Music Assistant keeps crossfade in its global queue settings, not in the player settings that TuneBox read. While testing 3.28.6, the owner added more requests the same day: tap and drag for the footer and menu bar, shadows under the seek bar and on the flipping cover, a calmer track radio pop-up, an "i" in the footer, a transparent volume pop-up (default on), settings with a category drawer and sub-pages, and a Now Playing mode "Visual effects". Scope in [update-3-28-7.md](update-3-28-7.md). On 7 December 2026 the owner approved it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover any hardware experiment, nor a check of the crossfade write against the owner's Music Assistant.
+
+## GUI 3.28.6 RECOVERY — published
+
+PR #63 merged as main `7ba851aaa76060688aabd2f2b87d87918d646db3` after all eleven review checks passed. Main Verify `47911431369` and signed publication `47912365160` (including the channel check) passed on 7 December 2026. Installation and physical acceptance are not yet confirmed.
 
 Candidate `2026.12.07-recovery.5`, cache 109, based on published 3.28.5. Requested by the owner on 7 December 2026: "Instelbaar dat ook footer automatisch kan verdwijnen. Default na 10 seconden. Omhoog halen is op plek van footer tikken." Also a menu bar that only slides up, rounder and clearer pulls, and better alignment of the visualizer and the right side of Now Playing. Scope in [update-3-28-6.md](update-3-28-6.md). On 7 December 2026 the owner approved it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover any hardware experiment.
 

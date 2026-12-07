@@ -325,9 +325,18 @@ app.post('/api/setup/defer',(q,r)=>{
 app.post('/api/setup/pair',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload setup'});try{r.json(security.pair(q.body.token,r));}catch(e){r.status(403).json({error:e.message});}});
 function applyPreferences(value){if(value.audioEnabled!==audioAnalysis.enabled)audioAnalysis.setEnabled(value.audioEnabled);if(music)music.setVolumeLimit(savedVolumeLimit(value,music.defaultVolumeLimit));syncSourceMusic();displayConfiguration=value.display;runtime.displayTimeoutMs=value.display.timeoutSeconds===0?Infinity:value.display.timeoutSeconds*1000;broadcast();}
 app.get('/api/preferences',(_q,r)=>r.set('Cache-Control','no-store').json(preferences.get()));
-// Crossfade: Music Assistant's own player setting for this TuneBox's player; offered only when MA reports it.
-app.get('/api/music/crossfade',async(_q,r)=>{try{if(!music||music.status!=='connected'||!music.config.playerId)return r.json({supported:false,reason:'not-connected'});r.set('Cache-Control','no-store').json(crossfadeState(await music.transport.playerConfig(music.config.playerId)));}catch{r.json({supported:false,reason:'unavailable'});}});
-app.post('/api/music/crossfade',async(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing crossfade.'});try{if(!music||music.status!=='connected'||!music.config.controlEnabled)throw Error('Connect Music Assistant with control enabled first.');if(!q.body||Object.keys(q.body).some(k=>!['enabled','seconds'].includes(k)))throw Error('Invalid crossfade request');const id=music.config.playerId,state=crossfadeState(await music.transport.playerConfig(id));await music.transport.savePlayerConfig(id,crossfadeValues(state,q.body));r.json(crossfadeState(await music.transport.playerConfig(id)));}catch(e){r.status(409).json({error:String(e.message).slice(0,160)});}});
+// Crossfade: Music Assistant's player setting (older versions) or, in current versions, its global queue setting
+// (applies to all players). Offered only when MA reports it; when it does not, the reason is returned instead.
+async function readCrossfade(){
+ const id=music.config.playerId,player=crossfadeState(await music.transport.playerConfig(id));
+ if(player.supported)return {state:{...player,scope:'player'},save:values=>music.transport.savePlayerConfig(id,values)};
+ // Called directly: server/ma-transport.js is a host file, and changing it would force full system maintenance.
+ let queue={supported:false};try{queue=crossfadeState(await music.transport.command('config/core/get',{domain:'player_queues'}));}catch{}
+ if(queue.supported)return {state:queue,save:values=>music.transport.command('config/core/save',{domain:'player_queues',values})};
+ return {state:{supported:false,reason:'not-reported'},save:null};
+}
+app.get('/api/music/crossfade',async(_q,r)=>{try{if(!music||music.status!=='connected'||!music.config.playerId)return r.json({supported:false,reason:'not-connected'});r.set('Cache-Control','no-store').json((await readCrossfade()).state);}catch{r.json({supported:false,reason:'unavailable'});}});
+app.post('/api/music/crossfade',async(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing crossfade.'});try{if(!music||music.status!=='connected'||!music.config.controlEnabled)throw Error('Connect Music Assistant with control enabled first.');if(!q.body||Object.keys(q.body).some(k=>!['enabled','seconds','mode'].includes(k)))throw Error('Invalid crossfade request');const current=await readCrossfade();await current.save(crossfadeValues(current.state,q.body));r.json((await readCrossfade()).state);}catch(e){r.status(409).json({error:String(e.message).slice(0,160)});}});
 app.post('/api/music/keep-playing/check',async(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before checking.'});try{r.set('Cache-Control','no-store').json(music?await music.checkKeepPlaying():{ok:false,reason:'no-music'});}catch{r.status(502).json({ok:false,reason:'check-failed'});}});
 app.post('/api/preferences',(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload before saving settings'});

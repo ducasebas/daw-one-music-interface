@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.07-recovery.5",
-  label: "GUI 3.28.6 · RECOVERY",
+  id: "2026.12.07-recovery.6",
+  label: "GUI 3.28.7 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "An even cleaner Now Playing: the player bar slides away after 10 seconds without touch (adjustable in Settings → Display) and comes back with a tap where it was. The menu bar now slides up instead of fading, both pull tabs are rounder and clearer, and the visualizer lines up with the album cover."
+  notes: "Visual effects: a light show on Now Playing in a style that fits the genre, on the beat when the audio measurement is on. An i in the footer shows what is playing and how. Settings have sub-pages and a fold-out menu, the volume pop-up is see-through, and footer and menu bar respond to taps and drags. Crossfade now works with the current Music Assistant."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
