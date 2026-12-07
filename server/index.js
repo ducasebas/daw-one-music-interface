@@ -19,6 +19,16 @@ import { VideoLibrary } from './video-library.js';
 import {YoutubeService} from './youtube-service.js';
 import {requestPolicy,applianceCsp} from './request-policy.js';
 import {bluetoothState} from './bluetooth-state.js';
+import {SpotifyClient} from './spotify-client.js';
+import {SpotifyArtwork} from './spotify-artwork.js';
+import {SourceSwitch} from './source-switch.js';
+import {SourcePhoneSetup} from './source-phone-setup.js';
+import {sourceSession} from '../shared/listening-sources.js';
+import {softwareStatus} from '../deploy/manager/source-software.mjs';
+import {createHash} from 'node:crypto';
+import {createWriteStream,mkdirSync} from 'node:fs';
+import {pipeline} from 'node:stream/promises';
+import {Transform} from 'node:stream';
 import { readFileSync, writeFileSync, renameSync,existsSync,rmSync } from 'node:fs';
 import {join} from 'node:path';
 import {PresencePolicy} from './presence.js';
@@ -28,6 +38,7 @@ import {DebugLog} from './debug-log.js';
 import {roomProfile,roomDefaults} from '../shared/room-measurement.js';
 import {DeviceSecurity} from './security.js';
 import {prepareMeasurement} from './measurement-prepare.js';
+import {localOutputIdle} from '../deploy/ota/policy.mjs';
 import {readPlayerStartupBlock} from './player-block.js';
 import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteQueueOptions} from './remote-control.js';
 import {createServer} from 'node:http';
@@ -110,6 +121,11 @@ const bootRooms=new BootRooms({multiroom,directory:stateDirectory});
 const restartWatch=new RestartWatch({directory:stateDirectory});
 const restartBeat=setInterval(()=>restartWatch.heartbeat(),60000);restartBeat.unref?.();
 music?.on('change',()=>{if(bootRooms.pending())bootRooms.check().then(r=>{if(r)broadcast();}).catch(()=>{});});
+const standalone=!music&&(config.mode==='standalone'||existsSync('/opt/daw-one/deployment-target'));
+const spotify=new SpotifyClient({onChange:()=>broadcast()});
+const spotifyArtwork=new SpotifyArtwork();
+let sourceSwitch=null;
+const sourcePhone=new SourcePhoneSetup();let sourcePhoneExpiry=null;
 const library = music ? new MusicLibrary(music) : null;
 const localAudio=new LocalAudio(music,multiroom,{onChange:()=>{automaticSound.schedule();broadcast();}});
 const youtube = new YoutubeService(music,stateDirectory);
@@ -133,7 +149,7 @@ function rememberLocalStandby(value,{automatic=false}={}){localStandby=value===t
 let videoConfiguredCache={key:null,value:false};
 const videoConfigured=()=>{const y=youtube.get(),key=videoRevision+':'+(y.followCurrent&&y.consent);if(videoConfiguredCache.key!==key)videoConfiguredCache={key,value:!!(y.followCurrent&&y.consent)||Object.values(videos.entries()).some(e=>e&&!e.disabled&&typeof e.id==='string')};return videoConfiguredCache.value;};
 const snapshot = () => {
-  const bluetooth=bluetoothState();
+  const bluetooth=bluetoothState(),sp=spotify.status(),software=softwareStatus();
   const profileCount=syncProfiles.profiles.length,context=profileCount?syncContext():null;
   const roomMeasurement=roomMeasurementRunning();
   const state = {
@@ -154,14 +170,16 @@ const snapshot = () => {
     queueResume:queueResume.status(selectionContext(),music,multiroom),
     youtube:youtube.get(),
     bluetooth,
+    spotify:{...sp,playback:undefined},
+    sources:{active:sp.active?'spotify':bluetooth.active?'bluetooth':music?'music-assistant':standalone?'none':'simulation',switching:sourceSwitch?.pending||null,software},
     remoteControl:{revision:remote.revision,phones:remote.phones.length,pairing:remote.pairing(),pinRequired:remotePinRequired()},
-    localControl:{standby:localStandby,level:localVolume.level,lowered:localVolume.active,playbackFault:playbackDiagnostics?.active===true,needed:!!music&&(music.status!=='connected'||playbackDiagnostics?.active===true)&&!bluetooth.active,recovery:musicRecovery?.status()||{phase:'idle'}},
+    localControl:{standby:localStandby,level:localVolume.level,lowered:localVolume.active,playbackFault:playbackDiagnostics?.active===true,needed:!!music&&(music.status!=='connected'||playbackDiagnostics?.active===true)&&!bluetooth.active&&!sp.active,recovery:musicRecovery?.status()||{phase:'idle'}},
     playerBlocked:music?readPlayerStartupBlock(music.status==='connected'?(music.players||[]).some(p=>p.player_id===multiroom.localId):music.errorCode==='player-missing'?false:null):null,
     videoRevision,
     videoConfigured:videoConfigured(),
     hardwareTelemetry: readSensorTelemetry(process.env.DAW_SENSOR_FILE),
     hostTelemetry:host.value,
-    activity:{syncCalibration:synchronizationRunning(),roomMeasurement,roomControl:multiroom.busy||music?.controlBusy===true||!!(preparation?.busy&&!preparation.handoff),localPlayback:multiroom.localPlayback(),localIndependent:multiroom.localIndependent(),localSelected:music?.playerId===multiroom.localId,bluetoothActive:bluetooth.active},
+    activity:{syncCalibration:synchronizationRunning(),roomMeasurement,roomControl:!!sourceSwitch?.pending||multiroom.busy||music?.controlBusy===true||!!(preparation?.busy&&!preparation.handoff),localPlayback:sp.active?sp.playback.playing:standalone||sp.preferred?false:multiroom.localPlayback(),localIndependent:standalone||sp.preferred?true:multiroom.localIndependent(),localSelected:standalone||sp.preferred?true:music?.playerId===multiroom.localId,bluetoothActive:bluetooth.active,spotifyActive:sp.active},
     displaySettings: displayConfiguration,
     preferences:preferences.get(),
     setupStatus:{roomProfile:existsSync(join(stateDirectory,'room-profile.json')),audioConfigured:audioAnalysis.configured},
@@ -170,6 +188,10 @@ const snapshot = () => {
     presenceTelemetry:presence.value,
     onboardingRequired:existsSync(join(stateDirectory,'first-start'))&&!preferences.get().setupCompleted,
   };
+  if(sp.active||sp.preferred||standalone){
+    const playback=sp.active?{...sp.playback,queue:sp.playback.queue.map(track=>({...track,artwork:spotifyArtwork.register(track.artwork)}))}:{connected:false,playing:false,position:0,observedAt:Date.now(),index:0,queue:[{id:'source-empty',title:'Choose a music source',artist:'Spotify Connect, Bluetooth or Music Assistant',album:'',duration:null}],capabilities:[]};
+    return {...state,mode:'standalone',controlTarget:null,playback:outputVolume?.state.supported?{...playback,volume:outputVolume.state.value,muted:outputVolume.state.muted}:playback,musicAssistant:music?.publicStatus()||{connected:false,controlEnabled:false,players:[]},device:{...state.device,verified:false,amplifierEnabled:false}};
+  }
   if (music)
     return {
       ...state,
@@ -209,7 +231,7 @@ const snapshot = () => {
 const streamWriter = snapshotWriter();
 const remoteWriter=snapshotWriter(),remoteClients=new Set();let lastRemoteView='';
 let screenOff=false;
-const updateScreenOff=(now=Date.now())=>{const next=screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-Math.max(runtime.lastActivity,runtime.restHoldUntil||0),playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
+const updateScreenOff=(now=Date.now())=>{const next=screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-Math.max(runtime.lastActivity,runtime.restHoldUntil||0),playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active||spotify.status().playback.playing});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
 const publishDisplay=()=>{try{const path='/run/daw-one-display/activity.json';writeFileSync(path+'.tmp',JSON.stringify({awake:runtime.device.displayAwake,screenOff,mode:runtime.device.mode,observedAt:Date.now()})+'\n',{mode:0o660});renameSync(path+'.tmp',path);}catch{}};
 const broadcast = () => {
   updateScreenOff();
@@ -238,6 +260,7 @@ app.use('/api',(q,r,next)=>{
  try{
   const mutating=!['GET','HEAD','OPTIONS'].includes(q.method),path=q.path;
   if(mutating&&path!=='/updates/reboot-ready'&&restartBlocksControls(updateRestart(),deploymentCommit()))return r.status(503).json({error:'TuneBox is finishing the update restart. Please wait.'});
+  if(path.startsWith('/sources/phone/')){if(!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(401).json({error:'Scan a fresh Spotify setup code on TuneBox.'});return next();}
   if(q.remote){
    const open=q.method==='GET'&&path==='/remote/session'||q.method==='POST'&&path==='/remote/pair';
    const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name'].includes(path);
@@ -251,7 +274,7 @@ app.use('/api',(q,r,next)=>{
    if(!allowed)return r.status(403).json({error:'This setup connection only controls Wi-Fi'});
    if(mutating&&path!=='/setup/pair'&&security.session(q)?.role!=='provision')return r.status(423).json({error:'Scan the setup link shown on the TuneBox'});
   }
-   const admin=mutating&&(['/remote/pairing','/remote/forget','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','activity','display-timeout'].includes(q.body?.type));
+   const admin=mutating&&(['/remote/pairing','/remote/forget','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile','/sources/select','/sources/spotify-upload','/sources/spotify-link'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','activity','display-timeout'].includes(q.body?.type));
   if(admin&&!(q.provisioning&&path==='/device'&&provisionCommands.includes(q.body?.command)))security.requireAdmin(q);
   next();
  }catch(e){r.status(e.status||423).json({error:e.message});}
@@ -300,7 +323,7 @@ app.post('/api/setup/defer',(q,r)=>{
  broadcast();r.json({deferred:true});
 });
 app.post('/api/setup/pair',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload setup'});try{r.json(security.pair(q.body.token,r));}catch(e){r.status(403).json({error:e.message});}});
-function applyPreferences(value){if(value.audioEnabled!==audioAnalysis.enabled)audioAnalysis.setEnabled(value.audioEnabled);if(music)music.setVolumeLimit(savedVolumeLimit(value,music.defaultVolumeLimit));music?.wantKeepPlaying?.(value.prefs?.keepPlaying!==false);displayConfiguration=value.display;runtime.displayTimeoutMs=value.display.timeoutSeconds===0?Infinity:value.display.timeoutSeconds*1000;broadcast();}
+function applyPreferences(value){if(value.audioEnabled!==audioAnalysis.enabled)audioAnalysis.setEnabled(value.audioEnabled);if(music)music.setVolumeLimit(savedVolumeLimit(value,music.defaultVolumeLimit));syncSourceMusic();displayConfiguration=value.display;runtime.displayTimeoutMs=value.display.timeoutSeconds===0?Infinity:value.display.timeoutSeconds*1000;broadcast();}
 app.get('/api/preferences',(_q,r)=>r.set('Cache-Control','no-store').json(preferences.get()));
 // Crossfade: Music Assistant's own player setting for this TuneBox's player; offered only when MA reports it.
 app.get('/api/music/crossfade',async(_q,r)=>{try{if(!music||music.status!=='connected'||!music.config.playerId)return r.json({supported:false,reason:'not-connected'});r.set('Cache-Control','no-store').json(crossfadeState(await music.transport.playerConfig(music.config.playerId)));}catch{r.json({supported:false,reason:'unavailable'});}});
@@ -321,7 +344,7 @@ app.post('/api/output/setup',async(q,r)=>{
  catch(e){r.status(e.status||409).json({error:e.message,snapshot:snapshot()});}
 });
 // 3.21.2: the amplifier never stays silent by accident (channel gains at their minimum without a pause).
-const ampGuard=new AmpLevelGuard({directory:stateDirectory,manage,blocked:()=>bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate?.busy===true,log:m=>console.log(m)});
+const ampGuard=new AmpLevelGuard({directory:stateDirectory,manage,blocked:()=>bluetoothState().active||spotify.status().active||spotify.status().preferred||synchronizationRunning()||roomMeasurementRunning()||manualUpdate?.busy===true,log:m=>console.log(m)});
 const ensureAudible=()=>ampGuard.ensure({paused:localStandby,lowered:localVolume.active===true}).then(result=>{if(result.startsWith('restored'))broadcast();return result;}).catch(()=>'failed');
 const systemReport=()=>({schema:1,generatedAt:new Date().toISOString(),build:release,host:host.value,sensors:readSensorTelemetry(process.env.DAW_SENSOR_FILE),presence:presence.value,health:{backend:'ok',musicAssistant:music?.publicStatus().status||'simulation',hardware:'unverified'},settings:{display:preferences.get().display,dashboard:preferences.get().dashboard,language:preferences.get().language},history:runtime.log.slice(-100).map(e=>({at:e.at,type:e.type,state:e.state,simulated:e.simulated})),debug:debug.status()});
 app.get('/api/system',(_q,r)=>r.set('Cache-Control','no-store').json(systemReport()));
@@ -358,10 +381,10 @@ async function readUpdates(){
 const installDim=new InstallDim({directory:stateDirectory,preferences,onChange:()=>{try{applyPreferences(preferences.get());}catch{}broadcast();}});
 setInterval(()=>{if(preparation?.busy)return;try{const status=simulatedManager?simulatedManager.status():updateStatus();installDim.update(status?.status);}catch{}},2000).unref?.();
 preparation=new DevicePreparation({changed:()=>broadcast()});
-const prepareAudio=()=>preparation.stage('audio',()=>prepareLocalPlayback({music,multiroom,bluetooth:bluetoothState,manage,runtime}));
-const prepareInstall=async()=>{if(preparation.value?.action==='install')installDim.dim();await preparation.stage('queue',async()=>queueResume.capture(selectionContext(),music,multiroom,{force:true}));await preparation.dim(()=>preparation.value?.action==='install'&&!simulatedManager?waitForDim({read:()=>{const v=JSON.parse(readFileSync('/run/daw-one-display/status.json','utf8'));return Date.now()-v.observedAt<5000?v:null;}}):undefined);};
+const prepareAudio=()=>preparation.stage('audio',async()=>{if(spotify.status().active){await manage({command:'spotify-stop',args:{confirmed:true,preserve:true,boot:true}});spotify.refresh();return true;}return prepareLocalPlayback({music,multiroom,bluetooth:bluetoothState,manage,runtime});});
+const prepareInstall=async()=>{if(preparation.value?.action==='install')installDim.hold();await preparation.stage('queue',async()=>queueResume.capture(selectionContext(),music,multiroom,{force:true}));await preparation.dim(()=>preparation.value?.action==='install'&&!simulatedManager?waitForDim({read:()=>{const v=JSON.parse(readFileSync('/run/daw-one-display/status.json','utf8'));return Date.now()-v.observedAt<5000?v:null;}}):undefined);};
 const manualUpdate=new ManualUpdate({snapshot:()=>{const state=snapshot();return {...state,activity:{...state.activity,roomControl:multiroom.busy||music?.controlBusy===true}};},status:readUpdates,manage,music,multiroom,preparePlayback:prepareAudio,beforeInstall:prepareInstall,pauseSimulation:()=>{runtime.dispatch({type:'pause'});broadcast();}});
-function assertDeviceAvailable(){manualUpdate.assertAvailable();preparation.assertAvailable();}
+function assertDeviceAvailable(){manualUpdate.assertAvailable();preparation.assertAvailable();if(softwareStatus().busy)throw Error('Source software setup is running. Please wait.');}
 async function prepareDeviceOperation(request){
  if(request.command==='install')return preparation.run('install',()=>manualUpdate.install(request));
  validateRequest(request);
@@ -376,13 +399,13 @@ async function prepareDeviceOperation(request){
  });
 }
 musicRecovery=new MusicRecovery({
- context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,automatic:localStandby&&localPauseStore.automatic===true,blocked:bluetoothState().active||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),
+ context:()=>({configured:!!music&&!!localPlayerId,status:music?.status,failed:!!music?.error,playbackFailed:playbackDiagnostics?.active===true,standby:localStandby,automatic:localStandby&&localPauseStore.automatic===true,blocked:bluetoothState().active||spotify.status().active||spotify.status().preferred||synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),
  pause:async({automatic=false}={})=>{const value=await manage({command:'local-standby',args:{enabled:true}});if(value.muted!==true)throw Error('Local pause was not confirmed');rememberLocalStandby(true,{automatic});},
  // 3.21.1: undo a pause TuneBox made by itself once Music Assistant is back.
  resume:async()=>{const value=await manage({command:'local-standby',args:{enabled:false}});rememberLocalStandby(value.muted===true);if(value.muted===true)throw Error('Local resume was not confirmed');console.log('Local pause lifted automatically: Music Assistant is back.');playbackDiagnostics?.acknowledge?.();await ensureAudible();},
  onChange:broadcast,
 });
-playbackDiagnostics=new PlaybackDiagnostics({context:()=>({localPlaying:!!music&&music.status==='connected'&&multiroom.localPlayback()&&!bluetoothState().active,blocked:synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),onFault:()=>{musicRecovery.update();broadcast();}});
+playbackDiagnostics=new PlaybackDiagnostics({context:()=>({localPlaying:!!music&&music.status==='connected'&&multiroom.localPlayback()&&!bluetoothState().active&&!spotify.status().active,blocked:synchronizationRunning()||roomMeasurementRunning()||manualUpdate.busy||['shutting-down','updating','fault'].includes(runtime.device.mode)}),onFault:()=>{musicRecovery.update();broadcast();}});
 app.post('/api/updates/reboot-ready',(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before confirming restart.'});
  const job=updateRestart(),body=q.body;if(!job||job.phase!=='await-screen'||!body||Object.keys(body).some(k=>!['commit','release'].includes(k))||body.commit!==job.commit||body.release!==job.release||deploymentCommit()!==job.commit||release.id!==job.release)return r.status(409).json({error:'This restart does not match the running update.'});
@@ -401,7 +424,7 @@ app.post('/api/music/reconnect',async(q,r)=>{
  try{assertDeviceAvailable();const connected=await music.reconnect();broadcast();r.set('Cache-Control','no-store').status(connected?200:503).json({snapshot:snapshot(),...(!connected?{error:'Music Assistant is still unavailable. Check its server and network connection.'}:{})});}
  catch{r.status(409).json({error:'The connection could not be tested. Try again.'});}
 });
-const automaticSound=new AutomaticSound({context:()=>{const status=publicAutomaticDsp();return {enabled:status.settings?.enabled===true,settings:status.settings,connected:music?.status==='connected',localSelected:localAudio.get().ready===true,playing:localAudio.get().playing===true,bluetooth:bluetoothState().active,trackKey:localAudio.get().trackKey};},perform:()=>manage({command:'dsp-auto-update',args:{}}),onChange:broadcast});
+const automaticSound=new AutomaticSound({context:()=>{const status=publicAutomaticDsp();return {enabled:status.settings?.enabled===true,settings:status.settings,connected:music?.status==='connected',localSelected:localAudio.get().ready===true,playing:localAudio.get().playing===true,bluetooth:bluetoothState().active||spotify.status().active||spotify.status().preferred,trackKey:localAudio.get().trackKey};},perform:()=>manage({command:'dsp-auto-update',args:{}}),onChange:broadcast});
 music?.on('change',()=>{localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);automaticSound.schedule();});
 app.get('/api/sync/context',(_q,r)=>r.set('Cache-Control','no-store').json(syncContext()));
 app.get('/api/sync/clock',(_q,r)=>{const a=audioAnalysis.get({watch:true,selectedId:music?.playerId});r.set('Cache-Control','no-store').json({now:Number(process.hrtime.bigint())/1e6,capturedAt:a.measurement?.capturedMonotonicMs??null,windowMs:a.measurement?.windowMs??null});});
@@ -429,10 +452,11 @@ app.post("/api/device",async(q,r)=>{
     value={...await manage({command:'measurement-start',args}),stopped};
    }else if(q.body.command==='power-discover-20v'&&q.body.args?.stopOthers===true){
     // Owner 20 Nov 2026: tapping power setup pauses this TuneBox (and leaves its group) itself; the contract only changes while silent.
-    const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'power'});
+    const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime,purpose:'power',hardwareIdle:localOutputIdle});
     if(stopped.length){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);broadcast();await new Promise(r=>setTimeout(r,stopped.includes('playback')?800:0));}
     value={...await manage({command:'power-discover-20v',args:{}}),stopped};
-   }else value=await manage(q.body);if(q.body.command==='hotspot-start'){
+   }else if(['spotify-start','bluetooth-start'].includes(q.body.command)){if(q.body.args?.confirmed!==true)throw Error('Confirm switching the local audio source.');await sourceSwitch.select(q.body.command==='spotify-start'?'spotify':'bluetooth');value={selected:true};}
+   else value=await manage(q.body);spotify.refresh();syncSourceMusic();if(q.body.command==='hotspot-start'){
    if(!value.simulated&&!phoneServer){phoneServer=createServer((request,response)=>{request.provisioning=true;app(request,response);});await new Promise((resolve,reject)=>{phoneServer.once('error',reject);phoneServer.listen(3003,'10.42.0.1',resolve);});}
    value.pairingToken=security.createPair();value.setupUrl=(value.url||'http://10.42.0.1:3003/?setup=phone')+'#pair='+value.pairingToken;
   }musicRecovery.update();if(['bluetooth-start','bluetooth-stop','dsp-auto-config'].includes(q.body.command)){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);automaticSound.schedule();}if(['wifi','hotspot-stop'].includes(q.body.command)){networkCache=null;if(phoneServer){phoneServer.close();phoneServer=null;}}
@@ -450,9 +474,29 @@ app.post('/api/queue/resume',async(q,r)=>{
  try{if(!q.body||Object.keys(q.body).length!==1||typeof q.body.mediaKey!=='string')throw Error('Choose the saved TuneBox queue.');await musicControl(()=>queueResume.resume(selectionContext(),music,multiroom,q.body.mediaKey));broadcast();r.json({snapshot:snapshot()});}
  catch(e){r.status(409).json({error:e.message});}
 });
+function syncSourceMusic(){music?.wantKeepPlaying?.(!sourceSwitch?.pending&&!spotify.status().active&&!spotify.status().preferred&&!bluetoothState().active&&preferences.get().prefs?.keepPlaying!==false);}
+sourceSwitch=new SourceSwitch({context:()=>({spotifyActive:spotify.status().active,spotifyPreferred:spotify.status().preferred,bluetoothActive:bluetoothState().active,musicConfigured:!!music,independent:multiroom.localIndependent()===true,localPlaying:multiroom.localPlayback()===true,blocked:synchronizationRunning()||roomMeasurementRunning()||preparation?.busy||softwareStatus().busy}),manage:async request=>{const value=await manage(request);spotify.refresh();syncSourceMusic();await outputVolume.refresh();return value;},probeMusic:async()=>{if(!music||spotify.status().active||spotify.status().preferred||bluetoothState().active)return;try{await music.refresh();return music.status==='connected';}catch{return false;}},pauseLocal:()=>music.transport.control(multiroom.localId,'pause'),onChange:()=>{syncSourceMusic();broadcast();}});
+app.post('/api/sources/select',async(q,r)=>{
+ if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing source.'});
+ try{assertDeviceAvailable();if(q.body?.confirmed!==true||Object.keys(q.body).some(k=>!['source','confirmed'].includes(k)))throw Error('Confirm switching the local audio source.');await sourceSwitch.select(q.body.source);r.json(snapshot());}catch(e){r.status(409).json({error:e.message});}
+});
+let spotifyUploadBusy=false;
+async function uploadSpotify(q,r){
+ if(!validDeviceRequest(q)&&!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(403).json({error:'Reload TuneBox before uploading source software.'});
+ if(spotifyUploadBusy||softwareStatus().busy||spotify.status().active)return r.status(409).json({error:'Finish the current source or software operation first.'});
+ if(Number(q.get('content-length'))>67108864)return r.status(413).json({error:'Spotify archive exceeds 64 MiB.'});
+ const directory='/run/daw-one-source-upload',tmp=directory+'/'+randomUUID()+'.upload';spotifyUploadBusy=true;
+ try{mkdirSync(directory,{recursive:true,mode:0o700});let bytes=0;const digest=createHash('sha256');await pipeline(q,new Transform({transform(chunk,_,done){bytes+=chunk.length;if(bytes>67108864)return done(Error('Spotify archive exceeds 64 MiB.'));digest.update(chunk);done(null,chunk);}}),createWriteStream(tmp,{flags:'wx',mode:0o600}));if(bytes<128)throw Error('Spotify archive is empty.');renameSync(tmp,directory+'/spotify.tar.gz');r.json({sha256:digest.digest('hex'),bytes});}catch{r.status(400).json({error:'Spotify upload failed. Choose the ARM64 Linux archive from Spotify.'});}finally{spotifyUploadBusy=false;rmSync(tmp,{force:true});}
+}
+app.post('/api/sources/spotify-upload',uploadSpotify);
+app.post('/api/sources/spotify-link',async(q,r)=>{if(!validDeviceRequest(q))return r.sendStatus(403);try{await startRemoteServer();const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('No network');r.json(sourcePhone.issue('http://'+address+':'+remotePort));clearTimeout(sourcePhoneExpiry);sourcePhoneExpiry=setTimeout(stopRemoteServerWhenUnused,900100);sourcePhoneExpiry.unref?.();}catch{r.status(409).json({error:'Phone setup could not start. Check the local network.'});}});
+app.get('/api/sources/phone/status',async(q,r)=>{try{r.set('Cache-Control','no-store').json(await manage({command:'spotify-status'}));}catch{r.status(409).json({error:'Device setup is unavailable. Try again.'});}});
+app.post('/api/sources/phone/upload',uploadSpotify);
+for(const [action,command] of [['configure','spotify-configure'],['install','spotify-import']])app.post('/api/sources/phone/'+action,async(q,r)=>{try{assertDeviceAvailable();const request=validateRequest({command,args:q.body});r.json(await manage(request));}catch(e){r.status(409).json({error:e.message});}});
+spotify.start();syncSourceMusic();
 app.get('/api/bluetooth',(_q,r)=>r.set('Cache-Control','no-store').json(bluetoothState()));
 function audioSnapshot(watch=false,spectrum=true){
- if(bluetoothState().active)return {enabled:false,configured:audioAnalysis.configured,status:'source-unavailable',source:'bluetooth',simulated:false,measurement:null};
+ if(spotify.status().active||bluetoothState().active)return {enabled:false,configured:audioAnalysis.configured,status:'source-unavailable',source:spotify.status().active?'spotify':'bluetooth',simulated:false,measurement:null};
  const value=audioAnalysis.get({watch,spectrum,awake:!screenOff&&(runtime.device.displayAwake||['vu','bars','spectrum'].includes(preferences.get().prefs.screen.mode))&&runtime.device.mode!=="shutdown",selectedId:music?.publicStatus().playerId});
  return value.configured&&value.enabled?{...value,streamUrl:'/api/audio/events'}:value;
 }
@@ -592,6 +636,7 @@ app.get("/api/library", async (q, r) => {
         parent: q.query.parent || "",
         favorite: q.query.favorite === "true",
         source:q.query.source||"all",
+        pageSize:Number(q.query.pageSize||3),
       }),
     );
   } catch {
@@ -603,7 +648,7 @@ app.get("/api/library", async (q, r) => {
 });
 async function musicControl(run){
   assertDeviceAvailable();
-  if(bluetoothState().active)throw Error('Switch back to Music Assistant before using its playback controls.');
+  if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before using its playback controls.');
   if(multiroom.busy||music?.controlBusy)throw Error('Wait for the room change to finish.');
   music.controlBusy=true;
   try{return await run();}finally{music.controlBusy=false;}
@@ -647,9 +692,10 @@ app.post('/api/library/favorite',async(q,r)=>{
  catch(e){r.status(e.status||409).json({error:e.message.startsWith('Music Assistant')?'Music Assistant could not update the favorite. Reload to check its current state.':e.message});}
 });
 app.get("/api/artwork/:id", async (q, r) => {
-  if (!artwork) return r.sendStatus(404);
+  const cache=spotifyArtwork.has(q.params.id)?spotifyArtwork:artwork;
+  if (!cache) return r.sendStatus(404);
   try {
-    const image = await artwork.get(q.params.id);
+    const image = await cache.get(q.params.id);
     r.set({
       "Content-Type": image.type,
       "Cache-Control": "private, max-age=300",
@@ -685,13 +731,13 @@ app.get('/api/rooms',async(q,r)=>{
 });
 app.post('/api/rooms',async(q,r)=>{
   if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing rooms.'});
-  try{assertDeviceAvailable();if(bluetoothState().active)throw Error('Switch back to Music Assistant before changing rooms.');await multiroom.act(q.body);broadcast();r.set('Cache-Control','no-store').json({rooms:roomsFor(q),snapshot:snapshot()});}
+  try{assertDeviceAvailable();if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before changing rooms.');await multiroom.act(q.body);broadcast();r.set('Cache-Control','no-store').json({rooms:roomsFor(q),snapshot:snapshot()});}
   catch(e){r.status(e.status||400).json({error:e.message,rooms:roomsFor(q)});}
 });
 app.post("/api/player", async (q, r) => {
   try {
     assertDeviceAvailable();
-    if(bluetoothState().active)throw Error('Switch back to Music Assistant before selecting another player.');
+    if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before selecting another player.');
     if (!music)
       throw Error("Select live music mode in server configuration first");
     await music.selectPlayer(q.body.id);
@@ -719,11 +765,12 @@ app.post("/api/scenario", (q, r) => {
 async function playbackEvent(body){
     if(['volume','mute'].includes(body.type)&&outputVolume.state.supported){
       if(Object.keys(body).some(k=>!['type','value','outputId','target','sourceId'].includes(k)))throw Error('Unexpected local volume argument');
-      const currentSource=bluetoothState(),sourceId=currentSource.active?currentSource.sessionId:null,quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
+      const currentSource=bluetoothState(),sourceId=spotify.status().active?spotify.status().sessionId:currentSource.active?currentSource.sessionId:null,quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
       if(!quiet&&body.sourceId!==undefined&&body.sourceId!==sourceId)throw Error('The audio source changed. Adjust the current local volume again.');
-      await outputVolume.control(body,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40)});broadcast();return;
+      await outputVolume.control(body,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40),muteLevel:preferences.get().prefs.muteVolume});broadcast();return;
     }
     if(!['activity','display-timeout'].includes(body.type))assertDeviceAvailable();
+    if(spotify.status().active&&!['activity','display-timeout'].includes(body.type)){await spotify.control(body);broadcast();return;}
     const bt=bluetoothState();
     if(body.sourceId!==undefined&&body.sourceId!==bt.sessionId)throw Error('The audio source changed; adjust its current volume again.');
     if(bt.active&&['play','pause','previous','next','seek','volume','mute','queue-select','queue-remove','queue-add'].includes(body.type)){
@@ -746,7 +793,7 @@ async function playbackEvent(body){
         runtime.device.mode,
         `Music Assistant ${body.type} completed`,
       );
-    } else runtime.dispatch(body);
+    } else {if(standalone)throw Error('Choose a music source before using playback controls.');runtime.dispatch({...body,...(body.type==='mute'?{muteLevel:preferences.get().prefs.muteVolume}:{})});}
     broadcast();
 }
 app.post("/api/event", async (q, r) => {
@@ -770,8 +817,8 @@ async function startRemoteServer(){
 }
 // A revoked phone briefly still reaches the listener, so it can show "scan again" instead of an outage.
 function stopRemoteServerWhenUnused(){
- if(remote.phones.length||remote.pairing()||!remoteServer)return;
- clearTimeout(remoteStop);remoteStop=setTimeout(()=>{if(remote.phones.length||remote.pairing()||!remoteServer)return;for(const c of remoteClients)c.end();remoteClients.clear();remoteServer.close();remoteServer=null;},Number(process.env.DAW_REMOTE_IDLE_MS||30000));remoteStop.unref();
+ if(remote.phones.length||remote.pairing()||sourcePhone.active()||!remoteServer)return;
+ clearTimeout(remoteStop);remoteStop=setTimeout(()=>{if(remote.phones.length||remote.pairing()||sourcePhone.active()||!remoteServer)return;for(const c of remoteClients)c.end();remoteClients.clear();remoteServer.close();remoteServer=null;},Number(process.env.DAW_REMOTE_IDLE_MS||30000));remoteStop.unref();
 }
 const remoteStatus=()=>({phones:remote.list(),pairing:remote.pairing(),listening:!!remoteServer,address:remoteAddress(),port:remotePort,limit:8,pinRequired:remotePinRequired()});
 // Hoisted: snapshot() may run during startup, before the security store is defined below.
@@ -912,7 +959,7 @@ for (const signal of ["SIGINT", "SIGTERM"])
     restartWatch.stopped();clearInterval(restartBeat);
     phoneServer?.close();
     for(const c of remoteClients)c.end();remoteServer?.close();
-    playbackDiagnostics.close();musicRecovery.close();music?.stop();
+    clearTimeout(sourcePhoneExpiry);sourcePhone.clear();spotify.close();playbackDiagnostics.close();musicRecovery.close();music?.stop();
     audioFrames.close();audioAnalysis.close();automaticSound.close();localAudio.close();
     for (const c of clients) c.end();
     clearInterval(clock);

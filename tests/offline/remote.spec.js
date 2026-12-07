@@ -44,7 +44,7 @@ test('the wall wizard pairs a phone by QR code and the phone controls playback w
   await expect(page.getByText('Guest one',{exact:true}).first()).toBeVisible();
   const meter=remote.getByRole('meter',{name:'Volume'}),before=Number(await meter.getAttribute('aria-valuenow'));
   await remote.getByRole('button',{name:'Volume up'}).click();
-  await expect(meter).toHaveAttribute('aria-valuenow',String(before+5));
+  await expect(meter).toHaveAttribute('aria-valuenow',String(before+1));
   if(await remote.getByRole('button',{name:'Play',exact:true}).isVisible())await remote.getByRole('button',{name:'Play',exact:true}).click();
   await expect(remote.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
   await remote.getByRole('button',{name:'Next',exact:true}).click();

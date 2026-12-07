@@ -24,7 +24,7 @@ test('a confirmed reboot prepares local audio and waits for visible dimming befo
 });
 test('queue growth and changed room graphs reveal the header with an updated queue count',async({page})=>{
  await fakeStream(page);await page.clock.install();await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
- const state=await(await page.request.get('/api/state')).json();state.playback.queueSize=5;state.playback.upcoming=5;await emit(page,state);
+ const state=await(await page.request.get('/api/state')).json();state.playback.queueSize=5;state.playback.upcoming=5;await emit(page,state);await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('5');
  await page.clock.fastForward(6500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
  state.playback.queueSize=8;state.playback.upcoming=8;await emit(page,state);await expect(page.locator('.music2')).toHaveAttribute('data-header','shown');await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('8');
  await page.clock.fastForward(6500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
@@ -36,7 +36,8 @@ test('a room change during a drag cancels the gesture and an old volume reply ca
  const state={...original,mode:'music-assistant',musicAssistant:{...original.musicAssistant,connected:true,status:'connected',controlEnabled:true},controlTarget:{playerId:'tb',revision:'a'.repeat(64)},playback:{...original.playback,connected:true,volume:32,capabilities:['volume_set'],queueSize:11,upcoming:11}};
  await emit(page,state);let release;const gate=new Promise(r=>release=r),requests=[];
  await page.route('**/api/event',async r=>{const event=r.request().postDataJSON();if(event.type!=='volume')return r.continue();requests.push(event);await gate;await r.fulfill({json:state});});
- const slider=page.getByRole('slider',{name:'Volume',exact:true}),box=await slider.boundingBox();
+ const slider=page.getByRole('slider',{name:'Volume',exact:true});await expect(slider).toHaveAttribute('aria-disabled','false');const box=await slider.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(800);
+ await expect(page.locator('.m2-player').getByRole('button',{name:'Mute',exact:true})).toHaveCount(0);
  await page.mouse.move(box.x+box.width*.32,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width*.44,box.y+box.height/2);
  await expect.poll(()=>requests.length).toBe(1);
  const changed={...state,controlTarget:{playerId:'rivo',revision:'b'.repeat(64)},playback:{...state.playback,queueSize:22,upcoming:22}};

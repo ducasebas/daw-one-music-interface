@@ -1,5 +1,5 @@
 import React from 'react';
-import {tr,translateFormat} from '../shared/i18n.js';
+import {tr} from '../shared/i18n.js';
 import {soundCurve,soundSettings} from '../shared/dsp-settings.js';
 
 /** GUI 3.14 SOUND: the everyday layer over the Louder DSP. Every control says what it does;
@@ -19,6 +19,6 @@ export function SimpleSound({controls,sound,onChange,automatic,roomProfile,onRoo
   {slider('treble','Treble','More or less sparkle and detail (above 4 kHz).')}
   <label className="hub-check simple-sound-check"><input type="checkbox" checked={value.loudness} disabled={automatic} onChange={e=>set({loudness:e.target.checked})}/><span><strong>{tr('Loudness')}</strong><small>{tr('Adds a little bass and air so quiet listening still sounds full.')}</small></span></label>
   <div className="simple-sound-room"><span><strong>{tr('Room correction')}</strong><small>{tr(roomProfile?'A room profile exists. Measure again or undo it under Room measurement.':'Off. Measure your room once to correct its strongest resonances.')}</small></span><button onClick={onRoom}>{tr('Room measurement')}</button></div>
-  <p className="simple-sound-safety">{translateFormat('Changes apply when you save. Positive boosts automatically reserve headroom, and every change can be undone with Cancel or Restore defaults.',{})}</p>
+  <p className="simple-sound-safety">{tr('Changes apply when you save. Bass, treble and loudness adjust the tone balance without changing your saved amplifier level. Some music may sound a little quieter.')}</p>
  </section>;
 }

@@ -211,6 +211,19 @@ class PdWorkerTests(unittest.TestCase):
         self.assertTrue(self.run_worker('startup', open_bus=lambda: self.fail('policy is off')))
         self.assertEqual(pd.read_json(self.runtime/'startup.json')['status'], 'not-requested')
 
+    def test_failed_maximum_qualification_keeps_player_stopped_without_a_new_pd_operation(self):
+        self.config['startupMaximum20V'] = True
+        proof = dict(status='error', phase='failed', qualified=False, bootId='previous-boot',
+                     error='No supported 20 V profile of at least 60 W is offered')
+        pd.atomic_json(self.state/'qualification.json', proof)
+        self.assertFalse(self.run_worker('startup', open_bus=lambda: self.fail('no repeated PD query or request')))
+        result = pd.read_json(self.runtime/'startup.json')
+        self.assertEqual(result['error'], 'Automatic PD setup is blocked; complete power setup manually')
+        self.assertFalse(guard.allowed(self.config, result, proof, uptime_ms=4000, boot_id='boot-1'))
+        self.assertEqual(pd.read_json(self.state/'qualification.json'), proof)
+        self.assertTrue(self.config['startupMaximum20V'])
+        self.assertEqual(self.sent, [])
+
     def test_first_automatic_request_requires_previously_verified_hardware(self):
         self.config['startup100W'] = True
         self.assertFalse(self.run_worker('startup', open_bus=lambda: self.fail('not qualified')))

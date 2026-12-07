@@ -31,6 +31,22 @@ def target(settings, telemetry, now):
         return round(s['minimum']+fraction*(s['maximum']-s['minimum'])), 'auto', lux
     return round(s['brightness']), 'sensor-unavailable' if s['brightnessMode'] == 'auto' else 'manual', None
 
+def install_level(level, record):
+    # The durable brightness backup survives display-service and app restarts.
+    # Never flash the old 80% stop level while the installer owns dimming.
+    brightness = record.get('brightness')
+    valid = (record.get('schema') == 1 and record.get('brightnessMode') in ('manual','auto')
+             and isinstance(brightness,(int,float)) and not isinstance(brightness,bool) and math.isfinite(brightness))
+    return min(level, 5) if valid else level
+
+def restore_level():
+    if (STATE.parent/'power-off').exists():
+        return 0
+    preferences = read_json('/var/lib/daw-one-state/preferences.json')
+    settings = preferences.get('display', read_json('/var/lib/daw-one-state/display.json'))
+    level, _, _ = target(settings, read_json('/run/daw-one-sensors/readings.json'), time.time())
+    return install_level(level, read_json('/var/lib/daw-one-state/install-dim.json'))
+
 def write_status(value):
     value = {**value, 'pid':os.getpid()}
     STATE.parent.mkdir(parents=True,exist_ok=True)
@@ -72,6 +88,7 @@ def loop():
         fresh_activity = isinstance(activity.get('observedAt'),(int,float)) and -1000 <= now*1000-activity['observedAt'] <= 5000
         screen_off = fresh_activity and activity.get('awake') is False and (activity.get('screenOff') is True or preferences.get('prefs',{}).get('screen',{}).get('mode') == 'black')
         target_level, mode, lux = target(settings,read_json('/run/daw-one-sensors/readings.json'),now)
+        target_level = install_level(target_level,read_json('/var/lib/daw-one-state/install-dim.json'))
         ready = read_json('/run/daw-one-display/ready.json')
         # A local kiosk handshake reveals the decoded first frame. Fail open after
         # 90 seconds, so a broken browser cannot leave the display permanently dark.
@@ -97,7 +114,7 @@ if __name__ == '__main__':
     if args.begin:
         begin_frame()
     elif args.hide or args.restore:
-        try: set_level(0 if args.hide or Path('/run/daw-one-display/power-off').exists() else 80)
+        try: set_level(0 if args.hide else restore_level())
         except (OSError,ValueError): pass
     else:
         loop()

@@ -2,7 +2,7 @@ import {existsSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {powerDefaults,powerSettings,startupPowerKeys} from '../../shared/power-settings.js';
 import {qualifiedPdProfile,maximumPdQualified,offeredPdProfile,validPdAmps} from '../../shared/pd-profile.js';
-import {canUpdate} from '../ota/policy.mjs';
+import {canUpdate,canInstallManually} from '../ota/policy.mjs';
 import {atomicJson,readJson} from './io.mjs';
 
 const path='/etc/daw-one-power/settings.json';
@@ -23,7 +23,12 @@ export function powerResponse(value){
 }
 
 export function assertPdRequestIdle(state,hardwareIdle=false){
- if(!canUpdate(state))throw Error('Pause playback and finish audio tests before power setup');
+ // A failed PD startup can keep the player absent from MA. Use the same physical silence
+ // proof as manual installation in that case; never require the missing player to recover power.
+ if(!canUpdate(state)){
+  if(canInstallManually(state,hardwareIdle))return;
+  throw Error('Pause playback and finish audio tests before power setup');
+ }
  if(state.mode==='music-assistant'&&state.activity?.localIndependent!==true)throw Error('Remove TuneBox from its group before power setup');
  if(state.mode==='simulation'&&!hardwareIdle)throw Error('The physical audio output must be idle before power setup');
 }
@@ -69,7 +74,7 @@ export function powerMonitoring({run,exists=existsSync,read=readJson,write=atomi
  async function discover(){
   const before=status();
   if(!before.sourceDiscoverySupported||!before.settings)throw Error('Complete the device update to install power setup');
-  const state=await context();assertPdRequestIdle(state,state?.mode==='simulation'&&hardwareIdle());
+  const state=await context();assertPdRequestIdle(state,hardwareIdle());
   const requestId=id(),started=now();
   write(runtime+'/request.json',{id:requestId,operation:'discover',expiresAt:started+20000},0o644);
   let failed=false;try{await run('/usr/bin/systemctl',['start','daw-one-pd-request.service']);}catch{failed=true;}
@@ -83,7 +88,7 @@ export function powerMonitoring({run,exists=existsSync,read=readJson,write=atomi
   const before=status();
   if(!before.negotiationSupported||!before.settings)throw Error('Complete the device update to install power setup');
   const state=await context();
-  assertPdRequestIdle(state,state?.mode==='simulation'&&hardwareIdle());
+  assertPdRequestIdle(state,hardwareIdle());
   const requestId=id(),started=now();
   write(runtime+'/request.json',{id:requestId,confirmed:true,cable5AVerified:args.cable5AVerified,expiresAt:started+20000,...(!legacy?{amps}:{}),...(maximum?{strategy:'maximum20v'}:{})},0o644);
   let failed=false;

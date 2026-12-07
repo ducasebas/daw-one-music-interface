@@ -10,9 +10,13 @@ export function verifyManifest(raw,signature,key,channel,lastSequence=0){
 /** True only when every local ALSA playback device is closed or merely opened (nothing streaming). */
 export function localOutputIdle(read=path=>readFileSync(path,'utf8')){
   let pcm;try{pcm=read('/proc/asound/pcm');}catch{return false;}
-  const entries=pcm.split('\n').slice(0,64).map(line=>line.match(/^(\d{2})-(\d{2}): .*playback \d+/)).filter(Boolean);
+  const entries=pcm.split('\n').slice(0,64).map(line=>line.match(/^(\d{2})-(\d{2}): .*playback (\d+)/)).filter(Boolean);
   if(!entries.length)return false;
-  for(const m of entries){try{const state=read(`/proc/asound/card${Number(m[1])}/pcm${Number(m[2])}p/sub0/status`);if(!/^closed\s*$|^state:\s+(?:OPEN|SETUP|PREPARED)\s*$/m.test(state))return false;}catch{return false;}}
+  let total=0;
+  for(const m of entries){
+   const count=Number(m[3]);if(count<1||count>32||(total+=count)>128)return false;
+   for(let sub=0;sub<count;sub++)try{const state=read(`/proc/asound/card${Number(m[1])}/pcm${Number(m[2])}p/sub${sub}/status`);if(!/^closed\s*$|^state:\s+(?:OPEN|SETUP|PREPARED)\s*$/m.test(state))return false;}catch{return false;}
+  }
   return true;
 }
 /**
@@ -25,15 +29,15 @@ export function canInstallManually(state,hardwareIdle){
   if(canUpdate(state))return true;
   const a=state?.activity||{},d=state?.device;
   if(state?.mode!=='music-assistant'||state.musicAssistant?.connected===true)return false;
-  if(a.syncCalibration===true||a.bluetoothActive===true||a.roomMeasurement===true||a.roomControl===true||a.localPlayback===true)return false;
+  if(a.syncCalibration===true||a.bluetoothActive===true||a.spotifyActive===true||state?.sources?.software?.busy===true||a.roomMeasurement===true||a.roomControl===true||a.localPlayback===true)return false;
   if(!['ready','standby'].includes(d?.mode)||d.amplifierEnabled!==false||!Array.isArray(d.faults)||d.faults.length)return false;
   return hardwareIdle===true;
 }
 export function verifyArchive(bytes,m){if(bytes.length!==m.bytes||createHash('sha256').update(bytes).digest('hex')!==m.sha256)throw Error('OTA archive integrity failed');}
 export function canUpdate(state){
- if(state?.activity?.syncCalibration===true||state?.activity?.bluetoothActive===true||state?.activity?.roomMeasurement===true||state?.activity?.roomControl===true||state?.activity?.localPlayback===true||state?.activity?.localPlayback===null)return false;
- if(!state||!['simulation','music-assistant'].includes(state.mode)||!['ready','standby'].includes(state.device?.mode)||state.device.amplifierEnabled!==false||!Array.isArray(state.device.faults)||state.device.faults.length||state.playback?.playing!==false)return false;
- return state.mode==='simulation'||(state.musicAssistant?.connected===true&&state.playback.connected===true);
+ if(state?.activity?.syncCalibration===true||state?.activity?.bluetoothActive===true||state?.activity?.spotifyActive===true||state?.sources?.software?.busy===true||state?.activity?.roomMeasurement===true||state?.activity?.roomControl===true||state?.activity?.localPlayback===true||state?.activity?.localPlayback===null)return false;
+ if(!state||!['simulation','standalone','music-assistant'].includes(state.mode)||!['ready','standby'].includes(state.device?.mode)||state.device.amplifierEnabled!==false||!Array.isArray(state.device.faults)||state.device.faults.length||state.playback?.playing!==false)return false;
+ return ['simulation','standalone'].includes(state.mode)||(state.musicAssistant?.connected===true&&state.playback.connected===true);
 }
 /** App activation is journalled before switching. Opted-in appliance maintenance is a separate, signed host step. */
 export async function activate(host,m,progress=()=>{}){

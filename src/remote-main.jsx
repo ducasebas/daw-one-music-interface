@@ -55,7 +55,7 @@ function Remote(){
    finally{setVolumePending(n=>Math.max(0,n-1));}
   }
   if(busy.current)return null;busy.current=true;setPending(label);setError('');
-  try{const event=path==='/api/remote/event'&&view?.controlTarget&&!view.bluetooth?{...body,target:view.controlTarget}:body;const value=await api(path,event);apply(value);return value;}
+  try{const event=path==='/api/remote/event'&&view?.source==='spotify'?{...body,sourceId:view.sourceId}:path==='/api/remote/event'&&view?.controlTarget&&!view.bluetooth?{...body,target:view.controlTarget}:body;const value=await api(path,event);apply(value);return value;}
   catch(e){if(e.code==='queue-not-empty')return {queueChoice:true,upcoming:e.upcoming||0};if(e.status===401)setPhase('unpaired');if(e.state)apply(e.state);setError(e.message);return null;}
   finally{busy.current=false;setPending('');}
  }
@@ -175,14 +175,14 @@ function Player({view,pending,volumePending,error,online,act,onUnpaired}){
   </section>
   {bt&&<p className="remote-note">{t('Bluetooth is playing. Choose and skip music on the connected phone; volume works here.')}</p>}
   <section className="remote-transport">
-   <button aria-label={t('Previous')} disabled={disabled||bt} onClick={()=>act('Previous','/api/remote/event',{type:'previous'})}><Icon name="previous" size={34}/></button>
-   <button className="remote-main" aria-label={t(p.playing?'Pause':'Play')} disabled={disabled||bt} onClick={()=>act(p.playing?'Pause':'Play','/api/remote/event',{type:p.playing?'pause':'play'})}><Icon name={p.playing?'pause':'play'} size={44}/></button>
-   <button aria-label={t('Next')} disabled={disabled||bt} onClick={()=>act('Next','/api/remote/event',{type:'next'})}><Icon name="next" size={34}/></button>
+   <button aria-label={t('Previous')} disabled={disabled||bt||view.source==='spotify'&&!p.capabilities?.includes('previous')} onClick={()=>act('Previous','/api/remote/event',{type:'previous'})}><Icon name="previous" size={34}/></button>
+   <button className="remote-main" aria-label={t(p.playing?'Pause':'Play')} disabled={disabled||bt||view.source==='spotify'&&!p.capabilities?.includes(p.playing?'pause':'play')} onClick={()=>act(p.playing?'Pause':'Play','/api/remote/event',{type:p.playing?'pause':'play'})}><Icon name={p.playing?'pause':'play'} size={44}/></button>
+   <button aria-label={t('Next')} disabled={disabled||bt||view.source==='spotify'&&!p.capabilities?.includes('next')} onClick={()=>act('Next','/api/remote/event',{type:'next'})}><Icon name="next" size={34}/></button>
   </section>
   <section className="remote-volume" aria-label={t('Volume')} aria-busy={volumePending}>
-   <button aria-label={t('Volume down')} disabled={volumeDisabled||!volumeKnown||p.volume<=0} onClick={()=>step(-5)}>−</button>
+    <button aria-label={t('Volume down')} disabled={volumeDisabled||!volumeKnown||p.volume<=0} onClick={()=>step(-1)}>−</button>
    <div className="remote-level"><div role="meter" aria-label={t('Volume')} aria-valuemin={0} aria-valuemax={view.volumeLimit} aria-valuenow={volumeKnown?p.volume:0}><span style={{width:`${volumeKnown&&view.volumeLimit?Math.min(100,p.volume/view.volumeLimit*100):0}%`}}/></div><small>{volumeKnown?`${p.volume}%`:'—'} · {t('limit')} {view.volumeLimit}%</small></div>
-   <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(5)}>+</button>
+    <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} onClick={()=>step(1)}>+</button>
    {(!bt||view.outputId)&&<button className="remote-mute" aria-pressed={p.muted} aria-label={t(p.muted?'Unmute':'Mute')} disabled={volumeDisabled} onClick={()=>act('Mute','/api/remote/event',{type:'mute',value:!p.muted})}><Icon name={p.muted?'mute':'volume'} size={26}/></button>}
   </section>
   {p.next&&<section className="remote-next" aria-label={t('Up next')}><small>{t('Up next')}</small><strong>{p.next.title}</strong>{p.next.artist&&<span>{p.next.artist}</span>}</section>}

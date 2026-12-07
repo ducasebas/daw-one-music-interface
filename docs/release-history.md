@@ -2,15 +2,75 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+<<<<<<< HEAD
 
 ## GUI 3.27.2 LOCAL (hotfix) — approved
+=======
+## GUI 3.28.2 RECOVERY — publication approved
+
+On 6 December 2026, after the completed local hotfix and validation were presented, the owner replied “Pushen”. This approves the reviewed GUI 3.28.2 candidate (`2026.12.06-recovery.1`, cache 105; local implementation `5b47d3c4bdd2e333d06931f4678c9de2f8212e31`), its review branch, configured CI and fixes within scope, squash merge and signed preview publication after all configured checks pass. No new PD request, voltage change, physical experiment or automatic startup opt-in is authorized.
+
+Scope: power recovery without a mandatory MA connection when the local output is verified silent; relative ordinary tone controls and presets/defaults that preserve established channel gain; current installation progress instead of stale failure copy; continuous update dimming through Checking and display-service restarts, with a clear screen notice; configurable user attenuation (default 2%, 0–10%), a matching slider fade, volume-to-unmute and independent local master control. Safety mute stays immediate zero. Exactly ten source host dependencies require deliberate system maintenance; the complete system installer and updater service/timer templates are unchanged. Preserve all calm-install phases, historical fixtures, the original project signing key and the accepted 3.28.1 delivery.
+
+Local validation before approval: 749 JavaScript and 159 Python tests, 73 Chromium and 85 WebKit journeys covered with documented corrections/rechecks, 16 production/offline cases, zero dependency audit findings, build and a complete 523-file local package verification. The existing software's separately authorized DSP recovery was confirmed audible at the established −9 dB gains. New attenuation/dimming and installed build/reboot acceptance remain for an authorized Pi update. [Scope](hotfix-3-28-2-recovery.md) · [Validation](hotfix-3-28-2-validation.md).
+
+## GUI 3.28.1 SOURCES — installed preview
+
+On 6 December 2026 the owner requested deeper debugging after repeated SOURCES installation failures. Read-only device checks accepted the signed candidate and identified a failed PD qualification blocking the local player, producing MA `player-missing` and rejection by the old system installer's connected-player gate. The active 15 V contract and earlier qualification error are observations, not permission to change PD or invent a cause for the voltage transition.
+
+After the concrete repair, first-upgrade requirement and local validation were presented, the owner replied “ja go” to publishing 3.28.1 with the one-time updater repair after GitHub checks. This covers the review branch, configured CI and scope fixes, merge and signed preview publication. It does not authorize live PD requests, disabling the audio power guard, changing startup preferences, fabricated qualification or physical experiments.
+
+Release `2026.12.06-sources.1`, cache 104, preserves the calm installer and every later host-maintenance phase. It forwards explicit root manual/automatic intent, uses the existing local-silence proof for a manual offline install and retains strict scheduled installation and device guards. It saves bounded private subprocess diagnostics. The byte-pinned one-time repair updates only three updater modules and their integrity inventory before the normal GUI upgrade; no release slot or installed app identity changes during that repair. The old 3.28.0 candidate itself is not altered. [Diagnosis, delivery and validation](hotfix-3-28-1-offline-maintenance.md).
+
+At approval, local checks passed: 723 JavaScript, 158 Python (including ten real file-publisher repair cases and the failed-PD-proof regression), ten Chromium install journeys, sixteen production/offline journeys, the build and release packaging. GitHub CI, publication, the first upgrade on the owner's installed updater and physical Pi acceptance are still pending at this record.
+
+PR #58 was squash-merged as `bce4d3597696097d18d1bf6a9441b92edea67223`; its tree `e1b0295613d4d1323c3cc7b302518961e3110b0d` matches approved review head `d32aa06d67c47f6e3ed7140b521a344e362f97ee`. All eleven review checks passed in `47633930554`, and all eleven main checks passed in `47634454162` (723 JavaScript, 158 Python on Node 22/24, 348 Chromium, 16 production/offline, 12 configured WebKit; production audit clear). Signing/publication `47634871721` uploaded all three assets. The public archive is 20,369,167 bytes, SHA-256 `b58acf261a58752d09b6ca37fd33abbd674fff12bb0960f3583935bf9d6d16ca`; its original-key Ed25519 signature, complete 522-file inventory, cache 104 and exact repair-module bytes passed verification. The anonymous standard selector returned this commit/release/sequence with `public: visible`; the publisher's final cache check is still pending. The release description was updated and read back exactly. First-hop delivery was additionally tested in an isolated Cloud fixture with real accepted TOUCH source files and actual immutable GitHub downloads. Device installation and power/audio acceptance remain open. These notes stay local for the next authorized release.
+
+On 6 December the owner supplied `complete` maintenance, `installed` for main `bce4d3597696097d18d1bf6a9441b92edea67223`, service success at 11:00:40 CET, and a matching healthy GUI 3.28.1 readback. The service attempt lasted about two minutes; full maintenance completed in 81 seconds. An old failure label was seen during that successful new attempt; investigate its public-progress carryover without removing the private failed-maintenance latch. The accepted source payload is pinned in `tests/fixtures/ota-3.28.1`.
+
+The owner then explicitly requested immediate MA recovery without another hotfix. Existing manager operations backed up power settings/startup/qualification to `/var/lib/daw-one-updater/power-recovery-p35itadl`, switched the three automatic PD startup options off, kept the local master muted at 5%, and restarted Squeezelite/backend. The owner reported `Music Assistant: connected` and `Speler: active`. This changes an optional startup policy, not hardware voltage or qualification. Original proof remains failed; no PD request was sent. The manufacturer documents 7–26 V for the Louder HAT/Plus ([source](https://github.com/sonocotta/raspberry-media-center)); the last observed 15 V is within that range. Do not automatically restore startup opt-in or a louder volume. Audible output and reboot recovery are not yet confirmed. The permanent power/MA recovery fix is now requested locally; a new publication requires its own approval.
+
+## GUI 3.28.0 SOURCES — published preview
+
+On 5 December 2026 the owner requested local Music Assistant and Spotify Connect choices in first start, then explicitly asked for standalone operation and controls that match the selected source: “Bouwen maar”. This authorizes implementation, local builds and tests. It does not authorize pushing a branch, merging, signed publication, deployment or live hardware experiments. The earlier FOOTER publication approval is specific to FOOTER.
+
+After the local build and its remaining test scope were presented, the owner separately approved on 5 December 2026 with “Ja doe maar daarna pushen”. This authorizes finishing validation, the SOURCES review branch, configured CI and scope fixes, merge and signed preview publication after all required checks pass. It does not authorize live account, audio, PD, GPIO or resource experiments on the Pi. Publication and physical acceptance remain separate.
+
+Release `2026.12.05-sources.1`, cache 103, builds on published FOOTER main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`. This is a deliberate system update: bounded source-software jobs, private Spotify audio ownership, owner-supplied Soloist software/key, local MA installation and explicit own-player reconnection. Preserve dim confirmation, calm install phases, runtime integrity, independent HAT volume, GPU choice and channel gains. Optional sound/sync setup remains skippable. [Scope](standalone-sources.md) · [Validation](standalone-sources-validation.md). Installation, account pairing, physical audio/recovery and Pi co-hosting acceptance remain open.
+
+PR #57 was squash-merged as `ebe78a159bb6b1ecab453272fe22ff33148900dd`. Corrected review head `6b0fb1f6369ad0df2b7e0a8861483d24eb5d7b4d` and main share tree `0862078626c1cfdd368798db78dcdca581e8dc57`. All eleven review checks passed in `47584319713`, and all eleven main checks passed in `47584817063`. Signing/publication `47585192815` passed; its public-channel check at 23:59:02 UTC on 5 December selected this exact commit/release with `public: visible`. All three OTA assets are public, and the release description was updated and read back. These publication notes are local pending the next authorized source update, avoiding an OTA solely for bookkeeping.
+
+## GUI 3.27.4 FOOTER — published preview
+
+On 4 December 2026 the owner reported that TOUCH installed successfully and felt good, but identified remaining small footer text. They accepted local implementation of the proposed readability correction with “oke en nu?”. On 5 December 2026 they replied “Ja” to the explicit request to publish 3.27.4. This separately authorizes its review branch, configured CI and scope fixes, merge and signed preview publication after checks pass. No live hardware experiment is authorized. [Scope](footer-readability.md) · [Validation](footer-readability-validation.md).
+
+PR #56 was squash-merged as `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c` after all eleven review jobs passed in `47501877377`; the merged tree matches the reviewed tree. All eleven main jobs passed in `47502389705`. Signed preview publication `47502791718` passed, and its final channel check selected `2026.12.04-footer.1` with `public: visible`. The release contains all three signed OTA assets. Installation and physical readability have not yet been confirmed. These post-publication notes are local pending the next authorized source update.
+
+## GUI 3.27.3 TOUCH — installed preview
+
+Prepared locally on 3 December 2026 for the owner's prototype feedback: precise footer volume, combined minus/plus mute, shorter Radio, touch-scroll library pages, clean headings and direct search selection. Integrated main `68b3ddf` to retain the newer dim repair. The owner then requested all four proposed additions with “allevier erbij”: restored browse position, a large item-action menu, five recent searches with Clear and one-percent volume steps. They authorized publication with “en daarna pushen”. This covers the extended TOUCH review branch, configured CI and scope fixes, merge and signed preview publication after checks pass. Other suggested features remain proposals. No hardware experiment is authorized. [Scope](touch-browse.md) and [validation](touch-browse-validation.md). PR #55 merged as `d1a57ebd9cce2e51827d38121273b23d20ec0d56`, with the same tree `9203b808c624966726b1de282dbeab155aa6cb77` as review head `a08580a43dfbcc98faea7ecb17fccd921ea51e7b`. All eleven review jobs (47231158807) and eleven main jobs (47232007853) passed. The signed assets were published on 4 December 2026 in 47232716384; its public-channel check confirmed this exact commit/release with `public: visible` at 00:48:17 UTC. [Signed release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-d1a57ebd9cce2e51827d38121273b23d20ec0d56). The owner reported successful installation on 4 December 2026. This confirms the reported install outcome; detailed touch/audio tests and a fresh health/version readback remain unobserved.
+
+## GUI 3.27.2 LOCAL (hotfix) — installed
+
+Device health on 3 December 2026 confirmed `2026.12.03-local.2`, main `68b3ddf660762bb59047757d055a07185ca4ba35`. This is evidence of the installed software version, not complete physical acceptance.
+
+>>>>>>> origin/main
 
 The scope is in [hotfix-3-27-2.md](hotfix-3-27-2.md): installs no longer stop with "display has not confirmed dimming" from a bright screen.
 
 ### Approval
 
 On 3 December 2026 the owner approved with "Ja push". The approval covers the review branch, required CI and fixes within this scope, merge and signed preview publication. It authorizes no hardware experiment.
+<<<<<<< HEAD
 ## GUI 3.27.1 LOCAL — approved, publication pending
+=======
+
+## GUI 3.27.1 LOCAL — published
+
+Published on 3 December 2026 through PR #53, main `6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f`, source tree `b96a9168754b1d3cd25d4ee4c7cef30d321b9fe8` (identical to reviewed head `34c679101be217123f9928a1fdb48b7f1ce538de`). All eleven review jobs passed in 47089221610 and all eleven main jobs in 47090159618. Coverage: 667 JavaScript and 139 Python cases on each of Node 22/24, 322 Chromium, 16 production/offline and 12 configured WebKit cases; production audit is clear. [Validation](local-output-volume-validation.md).
+
+Workflow 47090909206 signed and published the [immutable release](https://github.com/ducasebas/daw-one-music-interface/releases/tag/ota-preview-6f7dd3ecca2dca3fba6c4ea1cc6d6eedff86f57f), including manifest and signature. Archive: 20,309,291 bytes, SHA-256 `265b248fe7652b5a84e9f3cbc296eac48e640c0b0a6a131ba65f0668b5568247`. The existing public selector independently selected this exact signed commit, release and sequence with `public: visible`; only channel metadata was downloaded. The workflow also finished successfully, confirming `public: visible` at 11:06:42 UTC. Physical installation, local ALSA writes, fixed-input setup and hardware acceptance remain unobserved. This bookkeeping stays local for the next authorized source update and does not require another OTA.
+>>>>>>> origin/main
 
 On 3 December 2026 the owner requested a volume hotfix: every TuneBox volume/mute control must affect only its own amplifier, including in the Squeezelite group. They explicitly rejected disabling those controls when MA/local-player information is missing. Read-only diagnostics identified the local PCM endpoint separately from the selected/default group and confirmed the independent HAT Digital Volume integer control. The candidate adds a local master-volume lane and quiet fixed-input handover; MA retains music, queue and group control. See [scope and deliberate root-manager update plan](local-output-volume.md). No live hardware write or MA configuration change has occurred. The previous READY approval did not cover this candidate. On 3 December 2026 the owner separately authorized it with “Pushen maar”. This covers the review branch, configured CI and scope fixes, merge and signed preview publication after all checks pass. It does not confirm physical acceptance or authorize direct hardware experiments.
 

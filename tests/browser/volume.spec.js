@@ -346,7 +346,7 @@ test("scaled workbench volume uses the same touch geometry as the product", asyn
   await expect.poll(async () => Math.abs((await volume(page))-52)).toBeLessThanOrEqual(1);
 });
 
-test("mute greys both volume presentations without changing the stored volume or position", async ({
+test("mute greys both volume presentations, lowers to 2% and restores the remembered level", async ({
   page,
 }) => {
   await start(page);
@@ -364,10 +364,10 @@ test("mute greys both volume presentations without changing the stored volume or
       "data-muted",
       "true",
     );
-    await expect(slider).toHaveAttribute("aria-valuenow", "32");
+    await expect(slider).toHaveAttribute("aria-valuenow", "2");
     await expect(slider).toHaveAttribute("aria-valuetext", /gedempt/);
-    expect(await slider.getAttribute("style")).toBe(before);
-    expect(await volume(page)).toBe(32);
+    expect(await slider.getAttribute("style")).not.toBe(before);
+    expect(await volume(page)).toBe(2);
     await page.screenshot({ path: `test-results/muted-${mode}.png` });
     await page.getByRole("button", { name: "Unmute", exact: true }).click();
     await expect(page.locator(".m2-player>.touch-volume")).toHaveAttribute(

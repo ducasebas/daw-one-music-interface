@@ -1,3 +1,4 @@
+import {sourceSession,listeningSource} from '../shared/listening-sources.js';
 import {requireControlTarget} from '../shared/control-target.js';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
@@ -84,12 +85,12 @@ export function remoteView(snapshot,{notifications=[]}={}){
  const volume=output?output.value:bluetooth?(Number.isInteger(snapshot.bluetooth.volume)?snapshot.bluetooth.volume:null):Number.isFinite(p.volume)?p.volume:Number.isFinite(snapshot?.audio?.volume)?snapshot.audio.volume:null;
  const muted=output?output.muted:bluetooth?volume===0:typeof p.muted==='boolean'?p.muted:snapshot?.audio?.muted===true;
  return {
-  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='music-assistant'?'music-assistant':'simulation',controlTarget:bluetooth?null:snapshot?.controlTarget||null,
+  name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='standalone'?'standalone':snapshot?.mode==='music-assistant'?'music-assistant':'simulation',controlTarget:bluetooth?null:snapshot?.controlTarget||null,
   searchAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth,
-  bluetooth,
+  bluetooth,source:listeningSource(snapshot),
   outputId:output?.sessionId||null,
-  sourceId:bluetooth?snapshot.bluetooth.sessionId:null,
-  playback:{connected:p.connected===true,playing:p.playing===true,position:Number.isFinite(p.position)?p.position:0,observedAt:Number.isFinite(p.observedAt)?p.observedAt:0,
+  sourceId:sourceSession(snapshot),
+  playback:{connected:p.connected===true,playing:p.playing===true,capabilities:(p.capabilities||[]).filter(c=>['play','pause','next','previous','seek'].includes(c)),position:Number.isFinite(p.position)?p.position:0,observedAt:Number.isFinite(p.observedAt)?p.observedAt:0,
    title:typeof track?.title==='string'?track.title:'',artist:typeof track?.artist==='string'?track.artist:'',album:typeof track?.album==='string'?track.album:'',
    duration:Number.isFinite(track?.duration)?track.duration:null,artwork:typeof track?.artwork==='string'&&track.artwork.startsWith('/api/artwork/')?track.artwork:null,
    volume,muted,playerName:typeof p.playerName==='string'?p.playerName.slice(0,60):'',
@@ -118,6 +119,11 @@ export function remoteEvent(body,view){
   return {...event,outputId:view.outputId,sourceId:view.sourceId};
  }
  if(body.target!==undefined){const {target,...event}=body;requireControlTarget(target,{selectedId:view.controlTarget?.playerId,revision:view.controlTarget?.revision});return {...remoteEvent(event,view),target};}
+ if(view.source==='spotify'&&!['volume','mute'].includes(body.type)){
+  if(Object.keys(body).some(k=>!['type','sourceId'].includes(k))||body.sourceId!==view.sourceId)throw Error('Spotify source changed. Use the current controls.');
+  if(!view.playback.capabilities.includes(body.type))throw Error('This Spotify action is not available for the current track.');
+  return {type:body.type,sourceId:view.sourceId};
+ }
  if(body.type==='volume'){
   if(Object.keys(body).some(k=>!['type','value'].includes(k))||!Number.isFinite(body.value))throw Error('Choose a volume level');
   const current=view.playback.volume,value=Math.max(0,Math.min(view.volumeLimit,Math.round(body.value)));
@@ -126,5 +132,5 @@ export function remoteEvent(body,view){
  }
  if(body.type==='mute'){if(Object.keys(body).some(k=>!['type','value'].includes(k))||typeof body.value!=='boolean')throw Error('Choose mute or unmute');return {type:'mute',value:body.value};}
  if(Object.keys(body).length!==1)throw Error('Unexpected remote argument');
- return {type:body.type};
+ return view.sourceId&&!view.bluetooth?{type:body.type,sourceId:view.sourceId}:{type:body.type};
 }

@@ -13,12 +13,12 @@ export function dspPreset(controls,preset){
  const equalizer=controls.find(c=>c.name==='Equalizer'),state=dspSwitchValues(equalizer);
  if(!state)throw Error('Equalizer labels are unavailable. Complete the device update to use DSP presets.');
  const warm=hz=>hz<250?0:hz<1000?-1:hz<4000?-2:-3;
- return controls.map(c=>({...c,value:c===equalizer?state.on:dspBandFrequency(c)!==null?clamp(c,preset==='soft'?-3:preset==='warm'?warm(dspBandFrequency(c)):0):preset==='flat'&&/^Channel (Left|Right) Gain$/.test(c.name)?clamp(c,0):c.value}));
+ return controls.map(c=>({...c,value:c===equalizer?state.on:dspBandFrequency(c)!==null?clamp(c,preset==='soft'?-3:preset==='warm'?warm(dspBandFrequency(c)):0):c.value}));
 }
 /** Warm defaults without gain boost; preserve unknown enum metadata. */
 export function resetDspControls(controls){
- if(dspSwitchValues(controls.find(c=>c.name==='Equalizer')))return dspPreset(controls,'warm').map(c=>({...c,value:/^Channel (Left|Right) Gain$/.test(c.name)?clamp(c,0):c.value}));
- return controls.map(c=>({...c,value:c.name==='Equalizer'?(dspSwitchValues(c)?.on??c.value):dspBandFrequency(c)!==null||/^Channel (Left|Right) Gain$/.test(c.name)?clamp(c,0):c.value}));
+ if(dspSwitchValues(controls.find(c=>c.name==='Equalizer')))return dspPreset(controls,'warm');
+ return controls.map(c=>({...c,value:c.name==='Equalizer'?(dspSwitchValues(c)?.on??c.value):dspBandFrequency(c)!==null?clamp(c,0):c.value}));
 }
 /** First setup may initialize a neutral EQ, but never replace a custom curve. */
 export function startingDspControls(controls,choice='warm'){
@@ -26,8 +26,9 @@ export function startingDspControls(controls,choice='warm'){
  return dspPreset(controls,choice);
 }
 export function dspControlLabel(control){const hz=dspBandFrequency(control);return hz===null?control.name:hz>=1000?`${Number((hz/1000).toFixed(2))} kHz`:`${hz} Hz`;}
-/** GUI 3.14 SOUND: the simple layer. A preset curve plus bass, treble and loudness, each
- * clamped to the band limits. The device manager still reserves headroom for positive gains. */
+/** Ordinary tone controls use relative balance with cuts only. A broad bass adjustment
+ * must not stack positive per-band boosts and repeatedly lower the channel gains.
+ * Advanced EQ keeps the manager's existing positive-gain headroom protection. */
 export const soundDefaults=Object.freeze({preset:'warm',bass:0,treble:0,loudness:false});
 export function soundSettings(input={}){
  const v=input&&typeof input==='object'?input:{};const step=n=>Number.isFinite(n)?Math.max(-6,Math.min(6,Math.round(n))):0;
@@ -35,7 +36,9 @@ export function soundSettings(input={}){
 }
 export function soundCurve(controls,input){
  const sound=soundSettings(input),base=dspPreset(controls,sound.preset);
- return base.map(c=>{const hz=dspBandFrequency(c);if(hz===null)return c;
+ const shaped=base.map(c=>{const hz=dspBandFrequency(c);if(hz===null)return c;
   const offset=(hz<250?sound.bass:0)+(hz>=4000?sound.treble:0)+(sound.loudness?(hz<150?3:hz>=8000?2:0):0);
   return {...c,value:clamp(c,c.value+offset)};});
+ const peak=Math.max(0,...shaped.filter(c=>dspBandFrequency(c)!==null).map(c=>c.value));
+ return shaped.map(c=>dspBandFrequency(c)!==null?{...c,value:clamp(c,c.value-peak)}:/^Channel (Left|Right) Gain$/.test(c.name)?{...c,value:controls.find(v=>v.id===c.id).value}:c);
 }

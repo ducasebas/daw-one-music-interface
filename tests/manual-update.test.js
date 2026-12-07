@@ -107,6 +107,7 @@ test('with Music Assistant offline, a manual install proceeds only when the loca
   for(const change of [{activity:{...offline.activity,bluetoothActive:true}},{activity:{...offline.activity,roomMeasurement:true}},{device:{...offline.device,faults:['pd']}},{device:{...offline.device,mode:'fault'}},{musicAssistant:{connected:true}},{mode:'simulation'}])
     assert.equal(canInstallManually({...offline,...change},true),false,JSON.stringify(change));
   const files={'/proc/asound/pcm':'00-00: Headphones : Headphones : playback 8\n03-00: Louder : Louder : playback 1\n04-00: USB Audio : USB Audio : capture 1\n','/proc/asound/card0/pcm0p/sub0/status':'closed\n','/proc/asound/card3/pcm0p/sub0/status':'closed\n'};
+  for(let sub=1;sub<8;sub++)files[`/proc/asound/card0/pcm0p/sub${sub}/status`]='closed\n';
   assert.equal(localOutputIdle(p=>{if(!(p in files))throw Error('missing');return files[p];}),true);
   files['/proc/asound/card3/pcm0p/sub0/status']='state: RUNNING\nowner_pid   : 812\n';
   assert.equal(localOutputIdle(p=>files[p]),false);

@@ -95,7 +95,7 @@ test('3.26: the receiver install gives the audio player D-Bus access, ignores th
  assert.ok(refresh>0&&apt>refresh&&install.slice(install.lastIndexOf('if [[ $mode == install ]]; then',apt),apt).length>0,'packages only in a real install');
  assert.match(install,/if \[\[ \$mode == refresh \]\]; then systemctl daemon-reload; echo 'Bluetooth receiver refreshed\.'; exit 0; fi/);
  // The manager install runs during system maintenance; the maintenance script itself stays as the bridge expects.
- assert.match(manager,/\nbash "\$repo\/deploy\/install-bluetooth\.sh" --refresh\nsystemctl daemon-reload\n/);
+ assert.match(manager,/\nbash "\$repo\/deploy\/install-bluetooth\.sh" --refresh\nbash "\$repo\/deploy\/install-sources\.sh"\nsystemctl daemon-reload\n/);
  assert.match(install,/grep -q '"verified":true' \/etc\/daw-one\/bluetooth\.json 2>\/dev\/null \|\| \{ echo 'Bluetooth receiver not installed; nothing to refresh'; exit 0; \}/);
  assert.match(readFileSync('deploy/bluetooth/audio.mjs','utf8'),/stdio:\['ignore','inherit','inherit'\]/);
 });

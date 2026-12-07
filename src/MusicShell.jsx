@@ -18,7 +18,8 @@ import {HomeReadouts} from './SystemDashboard.jsx';
 import { NetworkStatus } from "./NetworkStatus.jsx";
 import { BuildBadge } from "./BuildBadge.jsx";
 import { TouchVolume, useVolumeRequests } from "./TouchVolume.jsx";
-import {controlVolumeLimit} from '../shared/volume.js';
+import {createBrowseMemory} from './browse-memory.js';
+import {controlVolumeLimit,muteFadeMs} from '../shared/volume.js';
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { saveSetupPreferences } from "./setup-api.js";
 const headerHideMs = 6000;
@@ -45,6 +46,9 @@ import {ShareSong} from './ShareSong.jsx';
 import {AlbumBack} from './AlbumBack.jsx';
 import {Modal} from './Modal.jsx';
 
+const SourcePicker=React.lazy(()=>import('./SourceSetup.jsx').then(m=>({default:m.SourcePicker})));
+import {listeningSource,sourceNavigation,sourceCan} from '../shared/listening-sources.js';
+const SourceJourney=React.lazy(()=>import('./SetupJourneys.jsx').then(m=>({default:m.SetupJourney})));
 const duration = (n) =>
   Number.isFinite(n)
     ? `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`
@@ -141,6 +145,7 @@ export function MusicShell({
   };
 
   const [liveViews, setLiveViews] = useState({});
+  const browseMemory=useRef(null);if(!browseMemory.current)browseMemory.current=createBrowseMemory();
   const [party,setParty]=useState(false);
   const [settingsPage, setSettingsPage] = useState(0);
   const [page, setPage] = useState(wall?"playing":"discover"),
@@ -155,7 +160,7 @@ export function MusicShell({
     [pendingItem,setPendingItem]=useState(null),
     [searchCycle,setSearchCycle]=useState(0);
   useEffect(()=>{if(firstPage.current){firstPage.current=false;return;}setNavigated(true);},[page,detail]);
-  const video=prefs.artwork==='video';
+  const video=prefs.artwork==='video'&&!snapshot.spotify?.active&&snapshot.mode!=='standalone';
   // 3.16: on the wall's Now Playing page the header slides up after a few quiet seconds; a small tab brings it back.
   const headerOverride=(()=>{try{return localStorage.getItem('tunebox.headerAutoHide');}catch{return null;}})();
   const overlayHeader = wall && page === "playing" && prefs.headerAutoHide !== false && headerOverride !== "off";
@@ -187,15 +192,16 @@ export function MusicShell({
       setMessage("Favorieten kunnen niet worden opgeslagen.");
     }
   }, [favorites]);
-  const bluetooth=snapshot.bluetooth,bluetoothActive=bluetooth?.active===true,phone=bluetooth?.devices?.find(d=>d.connected);
+  const bluetooth=snapshot.bluetooth,bluetoothActive=bluetooth?.active===true,phone=bluetooth?.devices?.find(d=>d.connected),spotifyActive=snapshot.spotify?.active===true,source=listeningSource(snapshot),nav=sourceNavigation(snapshot);
+  const [sourceOpen,setSourceOpen]=useState(false),[sourceJourney,setSourceJourney]=useState(null);
   const lock = useRef(false),
     device = snapshot.device,
     playback = bluetoothActive?{connected:bluetooth.available,playing:phone?.status==='playing',position:0,observedAt:0,index:0,queue:[{id:'bluetooth',title:phone?.title||'Bluetooth audio',artist:phone?.artist||phone?.name||'Connect your phone',album:'',duration:null}],volume:bluetooth.volume,muted:bluetooth.volume===0,playerName:'Bluetooth',capabilities:['volume_set']}:snapshot.playback,
     current = playback.queue[playback.index],
-    simulated = !bluetoothActive&&snapshot.mode === "simulation",
+    simulated = !spotifyActive&&!bluetoothActive&&snapshot.mode === "simulation",
     available = !offline && playback.connected,
     control =
-      available && (bluetoothActive || simulated || snapshot.musicAssistant?.controlEnabled),
+      available && (spotifyActive || bluetoothActive || simulated || snapshot.musicAssistant?.controlEnabled),
     volume = snapshot.outputVolume?.supported?snapshot.outputVolume.value:simulated ? (snapshot.audio?.volume ?? 32) : playback.volume,
     muted = snapshot.outputVolume?.supported?snapshot.outputVolume.muted:simulated ? snapshot.audio?.muted : playback.muted;
   const [skipHold,setSkipHold]=useState(null),[,setSkipTick]=useState(0);
@@ -220,21 +226,25 @@ export function MusicShell({
   // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
-  const visualizerOn=prefs.visualizer!=="off"&&!snapshot.audioSuspended;
+  const visualizerOn=prefs.visualizer!=="off"&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
   useEffect(()=>{if(!coverFlipped)return;const t=setTimeout(()=>setCoverFlipped(false),60000);return()=>clearTimeout(t);},[coverFlipped]);
   useEffect(()=>{if(!skipHold)return;const t=setTimeout(()=>setSkipTick(v=>v+1),skipHold.phase==='holding'?skipHoldMs+50:2600);return()=>clearTimeout(t);},[skipHold]);
   const volumeRequests = useVolumeRequests(event=>send(snapshot.outputVolume?.supported?bindPlaybackEvent(event,snapshot):bluetoothActive?{...event,sourceId:bluetooth.sessionId}:bindPlaybackEvent(event,snapshot)),volumeScope(snapshot));
-  const [mutePending,setMutePending]=useState(false);
-  const localMute=async()=>{if(mutePending)return;setMutePending(true);try{await send(bindPlaybackEvent({type:'mute',value:!muted},snapshot));}finally{setMutePending(false);}};
+  const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
+  const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,controlVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
+  const requestVolume=value=>{setMuteTarget(null);volumeRequests.request(value);};
   const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
   useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
   const canVolume =
     (snapshot.outputVolume?.supported?!offline:control) &&
     Number.isFinite(volume) &&
     (snapshot.outputVolume?.supported||simulated || playback.capabilities?.includes("volume_set"));
+  const hasMute=!!snapshot.outputVolume?.supported||!bluetoothActive&&(simulated||["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)));
+  const canMute=!mutePending&&(snapshot.outputVolume?.supported?!offline:control&&!pending&&hasMute);
+  const toggleMute=()=>{if(canMute)return snapshot.outputVolume?.supported||simulated?localMute():command({type:'mute',value:!muted});};
   const animation = useRef(null);
   const returnTo = useRef({ page: "discover", detail: null });
   const [direction, setDirection] = useState("crossfade");
@@ -256,6 +266,7 @@ export function MusicShell({
     } else commit();
   }
   const go = (id) => {
+    if(id!=='settings'&&!nav.includes(id))return;
     if(page==='settings'&&id!=='settings'&&window.tuneboxBeforeSettingsLeave){window.tuneboxBeforeSettingsLeave(()=>{navigate(()=>{setPage(id);setDetail(null);setMessage('');});});return;} 
     if (id === "playing" && page !== "playing")
       returnTo.current = { page, detail };
@@ -265,6 +276,7 @@ export function MusicShell({
       setMessage("");
     });
   };
+  useEffect(()=>{if(page!=='settings'&&!nav.includes(page)){setPage('playing');setDetail(null);}setSkipHold(null);},[source]);
   useEffect(()=>{const show=e=>{if(typeof e.detail==='string')setMessage(e.detail.slice(0,200));};window.addEventListener('tunebox-notice',show);return()=>window.removeEventListener('tunebox-notice',show);},[]);
   const lastButtonWake=useRef(null);
   useEffect(()=>{
@@ -361,7 +373,7 @@ export function MusicShell({
   );
   return (
     <main
-      className={"music2"+(page==="settings"&&(wall||settingsPage>=12)?" immersive-settings":"")+(page==="settings"&&wall?" compact-header":"")}
+      className={"music2"+(page==="settings"&&(wall||settingsPage>=12)?" immersive-settings":"")+(page==="settings"&&wall?" compact-header":"")+(wall&&!detail&&['discover','library','search'].includes(page)?' clean-browse':'')}
       data-panel={wall ? "wall-16-10" : "legacy-wide"}
       onContextMenu={e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();}}
       onDragStart={e=>{if(e.target.tagName==='IMG')e.preventDefault();}}
@@ -407,13 +419,13 @@ export function MusicShell({
         boot={snapshot.boot}
         onComplete={setStartupReady}
       />
-      <StartupJoin active={wall&&startupReady&&!offline&&!sleeping&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
+      <StartupJoin active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
       {autoHideHeader&&<button className="m2-header-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onClick={headerHidden?showHeader:hideHeader}><Icon name="back" size={30} className="m2-header-pull-icon"/></button>}
       <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>
-          {sections.map(([id, label]) => (
+          {sections.filter(([id])=>nav.includes(id)).map(([id, label]) => (
             <button
               key={id}
               aria-label={tr(label)}
@@ -425,6 +437,7 @@ export function MusicShell({
               {id==='queue'&&queueCount>0&&<span className="m2-nav-badge" key={queueAdded.at||0} data-bump={queueAdded.count>0||undefined} aria-label={tr('Tracks in queue')} title={translateFormat('{count} songs waiting',{count:queueCount})}>{queueCount>99?'99+':queueCount}</span>}
             </button>
           ))}
+          {!['music-assistant','simulation'].includes(source)&&<button aria-label={tr('Music sources')} onClick={()=>setSourceOpen(true)}><Icon name="speaker"/>{tr('Sources')}</button>}
         </nav>
         {prefs.headerClock!==false&&<HeaderClock label={tr('Clock')} timeZone={snapshot.preferences?.clock?.timeZone} hour12={snapshot.preferences?.clock?.hour12===true}/>}
         <NetworkStatus snapshot={snapshot} offline={offline} />
@@ -442,7 +455,7 @@ export function MusicShell({
           <Icon name="settings" />{(deviceUpdates?.info?.available||security?.enabled&&!security.unlocked)&&<i className="attention-dot"/>}
         </button>
       </header>
-      <div className="m2-heading" data-detail={detail?"true":undefined}>
+      {(detail||!wall||!['discover','library','search'].includes(page))&&<div className="m2-heading" data-detail={detail?"true":undefined}>
         <div>
           {detail && (
             <button
@@ -457,10 +470,7 @@ export function MusicShell({
               <Icon name="back" />
             </button>
           )}
-          <h1>{tr(title)}</h1>
-          {page === "discover" && !detail && (
-            <span>{tr("Jouw volgende ontdekking.")}</span>
-          )}
+          {(detail||!['discover','library','search'].includes(page))&&<h1>{tr(title)}</h1>}
         </div>
         <div className="m2-version-status" hidden={wall}>
           <div className="m2-build-boot">
@@ -486,7 +496,7 @@ export function MusicShell({
                 : "● MUSIC ASSISTANT · LIVE BIBLIOTHEEK")}
           </small>
         </div>
-      </div>
+      </div>}
       <section
         className="m2-content"
         aria-label={tr(title)}
@@ -501,6 +511,7 @@ export function MusicShell({
             onPlaying={() => go("playing")}
             onConfigure={()=>{setSettingsPage(13);go('settings');}}
             state={liveViews[page] || {}}
+            scrollMemory={browseMemory.current}
             onState={(state) => setLiveViews((v) => ({ ...v, [page]: state }))}
           />
         ) : detail ? (
@@ -698,10 +709,11 @@ export function MusicShell({
               <span>
                 {tr(simulated
                   ? "Gedeelde simulatorwachtrij"
-                  : "Music Assistant queue")}
+                  : spotifyActive?"Spotify queue":"Music Assistant queue")}
               </span>
               {queueAdded.count>0&&<span className="m2-queue-added" role="status" key={queueAdded.at}>{translateFormat(queueAdded.by==='radio'?'+{count} added by track radio':queueAdded.by==='keep'?'+{count} added by keep playing':'+{count} added',{count:queueAdded.count})}</span>}
             </div>
+            {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list">
               {(wall?playback.queue:playback.queue.slice(offset, offset + 3)).map((t, i) => (
                 <div className="m2-queue-row" key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
@@ -710,15 +722,15 @@ export function MusicShell({
                       ? "▶"
                       : String(offset + i + 1).padStart(2, "0"))}
                   </span>
-                  <button
+                  {spotifyActive?<div className="spotify-queue-item"><strong>{t.title}</strong><small>{t.artist}</small></div>:<button
                     disabled={!control || pending || t.id==='none'} aria-busy={pendingAction==='queue-select'&&pendingItem===t.id}
                     onClick={async() => {await command({ type: "queue-select", id: t.id });}}
                   >
                     <strong>{t.title}</strong>
                     <small>{t.artist}</small>
-                  </button>
+                  </button>}
                   <span>{tr(duration(t.duration))}</span>
-                  <button
+                  {!spotifyActive&&<button
                     aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}
                     disabled={
@@ -729,7 +741,7 @@ export function MusicShell({
                     onClick={() => command({ type: "queue-remove", id: t.id })}
                   >
                     <Icon name="close" size={16} />
-                  </button>
+                  </button>}
                 </div>
               ))}
             </div>
@@ -775,18 +787,17 @@ export function MusicShell({
               <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} back={snapshot.mode==='music-assistant'&&shown.id!=='none'?<AlbumBack track={shown} open={coverFlipped}/>:null} flipped={coverFlipped} onFlip={setCoverFlipped}/>
             )}
             <div className="m2-track">
-              <small>
-                {tr(simulated ? "SIMULATIE" : "MUSIC ASSISTANT")} /{tr(" ")}
-                {tr(playback.playerName || "TuneBox")}
-              </small>
+              <button className="source-caption" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"MUSIC ASSISTANT")} · {tr("Change source")}</button>
               {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
-              <TrackText as="h2" text={shown.title} kind="title"/>
+              <TrackText as="h2" text={tr(shown.title)} kind="title"/>
+              {spotifyActive&&!snapshot.spotify?.connected&&<p>{tr('Open Spotify on your phone and choose TuneBox in the device list.')}</p>}
+              {source==='none'&&<button className="source-caption" onClick={()=>setSourceOpen(true)}>{tr("Choose a music source")}</button>}
               <TrackText text={shown.artist} kind="artist"/>
               <TrackText text={shown.album} kind="album"/>
               <PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>
             </div>
             <aside>
-              <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{(video||snapshot.videoConfigured!==false)&&<button
+              <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
                 className="m2-video-toggle"
                 disabled={prefs.lowPower}
                 aria-pressed={video}
@@ -796,7 +807,7 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
@@ -816,15 +827,18 @@ export function MusicShell({
                 />
               )}
             </aside>
-            {wall&&prefs.nowPlayingLook==='widgets'&&<NowPlayingWidgets snapshot={snapshot} prefs={prefs} offline={offline} onOpen={target=>{if(target==='remote'){setParty(true);return;}if(target==='queue'||target==='rooms')go(target);else{const section=settingsSections.find(s=>s[0]===(target==='remote'?'connections':target));if(section){setSettingsPage(section[3]);go('settings');}}}}/>}
+            {wall&&prefs.nowPlayingLook==='widgets'&&<NowPlayingWidgets snapshot={snapshot} prefs={prefs} offline={offline} onOpen={target=>{if(target==='remote'){setParty(true);return;}if(target==='queue'||target==='rooms'){if(nav.includes(target))go(target);else setSourceOpen(true);}else{const section=settingsSections.find(s=>s[0]===(target==='remote'?'connections':target));if(section){setSettingsPage(section[3]);go('settings');}}}}/>}
           </div>
         )}
       </section>
       {party&&<PartySheet snapshot={snapshot} onClose={()=>setParty(false)} onRooms={()=>go('rooms')}/>}
+      {sourceOpen&&<React.Suspense fallback={<div role="status">{tr('Opening music sources…')}</div>}><SourcePicker snapshot={snapshot} offline={offline} onClose={()=>setSourceOpen(false)} onSetup={id=>{setSourceOpen(false);setSourceJourney(id);}}/></React.Suspense>}
+      {sourceJourney&&<React.Suspense fallback={<div role="status">{tr("Opening setup…")}</div>}><SourceJourney id={sourceJourney} snapshot={snapshot} offline={offline} onClose={()=>setSourceJourney(null)} onComplete={()=>{setSourceJourney(null);go('playing');}}/></React.Suspense>}
+      {snapshot.sources?.software?.busy&&<aside className="source-task-status" role="status"><span className="ui-spinner"/>{tr('Installing source software…')}<button onClick={()=>setSourceJourney(snapshot.sources.software.kind==='spotify'?'spotify':'music-local')}>{tr('Show progress')}</button></aside>}
       <BluetoothPairing state={snapshot.bluetooth}/>
-      {snapshot.playerBlocked&&page!=='settings'&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
-      {page!=='settings'&&!bluetoothActive&&<LocalControl showDialog={startupReady} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      <footer className="m2-player">
+      {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
+      {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
+      <footer className="m2-player" data-wall-volume={wall||undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -849,7 +863,7 @@ export function MusicShell({
         <div className="m2-transport">
           <button
             aria-label={tr("Vorig nummer")} aria-busy={pendingAction==='previous'}
-            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
+            disabled={pending || (spotifyActive ? offline || !sourceCan(snapshot,"previous") : bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() => command({ type: "previous" })}
           >
             <Icon name="previous" />
@@ -857,7 +871,7 @@ export function MusicShell({
           <button
             className="m2-play"
             aria-label={tr(playback.playing ? "Pauze" : "Afspelen")} aria-busy={['play','pause'].includes(pendingAction)}
-            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
+            disabled={pending || (spotifyActive ? offline || !sourceCan(snapshot,playback.playing?"pause":"play") : bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() =>
               command({ type: playback.playing ? "pause" : "play" })
             }
@@ -866,7 +880,7 @@ export function MusicShell({
           </button>
           <button
             aria-label={tr("Volgend nummer")} aria-busy={pendingAction==='next'}
-            disabled={pending || (bluetoothActive ? offline || !phone?.controls : !control)}
+            disabled={pending || (spotifyActive ? offline || !sourceCan(snapshot,"next") : bluetoothActive ? offline || !phone?.controls : !control)}
             onClick={() => command({ type: "next" })}
           >
             <Icon name="next" />
@@ -878,7 +892,7 @@ export function MusicShell({
           data-feedback={
             offline || notice || device.faults.length
               ? "attention"
-              : pending
+              : pending||mutePending
                 ? "pending"
                 : "idle"
           }
@@ -904,36 +918,37 @@ export function MusicShell({
         >
           <Icon name="infinity" />
         </button>}
-        {(!bluetoothActive||snapshot.outputVolume?.supported)&&<button
+        {!wall&&hasMute&&<button
           className="m2-mute"
           aria-label={tr(muted ? "Geluid aan" : "Dempen")}
           aria-busy={mutePending||pendingAction==='mute'}
           aria-pressed={!!muted}
-          disabled={
-            snapshot.outputVolume?.supported?offline||mutePending:!control ||
-            pending ||
-            (!simulated && !["volume_mute","volume_mute_soft"].some(c=>playback.capabilities?.includes(c)))
-          }
-          onClick={() => snapshot.outputVolume?.supported?localMute():command({ type: "mute", value: !muted })}
+          disabled={!canMute}
+          onClick={toggleMute}
         >
           <Icon name={muted ? "mute" : "volume"} />
         </button>}
         <TouchVolume
+          footerFeedback={wall}
           scope={volumeScope(snapshot)}
           value={volume}
           muted={muted}
+          onMute={wall&&hasMute?toggleMute:undefined}
+          muteBusy={mutePending||pendingAction==='mute'}
+          muteTarget={muteTarget}
+          muteDisabled={!canMute}
           target={volumeRequests.target}
-          onValue={volumeRequests.request}
+          onValue={requestVolume}
           disabled={!canVolume}
           limit={bluetoothActive&&!snapshot.outputVolume?.supported?Math.min(bluetooth.limit,controlVolumeLimit(snapshot)):controlVolumeLimit(snapshot)}
           mode={wall&&page==='playing'?'linear':prefs.volumeControl}
-          step={wall&&page==='playing'?5:wall?2:1}
+          step={1}
           dragLimit={prefs.volumeDragLimit??60}
           compact={wall&&page!=='playing'}
           sensitivity={snapshot.preferences?.speakers?.sensitivity}
         />
       </footer>
-      <OutputVolumeSetup snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot}/>
+      {!spotifyActive&&<OutputVolumeSetup snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot}/>}
     </main>
   );
 }

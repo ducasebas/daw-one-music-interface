@@ -20,7 +20,7 @@ test('speaker data is optional, bounded and survives preference validation',()=>
 test('warm DSP only cuts upper bands, uses real On labels and does not raise channel gain',()=>{
  const warm=dspPreset(controls,'warm');assert.deepEqual(warm.slice(0,3).map(c=>c.value),[0,-2,-3]);
  assert.equal(warm.find(c=>c.name==='Equalizer').value,0);assert.equal(warm.find(c=>c.name==='Channel Left Gain').value,-8);
- assert.equal(resetDspControls(controls).find(c=>c.name==='Channel Left Gain').value,0);
+ assert.equal(resetDspControls(controls).find(c=>c.name==='Channel Left Gain').value,-8,'reset preserves the established amplifier level');
  assert.deepEqual(startingDspControls(controls,'warm'),warm);
  const custom=controls.map(c=>c.id===2?{...c,value:3}:c);assert.equal(startingDspControls(custom,'warm'),custom);assert.equal(startingDspControls(controls,'keep'),controls);
 });

@@ -179,3 +179,12 @@ Owner's observations and logs, in order:
 - 16:09–16:11: the install succeeded. It ran with `vm.dirty_background_bytes=1048576 vm.dirty_bytes=4194304` (small, continuous writeback until the next reboot), a 1.0 GHz CPU cap, minimum screen brightness and no music. Runtime reuse took 9 s, and the update-tools refresh and health check passed.
 
 Reading: the abrupt stops coincide with large bursts of card writes, and small writeback avoided them. That supports a card that hangs on large writes. The 5 V supply is the Louder HAT's on-board regulator through the GPIO header. One undervoltage event at boot remains unexplained, and no multimeter measurement of 5 V at the Pi exists yet.
+
+
+## 3 December 2026 — native Squeezelite synchronization
+
+A changing audible offset was reported between the local Louder output and a remote digital endpoint in the same native group. Read-only data showed the same group/track, no recorded throttling, and the Louder hardware at 48 kHz with 480/1,920-frame period/buffer (10/40 ms). No matching error lines appeared at the player's current verbosity; actual resync events were not captured.
+
+Systemd's original options are `-r 44100-96000`, default ALSA/output buffers and `plughw:CARD=LouderRaspberry,DEV=0`. Read them with the existing `running_arguments` helper; Squeezelite modifies separators in `/proc` and can make the range look truncated. The pinned driver declares 48 kHz only. The actual incoming stream rate was not measured, so do not equate the advertised range with a measured resampling event.
+
+The owner enabled queue flow and fixed 48 kHz on the local native leader in Music Assistant, then started a fresh group session and reported perfect sync. The previous values were queue flow off / Smart. That is a successful listening trial, not proof distinguishing format policy from a fresh stream start. Retain the working setting for this setup and observe several transitions and a cold join. No static timing trim, amplifier gain, Rivo volume, Pi unit/driver, GPIO or power configuration was changed from this workspace. The TOUCH GUI candidate does not write these external MA settings automatically.

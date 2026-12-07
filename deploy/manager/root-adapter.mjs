@@ -21,6 +21,8 @@ import {outputVolumeController,outputRollbackCompatible} from './output-volume.m
 import {savedVolumeLimit} from '../../shared/volume.js';
 import {environmentValue,musicToken} from './music-credentials.mjs';
 import {bluetoothController} from './bluetooth.mjs';
+import {spotifyController} from './spotify.mjs';
+import {softwareStatus} from './source-software.mjs';
 import {withUpdateLock} from './update-lock.mjs';
 const exec=promisify(execFile);
 const configPath='/etc/daw-one-updater/config.json',base='/var/lib/daw-one-updater';
@@ -44,22 +46,33 @@ async function trigger(action){
  atomicJson(base+'/request.json',{action});
  try{await run('/usr/bin/systemctl',['start','--no-block','daw-one-update.service']);}catch{rmSync(base+'/request.json',{force:true});throw Error('Update service unavailable; rerun the OTA installer');}return {queued:true};
 }
-export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=>localState(),hardwareIdle:playbackHardwareIdle});const power=powerController({run}),network=networkController({run}),clock=clockController({run}),ssh=sshController({run}),dsp=dspController({run}),localMa=localMaController({run}),measurement=measurementController({run}),bluetooth=bluetoothController({run});
+export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=>localState(),hardwareIdle:playbackHardwareIdle});const power=powerController({run}),network=networkController({run}),clock=clockController({run}),ssh=sshController({run}),dsp=dspController({run}),localMa=localMaController({run}),measurement=measurementController({run}),bluetooth=bluetoothController({run,hardwareIdle:playbackHardwareIdle});
  const localState=async()=>boundedJson(await fetch('http://127.0.0.1:3001/api/state',{signal:AbortSignal.timeout(3000)}));
  const outputVolume=outputVolumeController({run,limit:async()=>savedVolumeLimit(readJson('/var/lib/daw-one-state/preferences.json',{}),40)});
- const automatic=new AutomaticDsp({dsp,context:async()=>{const s=await localState();return {ready:s.device?.mode==='ready'&&!s.device?.faults?.length&&!s.activity?.roomMeasurement&&!s.activity?.syncCalibration&&!s.activity?.roomControl&&!existsSync('/var/lib/daw-one-manager/standby.json')&&(s.bluetooth?.active||s.mode!=='music-assistant'||s.localAudio?.available===true),playing:s.localAudio?.playing===true,selectedLocal:s.localAudio?.ready===true,bluetooth:s.bluetooth?.active===true,trackKey:s.localAudio?.trackKey||null,genres:s.localAudio?.genres||[]};}});
+ const spotify=spotifyController({run,volume:outputVolume,hardwareIdle:playbackHardwareIdle});
+ const automatic=new AutomaticDsp({dsp,context:async()=>{const s=await localState();return {ready:!s.spotify?.active&&!s.spotify?.preferred&&s.device?.mode==='ready'&&!s.device?.faults?.length&&!s.activity?.roomMeasurement&&!s.activity?.syncCalibration&&!s.activity?.roomControl&&!existsSync('/var/lib/daw-one-manager/standby.json')&&(s.bluetooth?.active||s.mode!=='music-assistant'||s.localAudio?.available===true),playing:s.localAudio?.playing===true,selectedLocal:s.localAudio?.ready===true,bluetooth:s.bluetooth?.active===true,trackKey:s.localAudio?.trackKey||null,genres:s.localAudio?.genres||[]};}});
  atomicJson('/run/daw-one-dsp/status.json',automatic.publicStatus(),0o644);
  const sync=syncController({run,context:async()=>boundedJson(await fetch('http://127.0.0.1:3001/api/sync/context',{signal:AbortSignal.timeout(3000)}))});
  const adapter={
  async status(){
   const config=readJson(configPath,{}),installed=readJson(base+'/installed.json',{}),setup=readJson('/var/lib/daw-one-manager/setup.json',{});
-  return {powerMonitoring:powerResponse(powerReader.status()),automaticDsp:automatic.publicStatus(),managed:true,simulated:false,configured:existsSync('/etc/daw-one-updater/public.pem')&&['preview','stable'].includes(config.channel),channel:config.channel||null,policy:updateSettings(config.policy||{}),current:installed.commit||null,previousAvailable:typeof installed.previous==='string'&&existsSync(installed.previous)&&compatibleOutput(installed.previous),setupComplete:setup.complete===true,networkSupported:existsSync('/usr/bin/nmcli'),audioTestSupported:existsSync('/usr/bin/aplay'),progressDisplay:true,appliance:readJson('/var/lib/daw-one-manager/appliance.json',null),powerOffSupported:power.supported(),rebootSupported:power.rebootSupported(),restartServiceSupported:true,powerOffQueued:power.queued};
+  return {spotify:await spotify.status(),powerMonitoring:powerResponse(powerReader.status()),automaticDsp:automatic.publicStatus(),managed:true,simulated:false,configured:existsSync('/etc/daw-one-updater/public.pem')&&['preview','stable'].includes(config.channel),channel:config.channel||null,policy:updateSettings(config.policy||{}),current:installed.commit||null,previousAvailable:typeof installed.previous==='string'&&existsSync(installed.previous)&&compatibleOutput(installed.previous),setupComplete:setup.complete===true,networkSupported:existsSync('/usr/bin/nmcli'),audioTestSupported:existsSync('/usr/bin/aplay'),progressDisplay:true,appliance:readJson('/var/lib/daw-one-manager/appliance.json',null),powerOffSupported:power.supported(),rebootSupported:power.rebootSupported(),restartServiceSupported:true,powerOffQueued:power.queued};
  },
  async perform(command,args){
   // An unrelated setup/MA/group job or shutdown request cannot take away a local mute.
   if(command==='output-level')return outputVolume.get();
   if(command==='output-start')return outputVolume.restore();
   if(command==='output-volume')return outputVolume.set(args);
+  if(command==='spotify-status')return spotify.status();
+  if(command==='spotify-stop')return spotify.stop({preserveSelection:args.preserve===true,restartPlayers:args.boot!==true});
+  if(command.startsWith('spotify-')){
+   if((await sync.status()).running||(await measurement.status()).running)throw Error('Finish the running audio measurement first.');
+   if(command==='spotify-configure')return spotify.configure(args);
+   if(command==='spotify-import'){if(!await idle())throw Error('Pause music before installing Spotify software.');return spotify.import(args);}
+   if(command==='spotify-start'){if(bluetooth.active()||softwareStatus().busy)throw Error('Finish the active source or software setup first.');return spotify.start({boot:args.boot===true});}
+  }
+  if(spotify.active()&&['bluetooth-start','save-music','measurement-start','sync-start','local-ma-install','erase-setup'].includes(command))throw Error('Switch away from Spotify before changing the audio setup.');
+  if(softwareStatus().busy&&!['network','clock','dsp','local-ma-status','power-status','sync-status','measurement-status'].includes(command))throw Error('Wait for source software setup to finish.');
   if(command==='rollback'&&!compatibleOutput(readJson(base+'/installed.json',{}).previous))throw Error('The previous software has no local amplifier volume control. Install a compatible version instead.');
   if(power.queued)throw Error('Power off already queued');
   if(command==='power-status')return powerResponse(powerReader.status());
@@ -77,9 +90,9 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
   if(['dsp-set','measurement-start','measurement-apply','measurement-undo','bluetooth-start','save-music','erase-setup'].includes(command)&&(await sync.status()).running)throw Error('Finish synchronization before changing the audio path');
   if(bluetooth.active()&&['dsp-set','local-standby','local-volume','measurement-start','measurement-apply','measurement-undo','save-music','erase-setup'].includes(command))throw Error('Switch back to Music Assistant before changing this audio setup');
   if(['dsp-set','local-standby','measurement-apply','measurement-undo','local-ma-install'].includes(command)&&(await measurement.status()).running)throw Error('Stop the room measurement before changing audio hardware or installing a server');
-  if(command==='reboot'){if(!await idle())throw Error('Stop playback before restarting TuneBox');if((await sync.status()).running||(await measurement.status()).running)throw Error('Finish the running measurement before restarting');if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.reboot();}
+  if(command==='reboot'){if(!await idle())throw Error('Stop playback before restarting TuneBox');if((await sync.status()).running||(await measurement.status()).running)throw Error('Finish the running measurement before restarting');if(spotify.active())await spotify.stop({restartPlayers:false});if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.reboot();}
   if(command==='restart-service')return power.restartService();
-  if(command==='power-off'){if((await sync.status()).running)await sync.stop();if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.queue();}
+  if(command==='power-off'){if((await sync.status()).running)await sync.stop();if(spotify.active())await spotify.stop({restartPlayers:false});if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.queue();}
   if(command.startsWith('bluetooth-')){
    if((await measurement.status()).running)throw Error('Finish the microphone measurement before switching sources');
    if(command==='bluetooth-stop'){await outputVolume.set({value:0});return bluetooth.stop();}
@@ -92,7 +105,7 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
    const state=await localState(),limit=state.musicAssistant?.volumeLimit??(state.preferences?.prefs?.volumeLimitConfigured===true?state.preferences.maxVolume:Math.min(40,state.preferences?.maxVolume??40));
    if(!Number.isInteger(limit)||limit<0||limit>100)throw Error('Read the saved TuneBox volume limit first');
    if(command==='bluetooth-volume'){if(readJson('/var/lib/daw-one-manager/bluetooth-restore.json',{}).sessionId!==args.sessionId)throw Error('Bluetooth source changed; adjust the current volume again');return outputVolume.set({value:args.value});}
-   if(command==='bluetooth-start'){if(!canUpdate(state)||(state.mode==='music-assistant'?state.activity?.localIndependent!==true||state.activity?.localSelected!==true:!playbackHardwareIdle()))throw Error('Pause the local output and leave its group before switching sources. Without Music Assistant, the ALSA output must be idle.');await outputVolume.set({value:0});return bluetooth.start(100,{fixedOutput:true});}
+   if(command==='bluetooth-start'){if(!['ready','standby'].includes(state.device?.mode)||!Array.isArray(state.device.faults)||state.device.faults.length||state.mode==='music-assistant'&&state.musicAssistant?.connected===true&&state.activity?.localIndependent!==true)throw Error('Leave only TuneBox from its group and finish device operations before switching sources.');await outputVolume.set({value:0});return bluetooth.start(100,{fixedOutput:true});}
   }
   if(command==='policy'){const config=readJson(configPath,{});atomicJson(configPath,{...config,policy:args});return {saved:true,policy:args};}
   if(['check','install','rollback'].includes(command)){
@@ -104,6 +117,13 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
   if(command==='measurement-apply')return measurement.apply(args.target);
   if(command==='measurement-undo')return measurement.undo();
   if(command==='measurement-stop')return measurement.stop();
+  if(command==='music-player-server'){
+   if(spotify.active()||bluetooth.active()||(await sync.status()).running||(await measurement.status()).running||!playbackHardwareIdle())throw Error('Pause the local source and finish audio measurements before reconnecting this player.');
+   const state=await localState();if(state.mode==='music-assistant'&&state.musicAssistant?.connected===true&&state.activity?.localIndependent!==true)throw Error('Leave only TuneBox from its group before reconnecting it.');
+   await outputVolume.set({value:0});
+   const result=await run('/usr/bin/python3',['/usr/local/lib/daw-one-control/deploy/sources/music-player.py',new URL(args.url).hostname],{timeout:30000});
+   try{const value=JSON.parse(result);if(!/^([a-f0-9]{2}:){5}[a-f0-9]{2}$/.test(value.playerId)||value.reconnected!==true)throw Error();return value;}catch{throw Error('Local player reconnection could not be confirmed.');}
+  }
   if(command==='local-ma-status')return localMa.status();
   if(command==='local-ma-install'){if(!await idle())throw Error('Stop playback before installing a local server');return localMa.install();}
   if(command==='network')return networkStatus();
@@ -124,6 +144,7 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
    const clean=setEnvironment(previous,{DAW_PLAYBACK_MODE:'simulation',MA_URL:'',MA_TOKEN:'',MA_TOKEN_FILE:'',MA_PLAYER_ID:'',MA_ALLOW_CONTROL:'false'});
    if(existsSync('/etc/daw-one.env'))writeFileSync('/etc/daw-one.env',setEnvironment(readFileSync('/etc/daw-one.env','utf8'),{DAW_PLAYBACK_MODE:'simulation',MA_URL:'',MA_TOKEN:'',MA_TOKEN_FILE:'',MA_PLAYER_ID:'',MA_ALLOW_CONTROL:'false'}),{mode:0o640});
    writeFileSync('/etc/daw-one/connection.env',clean,{mode:0o640});await run('/usr/bin/chown',['root:dawone','/etc/daw-one/connection.env']);rmSync('/etc/daw-one/music-assistant.token',{force:true});
+   await spotify.clearSetup();
    rmSync('/var/lib/daw-one-manager/starting-sound.json',{force:true});atomicJson('/var/lib/daw-one-manager/setup.json',{complete:false});setTimeout(()=>run('/usr/bin/systemctl',['restart','--no-block','daw-one.service']).catch(()=>{}),1200);return {erased:true,restarting:true};
   }
   if(command==='wifi'){
@@ -151,4 +172,4 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
   if(command==='complete-setup'){atomicJson('/var/lib/daw-one-manager/setup.json',{complete:true,completedAt:new Date().toISOString()});return {saved:true};}
   throw Error('Unsupported action');
  }
-};return {status:()=>adapter.status(),perform:(command,args)=>['power-config','power-request-100w','power-request-20v','power-discover-20v','power-request-max20v','bluetooth-start','measurement-start','sync-start','dsp-initialize','dsp-auto-config','dsp-auto-update'].includes(command)?withUpdateLock(()=>adapter.perform(command,args)):adapter.perform(command,args)};}
+};return {status:()=>adapter.status(),perform:(command,args)=>['power-config','power-request-100w','power-request-20v','power-discover-20v','power-request-max20v','bluetooth-start','spotify-start','spotify-stop','spotify-configure','spotify-import','music-player-server','measurement-start','sync-start','dsp-initialize','dsp-auto-config','dsp-auto-update'].includes(command)?withUpdateLock(()=>adapter.perform(command,args)):adapter.perform(command,args)};}

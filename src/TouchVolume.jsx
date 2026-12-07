@@ -1,11 +1,13 @@
 import {tr,translateFormat} from "../shared/i18n.js";
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useId } from "react";
 import { Icon } from "./Icon.jsx";
 import {VolumeLane} from './volume-lane.js';
+import {VolumeSteps} from './volume-steps.js';
 import {
   clampVolume,
   knobAngle,
   rotateVolume,
+  muteFadeMs,
 } from "../shared/volume.js";
 /** One shared serialized lane: at most one request plus the latest desired value. */
 export function useVolumeRequests(send,scope='default') {
@@ -29,23 +31,39 @@ export function TouchVolume({
   dragLimit = 100,
   compact = false,
   scope = 'default',
+  onMute,
+  muteBusy = false,
+  muteTarget = null,
+  muteDisabled = disabled,
+  footerFeedback = false,
 }) {
+  const statusId=useId();
+  const [fade,setFade]=useState(null),fadeFrame=useRef(null),lastShown=useRef(value);
   const [draft, setDraft] = useState(null),
     [capNote, setCapNote] = useState(false),
+    [muteHolding,setMuteHolding] = useState(false),
     gesture = useRef(null),
-    buttonRepeat = useRef(null),
+    steps = useRef(null),
     latest = useRef({ value, disabled, limit,scope });
   latest.current = { value, disabled, limit,scope };
   const actual = Number.isFinite(value) ? value : null,
-    shown = draft ?? target ?? actual;
+    shown = draft ?? target ?? fade ?? actual;
+  lastShown.current=shown;
+  const cancelFade=()=>{cancelAnimationFrame(fadeFrame.current);setFade(null);};
+  useEffect(()=>{
+    if(muteTarget===null){cancelFade();return;}
+    const from=lastShown.current??0,start=performance.now();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){setFade(muteTarget);return;}
+    const frame=()=>{const progress=Math.min(1,(performance.now()-start)/muteFadeMs);setFade(Math.round(from+(muteTarget-from)*progress));if(progress<1)fadeFrame.current=requestAnimationFrame(frame);};
+    fadeFrame.current=requestAnimationFrame(frame);return()=>cancelAnimationFrame(fadeFrame.current);
+  },[muteTarget]);
   useEffect(() => {
-    if (disabled||gesture.current&&gesture.current.scope!==scope||buttonRepeat.current&&buttonRepeat.current.scope!==scope) {
-      clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
-      clearTimeout(buttonRepeat.current?.hold);clearInterval(buttonRepeat.current?.repeat);buttonRepeat.current=null;
-      gesture.current = null;
-      setDraft(null);
-    }
+    cancelFade();
+    steps.current?.cancel();
+    clearTimeout(gesture.current?.hold);clearInterval(gesture.current?.repeat);
+    gesture.current = null;setDraft(null);
   }, [disabled,scope]);
+  useEffect(()=>{if(muted){steps.current?.cancel();stopRepeat(gesture.current);gesture.current=null;setDraft(null);}},[muted]);
   const stopRepeat = (g) => {
     clearTimeout(g?.hold);
     clearInterval(g?.repeat);
@@ -67,7 +85,7 @@ export function TouchVolume({
   const max = Math.max(0, Math.min(100, limit)),
     clipped = clampVolume(shown ?? 0, max);
   const change = (v) => {
-    if (!disabled) onValue(clampVolume(v, max));
+    if (!disabled){cancelFade();onValue(clampVolume(v, max));}
   };
   // 3.26 (owner, 2 December 2026): dragging stops at the safe level (default 60 %); above it only one step at a
   // time. A drag that starts above the level can only go down.
@@ -75,48 +93,43 @@ export function TouchVolume({
   const ceiling = (from) => (from > cap ? from : cap);
   const noteCap = () => { setCapNote(true); };
   useEffect(() => { if (!capNote) return; const t = setTimeout(() => setCapNote(false), 2800); return () => clearTimeout(t); }, [capNote]);
-  const stopButton = () => { clearTimeout(buttonRepeat.current?.hold); clearInterval(buttonRepeat.current?.repeat); buttonRepeat.current = null; };
-  useEffect(() => stopButton, []);
-  // Holding − or + repeats, but a held + never carries on past the safe level: above it each step is a tap.
-  const pressStep = (delta) => {
-    if (disabled) return;
-    stopButton();
-    let current = shown ?? 0;
-    const actionScope=scope;
-    const once = () => {
-      if(latest.current.disabled||latest.current.scope!==actionScope){stopButton();return;}
-      const next = clampVolume(current + delta, max);
-      if (delta > 0 && buttonRepeat.current?.repeating && next > cap) { stopButton(); noteCap(); return; }
-      current = next; change(next);
-    };
-    once();
-    buttonRepeat.current = { scope:actionScope,hold: setTimeout(() => { if (!buttonRepeat.current) return; buttonRepeat.current.repeating = true; buttonRepeat.current.repeat = setInterval(once, 160); }, 450) };
+  const mute = () => {
+    stopRepeat(gesture.current);gesture.current=null;setDraft(null);steps.current?.cancel();onMute?.();
   };
+  if(!steps.current)steps.current=new VolumeSteps();
+  steps.current.configure({value:shown,scope,disabled,muted,limit:max,cap,muteBusy:muteBusy||muteDisabled,onValue:change,onMute:onMute?mute:null,onCap:noteCap,onHolding:setMuteHolding});
+  useEffect(()=>()=>steps.current?.dispose(),[]);
+  useEffect(()=>{
+    const cancel=()=>{steps.current?.cancel();stopRepeat(gesture.current);gesture.current=null;setDraft(null);};
+    const hidden=()=>{if(document.hidden)cancel();};
+    window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',hidden);
+    return()=>{window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);};
+  },[]);
+  const pressStep=(event,delta)=>{
+    if(event.button!==0)return;
+    event.preventDefault();
+    if(steps.current.down(event.pointerId,delta))event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const releaseStep=(event,cancel=false)=>{
+    steps.current.up(event.pointerId,cancel);
+    if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const Readout=onMute?'button':'div';
+  const feedback=muteHolding?'Hold…':draft!==null||target!==null||footerFeedback&&muteBusy?'Adjusting volume':actual===null?'Niet beschikbaar':actual>max?`Speler · limiet ${max}%`:muted?footerFeedback?'Muted':'Gedempt · waarde behouden':footerFeedback?'':'Volume';
   const above = cap < max && (shown ?? 0) > cap;
   const tapStep = 5;
   const towards = (from, to) => (to > from ? Math.min(to, from + tapStep) : Math.max(to, from - tapStep));
   return (
-    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-above-cap={above || undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
-      <div className="touch-volume-readout">
+    <div className={`touch-volume touch-volume-${mode}`} data-muted={muted} data-compact={compact || undefined} data-footer-feedback={footerFeedback||undefined} data-above-cap={above || undefined} data-mute-holding={muteHolding||undefined} data-three-digits={shown>=100||undefined} style={cap < max ? { "--touch-volume-cap": `${max ? (cap / max) * 100 : 100}%` } : undefined}>
+      <Readout className="touch-volume-readout" {...(onMute?{type:'button','aria-label':tr(muted?'Geluid aan':'Dempen'),'aria-pressed':!!muted,'aria-busy':muteBusy,disabled:muteBusy||muteDisabled,title:tr('Hold − and + to mute, or tap the volume'),onClick:mute}:{})} aria-describedby={footerFeedback&&feedback&&!capNote?statusId:undefined}>
         <strong aria-busy={target!==null}>
           {tr(shown ?? "—")}
           <small>%</small>
-          {target!==null&&<span className="ui-spinner" aria-hidden="true"/>}
+          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
         </strong>
-        <span>
-          {tr(draft !== null
-            ? "Adjusting volume"
-            : target !== null
-              ? "Adjusting volume"
-              : actual === null
-                ? "Niet beschikbaar"
-                : actual > max
-                  ? `Speler · limiet ${max}%`
-                  : muted
-                    ? "Gedempt · waarde behouden"
-                    : "Volume")}
-        </span>
-      </div>
+        {!footerFeedback&&<span>{muted&&<Icon name="mute" size={16}/>}{tr(feedback)}</span>}
+      </Readout>
+      {footerFeedback&&<span id={statusId} className="touch-volume-status" role="status" aria-atomic="true">{!capNote&&feedback&&<>{muted&&!muteBusy&&<Icon name="mute" size={24}/>}<span>{tr(feedback)}</span></>}</span>}
       {capNote && <p className="touch-volume-note" role="status">{translateFormat('Above {level}% only step by step with +',{level:cap})}</p>}
       {!compact && <div
         className="touch-volume-slider"
@@ -149,6 +162,7 @@ export function TouchVolume({
               rect.width * .22;
           // A tap never chooses an absolute loudness: move from the current value.
           const v = clampVolume(shown ?? 0, max);
+          cancelFade();
           const along = mode === "vertical"
             ? (rect.bottom - inset - e.clientY) / Math.max(1, rect.height - 2 * inset)
             : (e.clientX - rect.left - inset) / Math.max(1, rect.width - 2 * inset);
@@ -265,8 +279,8 @@ export function TouchVolume({
         className="touch-volume-step"
         aria-label={tr(`${label} lager`)}
         disabled={disabled}
-        onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); pressStep(-step); } }}
-        onPointerUp={stopButton} onPointerLeave={stopButton} onPointerCancel={stopButton}
+        onPointerDown={e=>pressStep(e,-step)}
+        onPointerUp={e=>releaseStep(e)} onPointerLeave={e=>releaseStep(e,true)} onPointerCancel={e=>releaseStep(e,true)} onLostPointerCapture={e=>releaseStep(e,true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) - step); } }}
       >
         −
@@ -275,8 +289,8 @@ export function TouchVolume({
         className="touch-volume-step"
         aria-label={tr(`${label} hoger`)}
         disabled={disabled}
-        onPointerDown={(e) => { if (e.button === 0) { e.preventDefault(); pressStep(step); } }}
-        onPointerUp={stopButton} onPointerLeave={stopButton} onPointerCancel={stopButton}
+        onPointerDown={e=>pressStep(e,step)}
+        onPointerUp={e=>releaseStep(e)} onPointerLeave={e=>releaseStep(e,true)} onPointerCancel={e=>releaseStep(e,true)} onLostPointerCapture={e=>releaseStep(e,true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); change((shown ?? 0) + step); } }}
       >
         +

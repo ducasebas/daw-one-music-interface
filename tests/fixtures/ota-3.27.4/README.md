@@ -1,0 +1,1 @@
+Published FOOTER source baseline, `2026.12.04-footer.1`, main `ca5f6f1af1b3b4bc90c62d5b508f354a7102f71c`. All 108 host hashes were verified against that exact source commit. The host payload is identical to accepted TOUCH. Installation on the device is not yet confirmed. Historical fixtures remain unchanged.
