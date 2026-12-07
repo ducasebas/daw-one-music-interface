@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.4 RECOVERY — prepared, not pushed
+
+Simpler Spotify phone setup in three steps; scope in [spotify-phone-setup.md](spotify-phone-setup.md). Requested by the owner on 7 December 2026. Pushing needs the owner's approval for this update.
+
 ## GUI 3.28.3 RECOVERY (hotfix) — published
 
 PR #60 merged as main `8b247806ff782d639780020487bd5a6b56ecd04a` after all eleven review checks passed (one browser failure in the standalone-sources fixture was fixed first: its 32 % level sat above the default 40-step ceiling, which shows as 13 % on the natural scale). Main Verify `47838241133` and signed publication `47839161844` passed; the public channel check selected `2026.12.07-recovery.2` for this exact commit on 7 December 2026. Installation and physical listening are not yet confirmed.
