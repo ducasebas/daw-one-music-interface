@@ -12,8 +12,8 @@ async function setup(page,prefs={}){
  await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
 }
 const shell=page=>page.locator('.music2');
-// 3.28.9: after a start both bars stay until the first touch; a tap on an empty spot starts the idle times.
-const firstTouch=async page=>{await page.mouse.click(1150,560);};
+// 3.28.9: after a start both bars stay until the first touch; a touch on the screen starts the idle times.
+const firstTouch=async page=>{await page.locator('.music2').dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await page.locator('.music2').dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true});};
 test('the player bar hides after the chosen idle time and a tap on its place brings it back',async({page})=>{
  await setup(page,{footerAutoHide:5});
  await expect(shell(page)).toHaveAttribute('data-footer','shown');await firstTouch(page);

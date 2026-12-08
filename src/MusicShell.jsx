@@ -207,9 +207,9 @@ export function MusicShell({
   },[autoHideHeader,autoHideFooter,headerHidden,footerHidden]);
   const touchEnd=useCallback(()=>{fingers.current=Math.max(0,fingers.current-1);if(fingers.current)return;armHeader();armFooter();},[armHeader,armFooter]);
   // The lift is heard on the window: a finger that leaves the shell (a dialog, the screen edge) still counts as lifted.
-  useEffect(()=>{if(!autoHideHeader&&!autoHideFooter){fingers.current=0;return;}const up=()=>{if(fingers.current>0)touchEnd();},reset=()=>{if(fingers.current>0){fingers.current=1;touchEnd();}};
+  useEffect(()=>{const up=()=>{if(fingers.current>0)touchEnd();},reset=()=>{if(fingers.current>0){fingers.current=1;touchEnd();}};
    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
-   return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[autoHideHeader,autoHideFooter,touchEnd]);
+   return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
   useEffect(()=>{if(message||notice||offline)showFooter();},[message,notice,offline]);
   const prompted=useRef(false);
