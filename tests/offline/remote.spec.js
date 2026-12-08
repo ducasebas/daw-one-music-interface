@@ -49,6 +49,8 @@ test('the wall wizard pairs a phone by QR code and the phone controls playback w
   await expect(remote.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
   await remote.getByRole('button',{name:'Next',exact:true}).click();
   await expect(remote.getByRole('status').filter({hasText:'Working…'})).toHaveCount(0);
+  // 3.28.8: search has its own tab.
+  await remote.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'Search',exact:true}).click();
   await expect(remote.getByText('Search needs a connected Music Assistant.')).toBeVisible();
   // Every interactive control is a comfortable touch target on a phone.
   for(const box of await remote.locator('main button').evaluateAll(list=>list.map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>({w:r.width,h:r.height}))))expect(Math.min(box.w,box.h)).toBeGreaterThanOrEqual(44);
@@ -74,6 +76,7 @@ test('forgetting the phone on the wall revokes it, and a phone can unpair itself
   const shown=await(await page.request.post('/api/remote/pairing',{headers,data:{action:'start'}})).json();
   // A camera scan opens the code as a new page load.
   await remote.goto('about:blank');await remote.goto(shown.url);await namePhone(remote);await expect(remote.getByRole('button',{name:'Next',exact:true})).toBeVisible();
+  await remote.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More',exact:true}).click();
   await remote.getByRole('button',{name:'Unpair this phone'}).click();
   await remote.getByRole('dialog',{name:'Unpair this phone'}).getByRole('button',{name:'Unpair',exact:true}).click();
   await expect(remote.getByRole('heading',{name:'Scan the QR code on TuneBox'})).toBeVisible();
@@ -93,6 +96,7 @@ test('phone search offers play now and add to queue with owned pending feedback'
   await remote.route('**/api/remote/search*',route=>route.fulfill({json:{items:[{id:'a'.repeat(24),type:'track',name:'Teardrop',artist:'Massive Attack',available:true,artwork:null},{id:'b'.repeat(24),type:'artist',name:'Massive Attack',artist:'',available:true,artwork:null}],hasMore:false}}));
   await remote.route('**/api/remote/play',async route=>{plays.push(route.request().postDataJSON());await gate;await route.fulfill({json:view});});
   await remote.reload();
+  await remote.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'Search',exact:true}).click();
   const search=remote.getByRole('searchbox',{name:'Search music'});await expect(search).toBeVisible();
   await search.fill('teardrop');await search.press('Enter');
   const row=remote.getByRole('listitem').filter({hasText:'Teardrop'});await expect(row).toBeVisible();
