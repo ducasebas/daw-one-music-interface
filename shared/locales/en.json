@@ -2831,5 +2831,6 @@
   "Smoky lounge": "Smoky lounge",
   "Aurora": "Aurora",
   "Pop confetti": "Pop confetti",
-  "Tropical": "Tropical"
+  "Tropical": "Tropical",
+  "{profile} turns some bands down, so music sounds about {db} dB quieter. Raise the volume a little if you want the same loudness; TuneBox never does that for you.": "{profile} turns some bands down, so music sounds about {db} dB quieter. Raise the volume a little if you want the same loudness; TuneBox never does that for you."
 }

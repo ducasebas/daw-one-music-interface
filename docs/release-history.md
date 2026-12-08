@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.9 RECOVERY — local candidate (not approved)
+
+Candidate `2026.12.08-recovery.8`, cache 112, based on installed 3.28.8. Requested by the owner on 8 December 2026: debug the volume sag when automatic sound switches on; keep the header and footer in view after a start; faint see-through pulls after collapsing; a background that runs behind the header and footer with widgets. The sag is explained by the cuts-only voicing (about −1.3 dB for Warm and −1.8 dB for Bass focus at the default 70 %). The sound setup now states it; changing the voicing itself needs a host change and the owner's decision. Light path. Publication has not been approved. [Scope](update-3-28-9.md).
+
 ## GUI 3.28.8 RECOVERY — published
 
 Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5dc8b80`). Requested by the owner on 8 December 2026: a keyboard overhaul (docked, slides up, blurs everything except the field, better feedback, smoother), header and footer kept on screen while touching, and a phone remote in the TuneBox style with everything added since the remote was built. Light path; no host files change. [Scope](update-3-28-8.md).

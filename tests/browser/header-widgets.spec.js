@@ -7,6 +7,7 @@ test.afterEach(async({page})=>prefs(page,{visualizer:'off',widgetPlacement:'bott
 test('3.16: the Now Playing header slides away when idle and the tab brings it back',async({page})=>{
  await prefs(page,{headerAutoHide:true,visualizer:'off'});await page.goto(wall);
  const shell=page.locator('.music2');await expect(shell).toHaveAttribute('data-header','shown');
+ await page.mouse.click(1150,560); // 3.28.9: the idle time starts with the first touch after a start
  await expect(shell).toHaveAttribute('data-header','hidden',{timeout:9000});
  const pull=page.getByRole('button',{name:'Show menu',exact:true});await expect(pull).toBeVisible();
  await pull.tap();await expect(shell).toHaveAttribute('data-header','shown');

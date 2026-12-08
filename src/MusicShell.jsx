@@ -171,9 +171,12 @@ export function MusicShell({
   const overlayHeader = wall && page === "playing" && prefs.headerAutoHide !== false && headerOverride !== "off";
   const autoHideHeader = overlayHeader && startupReady && !sleeping;
   const [headerHidden,setHeaderHidden]=useState(false);
-  const headerTimer=useRef(null),fingers=useRef(0);
+  const headerTimer=useRef(null),fingers=useRef(0),touchedSinceBoot=useRef(false);
+  // 3.28.9 (owner, 8 December 2026): "Als de tb boot houd header en footer in zicht." After a start both bars stay until
+  // the first touch; from then on the idle times apply as usual.
   // While a finger is on the screen a bar never hides; the idle time starts again when it lifts.
-  const hideHeaderLater=()=>{headerTimer.current=setTimeout(()=>{if(fingers.current>0)return hideHeaderLater();setHeaderHidden(true);},headerHideMs);};
+  useEffect(()=>{const first=()=>{touchedSinceBoot.current=true;};addEventListener('pointerdown',first,{capture:true,once:true});return()=>removeEventListener('pointerdown',first,{capture:true});},[]);
+  const hideHeaderLater=()=>{if(!touchedSinceBoot.current)return;headerTimer.current=setTimeout(()=>{if(fingers.current>0)return hideHeaderLater();setHeaderHidden(true);},headerHideMs);};
   const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(false);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
   const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(true);},[]);
   useEffect(()=>{showHeader();return()=>clearTimeout(headerTimer.current);},[showHeader]);
@@ -185,7 +188,7 @@ export function MusicShell({
   // Restarting the idle time on a touch must not re-render the shell: a render in the middle of a volume drag
   // would disturb the slider, so only the timer is reset while the bar is already visible.
   const armFooter=useCallback(()=>{
-   clearTimeout(footerTimer.current);if(!autoHideFooter)return;
+   clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current)return;
    const arm=()=>{footerTimer.current=setTimeout(()=>{if(fingers.current>0||document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
   },[autoHideFooter,footerHideSeconds]);
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
