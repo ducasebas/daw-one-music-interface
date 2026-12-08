@@ -97,7 +97,7 @@ test('the phone remote also asks before replacing a queue with music waiting',as
  await page.route('**/api/remote/events',r=>r.fulfill({contentType:'text/event-stream',body:'data: '+JSON.stringify(view)+'\n\n'}));
  await page.route('**/api/remote/search*',r=>r.fulfill({json:{items:[{id:'t1',type:'track',name:'Mine',artist:'Me',available:true}],hasMore:false}}));
  await page.route('**/api/remote/play',r=>{const b=r.request().postDataJSON();plays.push(b);if(b.option==='replace'&&!b.confirmReplace)return r.fulfill({status:409,json:{error:'waiting',code:'queue-not-empty',upcoming:1}});return r.fulfill({json:view});});
- await page.goto('/remote.html');await page.getByRole('searchbox',{name:'Search music'}).fill('mine');await page.getByRole('button',{name:'Search',exact:true}).click();
+ await page.goto('/remote.html');await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'Search',exact:true}).click();await page.getByRole('searchbox',{name:'Search music'}).fill('mine');await page.locator('.remote-search').getByRole('button',{name:'Search',exact:true}).click();
  await page.getByRole('button',{name:'Play now',exact:true}).click();
  const sheet=page.getByRole('dialog',{name:'Music is waiting in the queue',exact:true});await expect(sheet).toContainText('1 track is queued');
  await sheet.getByRole('button',{name:'Add to the end',exact:true}).click();await expect(sheet).toHaveCount(0);

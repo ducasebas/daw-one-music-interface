@@ -1,0 +1,96 @@
+/* 3.28.8: docked touch keyboard. It slides up from the bottom; the page behind is blurred and only the entry field (and
+   the search suggestions) stay sharp. Keys light up on touch and show their character above the finger. */
+dialog.hub-confirm.tk{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;color:var(--text,#f3f0e9);
+ background:color-mix(in srgb,var(--background,#11171b) 46%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.1);backdrop-filter:blur(16px) saturate(1.1)}
+dialog.hub-confirm.tk::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.tk button{margin:0;min-width:0;min-height:0;font-family:inherit}
+.tk-stage{position:absolute;inset:0;display:flex;flex-direction:column;--tk-row:clamp(46px,8.4vh,68px);--tk-gap:clamp(6px,1.1vh,10px)}
+.tk-top{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px max(32px,6vw) 18px;box-sizing:border-box}
+.tk-search .tk-top{justify-content:flex-start;padding-top:20px;padding-inline:32px}
+.tk-label{margin:0 4px;font-size:22px;font-weight:500;color:var(--muted,#aeb5ba);letter-spacing:.01em}
+
+/* The entry field: the one sharp thing above the keys. */
+.tk .keyboard-entry{flex:0 0 auto;display:flex;align-items:center;gap:14px;height:76px;padding:0 12px 0 22px;box-sizing:border-box;border:2px solid var(--accent,#c5a466);border-radius:20px;
+ background:color-mix(in srgb,var(--panel,#171b1d) 92%,transparent);box-shadow:0 14px 34px rgb(0 0 0 / .38),0 0 0 6px color-mix(in srgb,var(--accent,#c5a466) 14%,transparent)}
+.tk-search .keyboard-entry{height:64px}
+.tk .keyboard-entry>.tb-icon{flex:none;color:var(--accent,#c5a466)}
+.tk .keyboard-entry input{flex:1;min-width:0;height:100%;padding:0;margin:0;border:0;outline:0;background:transparent;color:var(--text,#f3f0e9);font:inherit;font-size:30px;caret-color:var(--accent,#c5a466)}
+.tk-search .keyboard-entry input{font-size:26px}
+.tk .keyboard-entry input::placeholder{color:var(--muted,#aeb5ba)}
+.tk .tk-clear{flex:none;width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;background:color-mix(in srgb,var(--text,#f3f0e9) 10%,transparent);color:var(--text,#f3f0e9)}
+.tk .tk-clear[data-pressed]{background:color-mix(in srgb,var(--accent,#c5a466) 35%,transparent)}
+
+/* Search suggestions and recent searches, between the field and the keys. */
+.tk .keyboard-suggestions{flex:1 1 auto;min-height:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:64px;align-content:start;gap:8px 12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tk .keyboard-suggestions::-webkit-scrollbar{display:none}
+.tk .keyboard-suggestions>button{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto;column-gap:12px;align-content:center;height:64px;padding:0 18px;text-align:left;border:1px solid var(--divider,#3b4650);border-radius:14px;
+ background:color-mix(in srgb,var(--panel,#171b1d) 86%,transparent);color:var(--text,#f3f0e9)}
+.tk .keyboard-suggestions>button[data-pressed]{border-color:var(--accent,#c5a466);background:color-mix(in srgb,var(--accent,#c5a466) 22%,var(--panel,#171b1d))}
+.tk .keyboard-suggestions>button:disabled{opacity:.55}
+.tk .keyboard-suggestions strong{font-size:21px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .keyboard-suggestions span{font-size:16px;line-height:1.2;color:var(--muted,#aeb5ba);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .keyboard-suggestions>button>.tb-icon{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--accent,#c5a466)}
+.tk .keyboard-suggestions p{grid-column:1/-1;margin:10px 4px;font-size:19px;color:var(--muted,#aeb5ba);display:flex;align-items:center;gap:10px}
+.tk .keyboard-suggestions[data-history]{display:block}
+.tk .keyboard-history>header{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;margin:0 4px 8px}
+.tk .keyboard-history h3{margin:0;font-size:20px;font-weight:500;color:var(--muted,#aeb5ba)}
+.tk .keyboard-history>header button{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--divider,#3b4650);background:transparent;color:var(--text,#f3f0e9);font-size:18px}
+.tk .keyboard-history-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 12px}
+.tk .keyboard-history-list button{display:flex;flex-direction:row;align-items:center;gap:12px;height:58px;padding:0 18px;border:1px solid var(--divider,#3b4650);border-radius:14px;background:color-mix(in srgb,var(--panel,#171b1d) 86%,transparent);color:var(--text,#f3f0e9);text-align:left}
+.tk .keyboard-history-list .tb-icon{flex:none;color:var(--accent,#c5a466)}
+.tk .keyboard-history-list strong{font-size:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* The docked panel with the keys. */
+.tk-panel{flex:none;position:relative;padding:14px 16px max(16px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0;border-top:1px solid color-mix(in srgb,var(--text,#f3f0e9) 12%,transparent);
+ background:color-mix(in srgb,var(--panel,#171b1d) 96%,var(--background,#11171b));box-shadow:0 -18px 44px rgb(0 0 0 / .4)}
+.tk-panel::before{content:"";position:absolute;left:50%;top:6px;width:56px;height:4px;margin-left:-28px;border-radius:2px;background:color-mix(in srgb,var(--text,#f3f0e9) 18%,transparent)}
+.tk-keys{display:flex;flex-direction:column;gap:var(--tk-gap);max-width:1248px;margin:0 auto}
+.tk-keys .keyboard-row{display:flex;justify-content:stretch;gap:var(--tk-gap);height:var(--tk-row);margin:0;width:auto;max-height:none}
+.tk-keys .keyboard-row[data-row="2"]{padding-inline:4.8%}
+.tk-keys .keyboard-row .tk-key{flex:1 1 0;min-width:0;max-width:none;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;padding:0;border:0;border-radius:14px;
+ background:color-mix(in srgb,var(--text,#f3f0e9) 11%,var(--panel,#171b1d));color:var(--text,#f3f0e9);font-size:26px;font-weight:500;line-height:1;
+ box-shadow:0 2px 0 rgb(0 0 0 / .4);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color 140ms ease,transform 140ms ease,box-shadow 140ms ease}
+.tk-keys .keyboard-row .tk-key[data-wide="1.5"]{flex-grow:1.5}.tk-keys .keyboard-row .tk-key[data-wide="2"]{flex-grow:2}.tk-keys .keyboard-row .tk-key[data-wide="5"]{flex-grow:5}
+.tk-keys .keyboard-row .tk-key.tk-fn{background:color-mix(in srgb,var(--text,#f3f0e9) 5%,var(--panel,#171b1d));font-size:22px;color:color-mix(in srgb,var(--text,#f3f0e9) 85%,transparent)}
+.tk-keys .keyboard-row .tk-key.keyboard-space{font-size:19px;color:var(--muted,#aeb5ba)}
+.tk-keys .keyboard-row .tk-key.tk-done{background:var(--accent,#c5a466);color:var(--on-accent,#15181a);font-size:22px;font-weight:600}
+.tk-keys .keyboard-row .tk-key[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent,#c5a466),0 2px 0 rgb(0 0 0 / .4);color:var(--accent,#c5a466)}
+.tk-keys .keyboard-row .tk-key[data-caps]::after{content:"";position:absolute;left:30%;right:30%;bottom:9px;height:3px;border-radius:2px;background:var(--accent,#c5a466)}
+/* Immediate feedback: the key dips and lights up the moment the finger lands. */
+.tk-keys .keyboard-row .tk-key[data-down]{transition:none;transform:translateY(2px) scale(.97);box-shadow:none;background:color-mix(in srgb,var(--accent,#c5a466) 42%,var(--panel,#171b1d))}
+.tk-keys .keyboard-row .tk-key.tk-done[data-down]{background:color-mix(in srgb,var(--accent,#c5a466) 78%,#fff)}
+/* The character appears above the finger, as on a phone. */
+.tk-keys .keyboard-row .tk-key[data-down][data-preview]::before{content:attr(data-preview);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);min-width:calc(100% + 14px);height:86px;padding:0 10px;box-sizing:border-box;display:grid;place-items:center;
+ font-size:42px;font-weight:500;color:var(--text,#f3f0e9);background:color-mix(in srgb,var(--text,#f3f0e9) 16%,var(--panel,#171b1d));border:2px solid var(--accent,#c5a466);border-radius:18px;box-shadow:0 12px 26px rgb(0 0 0 / .45);pointer-events:none;z-index:3}
+.tk-keys.numeric-keys{max-width:660px}
+.tk-keys.numeric-keys .keyboard-row{height:calc(var(--tk-row) + 6px)}
+.tk-keys.numeric-keys .keyboard-row .tk-key{font-size:30px}
+
+/* Motion: slide up and fade the blur in; slide down when closing. */
+@keyframes tk-up{from{transform:translateY(105%)}to{transform:none}}
+@keyframes tk-down{from{transform:none}to{transform:translateY(105%)}}
+@keyframes tk-veil-in{from{opacity:0}to{opacity:1}}
+@keyframes tk-veil-out{from{opacity:1}to{opacity:0}}
+@keyframes tk-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+dialog.tk[open]{animation:tk-veil-in 220ms ease-out both}
+dialog.tk[open] .tk-panel{animation:tk-up 300ms cubic-bezier(.2,.85,.25,1) both;will-change:transform}
+dialog.tk[open] .tk-top{animation:tk-rise 300ms cubic-bezier(.2,.85,.25,1) 40ms both}
+dialog.tk:has(>.tk-stage[data-closing]){animation:tk-veil-out 200ms ease-in both;pointer-events:none;z-index:15000}
+dialog.tk .tk-stage[data-closing]{pointer-events:none}
+dialog.tk .tk-stage[data-closing] .tk-panel{animation:tk-down 200ms cubic-bezier(.4,0,.8,.4) both}
+.music2[data-animations="off"] dialog.tk,.music2[data-animations="off"] dialog.tk *{animation:none!important}
+.music2[data-animations="off"] .tk-keys .keyboard-row .tk-key{transition:none}
+@media (prefers-reduced-motion: reduce){dialog.tk,dialog.tk *{animation:none!important}}
+
+/* Pi 3: no live blur, a calm dark veil instead. */
+.music2[data-performance="pi3"] dialog.hub-confirm.tk{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--background,#11171b) 88%,transparent)}
+.music2[data-performance="pi3"] .tk-panel{box-shadow:none}
+
+/* Short panels (1280×400): no label above the field, a slimmer field. */
+@media (max-height:520px){
+ .tk-label{display:none}
+ .tk-top{padding-block:12px 10px}
+ .tk .keyboard-entry{height:60px}
+ .tk .keyboard-suggestions{grid-auto-rows:56px}.tk .keyboard-suggestions>button{height:56px}
+ .tk-panel{padding-top:10px}
+}

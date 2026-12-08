@@ -171,8 +171,10 @@ export function MusicShell({
   const overlayHeader = wall && page === "playing" && prefs.headerAutoHide !== false && headerOverride !== "off";
   const autoHideHeader = overlayHeader && startupReady && !sleeping;
   const [headerHidden,setHeaderHidden]=useState(false);
-  const headerTimer=useRef(null);
-  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(false);if(autoHideHeader)headerTimer.current=setTimeout(()=>setHeaderHidden(true),headerHideMs);},[autoHideHeader]);
+  const headerTimer=useRef(null),fingers=useRef(0);
+  // While a finger is on the screen a bar never hides; the idle time starts again when it lifts.
+  const hideHeaderLater=()=>{headerTimer.current=setTimeout(()=>{if(fingers.current>0)return hideHeaderLater();setHeaderHidden(true);},headerHideMs);};
+  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(false);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
   const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(true);},[]);
   useEffect(()=>{showHeader();return()=>clearTimeout(headerTimer.current);},[showHeader]);
   // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
@@ -184,12 +186,27 @@ export function MusicShell({
   // would disturb the slider, so only the timer is reset while the bar is already visible.
   const armFooter=useCallback(()=>{
    clearTimeout(footerTimer.current);if(!autoHideFooter)return;
-   const arm=()=>{footerTimer.current=setTimeout(()=>{if(document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
+   const arm=()=>{footerTimer.current=setTimeout(()=>{if(fingers.current>0||document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
   },[autoHideFooter,footerHideSeconds]);
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
   },[armFooter]);
   const hideFooter=useCallback(()=>{clearTimeout(footerTimer.current);setFooterHidden(true);},[]);
   const headerBar=useCallback(()=>document.querySelector('.music2 > .m2-header'),[]);
+  // 3.28.8 (owner, 8 December 2026): "Footer en header in beeld houden als er input touch is." Any touch on Now Playing
+  // brings both bars back and restarts both idle times; while a finger is down nothing hides, the time starts again on
+  // release. Touches on the pulls (and drags that start there) are left to their own gesture.
+  const armHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
+  const touchInput=useCallback(e=>{
+   fingers.current=e.isPrimary===false?fingers.current+1:1;clearTimeout(headerTimer.current);clearTimeout(footerTimer.current);
+   if(e.target?.closest?.('.m2-header-catch,.m2-edge-pull,.m2-footer-pull'))return;
+   if(autoHideHeader&&headerHidden)setHeaderHidden(false);
+   if(autoHideFooter&&footerHidden)setFooterHidden(false);
+  },[autoHideHeader,autoHideFooter,headerHidden,footerHidden]);
+  const touchEnd=useCallback(()=>{fingers.current=Math.max(0,fingers.current-1);if(fingers.current)return;armHeader();armFooter();},[armHeader,armFooter]);
+  // The lift is heard on the window: a finger that leaves the shell (a dialog, the screen edge) still counts as lifted.
+  useEffect(()=>{if(!autoHideHeader&&!autoHideFooter){fingers.current=0;return;}const up=()=>{if(fingers.current>0)touchEnd();},reset=()=>{if(fingers.current>0){fingers.current=1;touchEnd();}};
+   addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
+   return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[autoHideHeader,autoHideFooter,touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
   useEffect(()=>{if(message||notice||offline)showFooter();},[message,notice,offline]);
   const prompted=useRef(false);
@@ -405,7 +422,7 @@ export function MusicShell({
       data-panel={wall ? "wall-16-10" : "legacy-wide"}
       onContextMenu={e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();}}
       onDragStart={e=>{if(e.target.tagName==='IMG')e.preventDefault();}}
-      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:autoHideFooter&&!footerHidden?armFooter:undefined}
+      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:autoHideHeader||autoHideFooter?touchInput:undefined}
       onPointerUpCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();endWakeHold();}:undefined}
       onPointerCancelCapture={sleeping ? ()=>endWakeHold():undefined}
       onClickCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();}:undefined}
@@ -452,7 +469,7 @@ export function MusicShell({
       <StartupJoin active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
       {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'top',shown:false,bar:headerBar,onTap:showHeader,onShow:showHeader});}}/>}
       {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>edgeDrag(e,{edge:'top',shown:!headerHidden,bar:headerBar,onTap:headerHidden?showHeader:hideHeader,onShow:showHeader,onHide:hideHeader})} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
-      <header className="m2-header" onPointerDownCapture={autoHideHeader?showHeader:undefined} onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader});}:undefined}>
+      <header className="m2-header" onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader});}:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>

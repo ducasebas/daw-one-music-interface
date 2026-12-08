@@ -93,3 +93,95 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-footer .remote-sheet button{text-decoration:none;color:inherit;font-size:17px;min-height:50px;border-radius:25px;border:1px solid var(--remote-accent);background:transparent;padding:0 18px}
 .remote-footer .remote-invite-actions button:first-child{background:var(--remote-accent);color:var(--remote-ink,#15110b);border-color:var(--remote-accent);font-weight:600}
 .remote-invite{top:max(16px,env(safe-area-inset-top));overflow:auto;align-content:start}.remote-invite h2{margin:0;font-size:24px}
+
+/* GUI 3.28.8: the remote in the style of the box itself. Rounded skin surfaces over the blurred cover, a tab bar like
+   the TuneBox footer, bottom sheets that slide up, a seek bar with the same shadowed thumb. */
+.remote-app{gap:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.remote-top{position:sticky;top:0;z-index:3;margin:0 -16px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--remote-bg) 82%,transparent),transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.remote-top .remote-online,.remote-top .remote-offline{flex:1;text-align:center}
+.remote .remote-icon{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--remote-panel) 70%,transparent);border:1px solid var(--remote-line)}
+.remote-page{display:flex;flex-direction:column;gap:16px;animation:remote-page-in 260ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes remote-page-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.remote-now .remote-art{width:min(78vw,340px);border-radius:calc(var(--remote-radius,6px) + 14px);box-shadow:0 22px 50px rgb(0 0 0 / .55),0 4px 14px rgb(0 0 0 / .35);transition:transform 420ms cubic-bezier(.2,.8,.2,1)}
+.remote-now:not([data-playing]) .remote-art{transform:scale(.94)}
+.remote-now h1{font-size:25px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.remote-now>p:not(.remote-quality){font-size:17px}
+/* Seek bar: the same thick track and shadowed thumb as on TuneBox. */
+.remote-seek input{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;touch-action:none}
+.remote-seek input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--remote-accent) var(--at),color-mix(in srgb,var(--remote-text) 18%,transparent) var(--at));box-shadow:inset 0 1px 2px rgb(0 0 0 / .35)}
+.remote-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--remote-text);box-shadow:0 2px 8px rgb(0 0 0 / .5)}
+.remote-seek input::-moz-range-track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--remote-text) 18%,transparent)}
+.remote-seek input::-moz-range-progress{height:8px;border-radius:4px;background:var(--remote-accent)}
+.remote-seek input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--remote-text);box-shadow:0 2px 8px rgb(0 0 0 / .5)}
+.remote-seek input:disabled{opacity:.5}
+.remote-progress>div{height:8px;border-radius:4px}
+/* Transport: round buttons on a soft surface, the main one in the accent. */
+.remote .remote-transport button{background:color-mix(in srgb,var(--remote-panel) 78%,transparent);border:1px solid var(--remote-line);box-shadow:0 8px 20px rgb(0 0 0 / .3);transition:transform 120ms ease}
+.remote .remote-transport .remote-main{background:var(--remote-accent);border-color:var(--remote-accent);color:var(--remote-bg);box-shadow:0 12px 30px color-mix(in srgb,var(--remote-accent) 35%,rgb(0 0 0 / .4))}
+.remote .remote-transport button[data-pressed]:not(:disabled){transform:scale(.93)}
+/* Volume as one card: −, level with percentage and limit, +, mute. */
+.remote-volume{padding:12px;border-radius:calc(var(--remote-radius,6px) + 14px);background:color-mix(in srgb,var(--remote-panel) 80%,transparent);border:1px solid var(--remote-line)}
+.remote .remote-volume>button{height:56px;display:grid;place-items:center;border-radius:50%;width:56px;background:color-mix(in srgb,var(--remote-text) 8%,transparent);border:1px solid var(--remote-line)}
+.remote .remote-volume>button[data-pressed]:not(:disabled){background:color-mix(in srgb,var(--remote-accent) 35%,transparent);border-color:var(--remote-accent)}
+.remote-level [role=meter]{height:10px;border-radius:5px;background:color-mix(in srgb,var(--remote-text) 16%,transparent)}
+.remote-level small b{color:var(--remote-text);font-weight:600;font-variant-numeric:tabular-nums}
+.remote-chips{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.remote .remote-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--remote-line);background:color-mix(in srgb,var(--remote-panel) 75%,transparent);font-size:16px}
+.remote .remote-chip[data-on]{border-color:var(--remote-accent);color:var(--remote-accent)}
+.remote-chip-note{font-size:14px;color:var(--remote-muted)}
+.remote-next{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.remote-next>div{display:grid;gap:2px;min-width:0}
+/* Queue and search lists share one look. */
+.remote-queue h2,.remote-more-page h2,.remote-search h2{font-size:22px;margin:4px 0 8px}
+.remote-queue-count{margin:0 0 10px;color:var(--remote-muted)}
+.remote-queue-list li{grid-template-columns:52px minmax(0,1fr)}
+.remote-results li{background:color-mix(in srgb,var(--remote-panel) 82%,transparent);border:1px solid var(--remote-line)}
+.remote-menu{display:grid;gap:10px}
+.remote .remote-menu>button{text-align:left;min-height:58px;padding:0 18px;border-radius:calc(var(--remote-radius,6px) + 12px);background:color-mix(in srgb,var(--remote-panel) 82%,transparent);border:1px solid var(--remote-line);font-size:17px}
+.remote .remote-menu>.remote-danger-link{color:var(--remote-danger)}
+.remote-menu .remote-sheet button{min-height:50px;border-radius:25px}
+.remote-menu .remote-invite-actions button:first-child{background:var(--remote-accent);color:var(--remote-ink,#15110b);border-color:var(--remote-accent);font-weight:600}
+.remote .remote-danger{border-color:var(--remote-danger);color:var(--remote-danger)}
+/* Tab bar: like the TuneBox footer, always at hand. */
+.remote-tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--remote-panel) 88%,transparent);border-top:1px solid var(--remote-line);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 -10px 30px rgb(0 0 0 / .3)}
+.remote .remote-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:4px 0;border:0;border-radius:16px;background:transparent;color:var(--remote-muted);font-size:13px;transition:background-color 160ms ease,color 160ms ease}
+.remote .remote-tabs button[aria-current=page]{color:var(--remote-accent);background:color-mix(in srgb,var(--remote-accent) 14%,transparent)}
+.remote-badge{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--remote-accent);color:var(--remote-bg);font-size:12px;font-style:normal;font-weight:700;line-height:20px;text-align:center}
+.remote-status:empty{min-height:0}
+/* Bottom sheets slide up over a dimmed, blurred page. */
+.remote-scrim{position:fixed;inset:0;z-index:20;background:rgb(0 0 0 / .45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:remote-fade 200ms ease-out both}
+.remote-sheet.remote-bottom{left:0;right:0;bottom:0;max-width:560px;border-radius:24px 24px 0 0;border:0;border-top:1px solid var(--remote-line);padding:22px 18px max(22px,env(safe-area-inset-bottom));animation:remote-sheet-up 280ms cubic-bezier(.2,.85,.25,1) both}
+@keyframes remote-sheet-up{from{transform:translateY(100%)}to{transform:none}}
+.remote-sheet.remote-bottom::before{content:"";position:absolute;top:8px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--remote-line)}
+.remote-info h2{flex-basis:100%;margin:0 0 4px;font-size:22px}
+.remote-info dl{flex-basis:100%;margin:0;display:grid;gap:0}
+.remote-info dl>div{display:flex;justify-content:space-between;gap:16px;padding:11px 2px;border-bottom:1px solid var(--remote-line)}
+.remote-info dt{color:var(--remote-muted)}
+.remote-info dd{margin:0;text-align:right;font-weight:550;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.remote-page,.remote-scrim,.remote-sheet.remote-bottom{animation:none}.remote-now .remote-art{transition:none}}
+/* Fit cover, controls and volume on one phone screen; queue, radio and "up next" follow below. */
+.remote-app{padding-top:0;gap:12px}
+.remote-page{gap:12px}
+.remote-now .remote-art{width:min(62vw,36dvh,320px);margin-bottom:12px}
+.remote-now h1{font-size:23px;margin-bottom:2px}
+.remote-now>p:not(.remote-quality){font-size:16px}
+.remote-now .remote-album{font-size:14px}
+.remote-quality{margin-top:6px!important}
+.remote-progress{margin-top:10px}
+.remote .remote-transport button{width:64px;height:64px}
+.remote .remote-transport .remote-main{width:84px;height:84px}
+@media (max-height:820px){
+ .remote-now .remote-art{width:min(56vw,28dvh,300px);margin-bottom:10px}
+ .remote-now .remote-album{display:none}
+ .remote-now h1{font-size:22px}
+ .remote-quality{padding:2px 9px;font-size:12px}
+ .remote-progress small{margin-top:0}
+ .remote-volume{padding:8px 10px}
+ .remote .remote-volume>button{width:52px;height:52px;min-height:52px}
+}
+
+/* 3.28.8: phone name sheet uses the same field style as search */
+.remote-name-sheet form{display:flex;gap:10px;align-items:stretch;margin:6px 0 12px}
+.remote-field{flex:1;min-width:0;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent,#c98a55) 40%,transparent);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:18px}
+.remote-field:focus{outline:none;border-color:var(--accent,#c98a55);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#c98a55) 25%,transparent)}
+.remote-name-sheet form button{min-height:52px;border-radius:16px;padding:0 20px}

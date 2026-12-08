@@ -16,7 +16,9 @@ import {sourceQuality} from '../shared/now-playing.js';
  */
 const hash=value=>createHash('sha256').update(value).digest('hex');
 export const remoteLimits=Object.freeze({phones:8,pairMs:600000,volumeStep:10,nameLength:40});
-export const remoteEvents=Object.freeze(['play','pause','next','previous','volume','mute']);
+export const remoteEvents=Object.freeze(['play','pause','next','previous','volume','mute','seek']);
+// 3.28.8: the phone shows the waiting queue (a short window) and may seek where TuneBox itself allows it.
+export const remoteQueueLength=12;
 export const remoteQueueOptions=Object.freeze(['replace','next','add']);
 const cleanName=value=>typeof value==='string'?value.replace(/[\x00-\x1f\x7f<>]/g,'').trim().slice(0,remoteLimits.nameLength):'';
 
@@ -64,6 +66,10 @@ export function remoteAddress(interfaces=networkInterfaces()){
 }
 
 const text=(v,max=120)=>typeof v==='string'?v.slice(0,max):'';
+function remoteQueue(p,bluetooth){
+ if(bluetooth||!Array.isArray(p.queue))return [];
+ return p.queue.slice((p.index||0)+1,(p.index||0)+1+remoteQueueLength).filter(t=>typeof t?.title==='string').map(t=>({title:text(t.title),artist:text(t.artist),...(typeof t.artwork==='string'&&t.artwork.startsWith('/api/artwork/')?{artwork:t.artwork}:{})}));
+}
 function remoteNext(p,bluetooth){
  if(bluetooth||!Array.isArray(p.queue))return null;
  const next=p.queue[(p.index||0)+1];
@@ -96,7 +102,13 @@ export function remoteView(snapshot,{notifications=[]}={}){
    duration:Number.isFinite(track?.duration)?track.duration:null,artwork:typeof track?.artwork==='string'&&track.artwork.startsWith('/api/artwork/')?track.artwork:null,
    volume,muted,playerName:typeof p.playerName==='string'?p.playerName.slice(0,60):'',
    // GUI 3.11: the same calm presentation as the wall: what plays next and the source quality.
-   next:remoteNext(p,bluetooth),quality:bluetooth?null:sourceQuality(p.sourceFormat)},
+   next:remoteNext(p,bluetooth),quality:bluetooth?null:sourceQuality(p.sourceFormat),
+   seekable:!bluetooth&&(p.capabilities||[]).includes('seek')&&Number.isFinite(track?.duration)&&track.duration>0&&snapshot?.preferences?.prefs?.seekEnabled!==false,
+   queue:remoteQueue(p,bluetooth),upcoming:bluetooth?0:Number.isInteger(p.upcoming)?p.upcoming:Math.max(0,(Array.isArray(p.queue)?p.queue.length:0)-1-(p.index||0)),
+   radio:p.radio===true,genre:Array.isArray(track?.genres)?track.genres.filter(g=>typeof g==='string').slice(0,3).map(g=>g.slice(0,40)):[]},
+  // Start track radio from the current song: Music Assistant only, never for Bluetooth or Spotify.
+  radioAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth&&listeningSource(snapshot)!=='spotify'&&typeof track?.mediaKey==='string'&&track.mediaKey.length>0,
+  keepPlaying:snapshot?.mode==='music-assistant'?snapshot?.preferences?.prefs?.keepPlaying!==false:null,
   style:remoteStyle(snapshot),
   // GUI 3.15: TuneBox notifications (update offer, Music Assistant offline, hardware) reach paired phones too.
   notifications:(Array.isArray(notifications)?notifications:[]).slice(0,6).filter(n=>typeof n?.id==='string'&&typeof n.title==='string').map(n=>({id:n.id.slice(0,40),title:n.title.slice(0,80),detail:typeof n.detail==='string'?n.detail.replace(/\{(\w+)\}/g,(all,k)=>n.params&&Object.hasOwn(n.params,k)?String(n.params[k]):all).slice(0,160):''})),
@@ -109,7 +121,7 @@ export function remoteView(snapshot,{notifications=[]}={}){
  * command, so a stray tap or slider jump on a phone can never leap to loud.
  */
 export function remoteEvent(body,view){
- if(!body||typeof body!=='object'||Array.isArray(body)||!remoteEvents.includes(body.type))throw Error('This remote can only play, pause, skip and change volume');
+ if(!body||typeof body!=='object'||Array.isArray(body)||!remoteEvents.includes(body.type))throw Error('This remote can only play, pause, skip, scrub and change volume');
  if(view.outputId&&['volume','mute'].includes(body.type)){
   if(Object.keys(body).some(k=>!['type','value','outputId','sourceId','target'].includes(k)))throw Error('Unexpected local volume argument');
   const quiet=body.type==='mute'&&body.value===true||body.type==='volume'&&body.value===0;
@@ -120,6 +132,13 @@ export function remoteEvent(body,view){
   return {...event,outputId:view.outputId,sourceId:view.sourceId};
  }
  if(body.target!==undefined){const {target,...event}=body;requireControlTarget(target,{selectedId:view.controlTarget?.playerId,revision:view.controlTarget?.revision});return {...remoteEvent(event,view),target};}
+ if(body.type==='seek'){
+  if(Object.keys(body).some(k=>!['type','position','sourceId'].includes(k))||!Number.isFinite(body.position))throw Error('Choose a position in the song');
+  if(!view.playback.seekable)throw Error('This song cannot be scrubbed from the phone.');
+  if(view.source==='spotify'&&body.sourceId!==view.sourceId)throw Error('Spotify source changed. Use the current controls.');
+  const position=Math.max(0,Math.min(view.playback.duration,Math.round(body.position)));
+  return view.sourceId&&!view.bluetooth?{type:'seek',position,sourceId:view.sourceId}:{type:'seek',position};
+ }
  if(view.source==='spotify'&&!['volume','mute'].includes(body.type)){
   if(Object.keys(body).some(k=>!['type','sourceId'].includes(k))||body.sourceId!==view.sourceId)throw Error('Spotify source changed. Use the current controls.');
   if(!view.playback.capabilities.includes(body.type))throw Error('This Spotify action is not available for the current track.');
