@@ -3,9 +3,11 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.8 RECOVERY — local candidate (not approved)
+## GUI 3.28.8 RECOVERY — approved for publication
 
-Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5dc8b80`). Requested by the owner on 8 December 2026: a keyboard overhaul (docked, slides up, blurs everything except the field, better feedback, smoother), header and footer kept on screen while touching, and a phone remote in the TuneBox style with everything added since the remote was built. Light path; no host files change. Publication has not been approved. [Scope](update-3-28-8.md).
+Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5dc8b80`). Requested by the owner on 8 December 2026: a keyboard overhaul (docked, slides up, blurs everything except the field, better feedback, smoother), header and footer kept on screen while touching, and a phone remote in the TuneBox style with everything added since the remote was built. Light path; no host files change. [Scope](update-3-28-8.md).
+
+Approval: on 8 December 2026, after the local results (766 unit tests, 384 browser tests), the owner wrote "oke push maar". This covers the 3.28.8 review branch, required CI and fixes within its scope, squash merge and signed preview publication after the full CI passes. It also covers pushing the local 3.28.7 publication record. It does not cover hardware experiments or physical confirmation.
 
 ## GUI 3.28.7 RECOVERY — published
 
