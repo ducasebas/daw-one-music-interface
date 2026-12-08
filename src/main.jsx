@@ -59,6 +59,7 @@ import "./footer-readability.css";
 import "./volume-popup.css";
 import "./autohide.css";
 import "./polish-3-28-7.css";
+import "./keyboard.css";
 import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.07-recovery.6",
-  label: "GUI 3.28.7 · RECOVERY",
+  id: "2026.12.08-recovery.7",
+  label: "GUI 3.28.8 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Visual effects: a light show on Now Playing in a style that fits the genre, on the beat when the audio measurement is on. An i in the footer shows what is playing and how. Settings have sub-pages and a fold-out menu, the volume pop-up is see-through, and footer and menu bar respond to taps and drags. Crossfade now works with the current Music Assistant."
+  notes: "A new touch keyboard that slides up from the bottom, blurs the rest of the screen and types the moment you touch a key, with a preview above your finger. The menu bar and player bar stay on screen while you touch it. The phone remote has the TuneBox look, with tabs for Now Playing, the queue, search and more, scrubbing, track radio and playback information."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

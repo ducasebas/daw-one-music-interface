@@ -263,7 +263,7 @@ app.use('/api',(q,r,next)=>{
   if(path.startsWith('/sources/phone/')){if(!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(401).json({error:'Scan a fresh Spotify setup code on TuneBox.'});return next();}
   if(q.remote){
    const open=q.method==='GET'&&path==='/remote/session'||q.method==='POST'&&path==='/remote/pair';
-   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name'].includes(path);
+   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name'].includes(path);
    if(!open&&!paired)return r.status(403).json({error:'This remote can only control playback'});
    if(paired&&!remote.phone(q))return r.status(401).json({error:'Scan the remote code shown on TuneBox'});
    return next();
@@ -904,6 +904,16 @@ app.post('/api/remote/play',async(q,r)=>{
  try{if(!library)throw Error('Search needs Music Assistant');if(!q.body||Object.keys(q.body).some(k=>!['id','option','confirmReplace'].includes(k))||typeof q.body.id!=='string'||!remoteQueueOptions.includes(q.body.option)||q.body.confirmReplace!==undefined&&typeof q.body.confirmReplace!=='boolean')throw Error('Choose play now or add to queue');
   await musicControl(()=>library.enqueue(q.body.id,q.body.option,{confirmReplace:q.body.confirmReplace===true}));debug.record('remote','library-'+q.body.option,{accepted:true});broadcast();r.json(phoneView());}
  catch(e){if(e.code==='queue-not-empty')return r.status(409).json({error:e.message,code:e.code,upcoming:e.upcoming});r.status(409).json({error:String(e.message).startsWith('Music Assistant')?'Music Assistant refused the request; it was not retried':String(e.message).slice(0,180)});}
+});
+// 3.28.8: a paired phone may start track radio from the song that plays now. The song is taken here, never from the
+// phone, and waiting songs need the same confirmation as on TuneBox.
+app.post('/api/remote/radio',async(q,r)=>{
+ if(!remoteOnly(q,r))return;
+ try{if(!q.body||Object.keys(q.body).some(k=>k!=='confirmReplace')||typeof q.body.confirmReplace!=='boolean')throw Error('Unexpected radio request');
+  const view=phoneView();if(!view.radioAvailable||!library)throw Error('Track radio needs Music Assistant and a song from it.');
+  const s=snapshot(),track=s.playback?.queue?.[s.playback?.index||0];
+  await musicControl(()=>library.startRadio(track.mediaKey,{confirmReplace:q.body.confirmReplace}));debug.record('remote','radio',{accepted:true});broadcast();r.json(phoneView());}
+ catch(e){if(e.code==='queue-not-empty')return r.status(409).json({error:e.message,code:e.code,upcoming:e.upcoming});r.status(409).json({error:String(e.message).startsWith('Track radio')||String(e.message).startsWith('Unexpected')?e.message:'Radio could not start. Check Music Assistant and whether this provider supports similar songs.'});}
 });
 if(remote.phones.length)startRemoteServer().catch(e=>console.error('Remote control listener unavailable:',e.code||e.message));
 // Public documentation only; never expose the repository root or configuration.

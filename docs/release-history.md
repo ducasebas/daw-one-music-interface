@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.8 RECOVERY — local candidate (not approved)
+
+Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5dc8b80`). Requested by the owner on 8 December 2026: a keyboard overhaul (docked, slides up, blurs everything except the field, better feedback, smoother), header and footer kept on screen while touching, and a phone remote in the TuneBox style with everything added since the remote was built. Light path; no host files change. Publication has not been approved. [Scope](update-3-28-8.md).
+
 ## GUI 3.28.7 RECOVERY — published
 
 Candidate `2026.12.07-recovery.6`, cache 110, based on published 3.28.6. On 7 December 2026 the owner asked "Is crossfader mogelijk?" and had never seen the option ("Nee niet gezien"). The cause: current Music Assistant keeps crossfade in its global queue settings, not in the player settings that TuneBox read. While testing 3.28.6, the owner added more requests the same day: tap and drag for the footer and menu bar, shadows under the seek bar and on the flipping cover, a calmer track radio pop-up, an "i" in the footer, a transparent volume pop-up (default on), settings with a category drawer and sub-pages, and a Now Playing mode "Visual effects". Scope in [update-3-28-7.md](update-3-28-7.md). On 7 December 2026 the owner approved it ("Push"). That covers the review branch, the required CI and fixes within this scope, merge, and signed preview publication once the full CI passes. It does not cover any hardware experiment, nor a check of the crossfade write against the owner's Music Assistant. PR #64 passed all eleven review checks on `e31c0f0` and was squash-merged as main `5dc8b80` (`5dc8b801256fdcda89c1f3563cf8c950ea35b6ed`). Verify `47933040526` and Publish signed preview `47933920623` passed on 7 December 2026. Installation, the crossfade write on the owner's Music Assistant and physical checks are not yet confirmed.

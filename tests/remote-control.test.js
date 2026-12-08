@@ -92,6 +92,25 @@ test('remote commands are allowlisted and volume rises in bounded steps',()=>{
  assert.throws(()=>remoteEvent({type:'volume',value:10},{playback:{volume:null},volumeLimit:40}),/not available/);
 });
 
+test('3.28.8: the phone scrubs only where TuneBox allows it and sees the queue, radio and keep playing',()=>{
+ const queue=[{title:'Now',artist:'A',duration:200,mediaKey:'library://track/1',genres:['Indie folk',3]},{title:'Next',artist:'B',duration:100,artwork:'/api/artwork/x'},{title:'Later',artist:'C'}];
+ const snap=(extra={})=>({mode:'music-assistant',musicAssistant:{status:'connected'},preferences:{prefs:{}},playback:{connected:true,index:0,capabilities:['seek','play'],queue},...extra});
+ const view=remoteView(snap());
+ assert.equal(view.playback.seekable,true);assert.equal(view.radioAvailable,true);assert.equal(view.keepPlaying,true);
+ assert.deepEqual(view.playback.queue.map(i=>i.title),['Next','Later']);assert.equal(view.playback.upcoming,2);assert.deepEqual(view.playback.genre,['Indie folk']);
+ assert.deepEqual(remoteEvent({type:'seek',position:512.6},view),{type:'seek',position:200});
+ assert.deepEqual(remoteEvent({type:'seek',position:-4},view),{type:'seek',position:0});
+ for(const bad of [{type:'seek'},{type:'seek',position:'end'},{type:'seek',position:3,extra:1}])assert.throws(()=>remoteEvent(bad,view));
+ // Scrubbing off in Settings, no seek capability or Bluetooth: the phone shows the bar but cannot move it.
+ for(const s of [snap({preferences:{prefs:{seekEnabled:false}}}),snap({playback:{connected:true,index:0,capabilities:['play'],queue}}),snap({bluetooth:{active:true}})]){
+  const v=remoteView(s);assert.equal(v.playback.seekable,false);assert.throws(()=>remoteEvent({type:'seek',position:10},v),/cannot be scrubbed/);
+ }
+ assert.equal(remoteView(snap({bluetooth:{active:true}})).radioAvailable,false);
+ assert.equal(remoteView(snap({musicAssistant:{status:'offline'}})).radioAvailable,false);
+ assert.equal(remoteView(snap({preferences:{prefs:{keepPlaying:false}}})).keepPlaying,false);
+ assert.equal(remoteView({mode:'simulation',playback:{queue}}).keepPlaying,null);
+});
+
 const freePort=async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));return port;};
 const call=(port,path,{method='GET',headers={},body}={})=>new Promise((resolve,reject)=>{const data=body===undefined?null:JSON.stringify(body);const q=request({host:'127.0.0.1',port,path,method,headers:{...(data?{'Content-Type':'application/json'}:{}),...headers}},r=>{let text='';r.on('data',c=>text+=c);r.on('end',()=>{let json=null;try{json=JSON.parse(text);}catch{}resolve({status:r.statusCode,headers:r.headers,json,text});});});q.once('error',reject);if(data)q.write(data);q.end();});
 
@@ -146,6 +165,10 @@ test('HTTP: the remote listener pairs from the wall QR code and only reaches pla
   const loud=await call(remotePort,'/api/remote/event',{method:'POST',headers:phone,body:{type:'volume',value:100}});assert.equal(loud.status,200);assert.equal(loud.json.playback.volume,42);
   assert.equal((await call(remotePort,'/api/remote/event',{method:'POST',headers:phone,body:{type:'seek',position:9}})).status,409);
   assert.equal((await call(remotePort,'/api/remote/event',{method:'POST',headers:{...phone,Origin:'http://attacker.example'},body:{type:'pause'}})).status,403);
+  // 3.28.8: track radio from the phone takes the song on the server, needs Music Assistant and a strict body.
+  for(const body of [{},{confirmReplace:'yes'},{confirmReplace:true,id:'library://track/9'}])assert.equal((await call(remotePort,'/api/remote/radio',{method:'POST',headers:phone,body})).status,409);
+  assert.match((await call(remotePort,'/api/remote/radio',{method:'POST',headers:phone,body:{confirmReplace:false}})).json.error,/Music Assistant|track radio/i);
+  assert.notEqual((await call(remotePort,'/api/remote/radio',{method:'POST',body:{confirmReplace:false}})).status,200);
   assert.equal((await call(remotePort,'/api/remote/search?q=x',{headers:phone})).json.error,'Search needs Music Assistant');
   const listed=await call(port,'/api/remote/phones');assert.equal(listed.json.phones.length,1);assert.equal(listed.json.phones[0].name,'Guest one');
   assert.equal(JSON.stringify(listed.json).includes(cookie.split('.')[1]),false);

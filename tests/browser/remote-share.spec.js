@@ -13,7 +13,7 @@ test('the phone shows TuneBox notifications, can dismiss them, and invites anoth
  await shot(page,'remote-notifications');
  await notes.locator('article').filter({hasText:'Update available'}).getByRole('button',{name:'Dismiss'}).click();await expect(notes.getByText('Update available')).toHaveCount(0);
  await page.reload();await expect(page.getByRole('region',{name:'TuneBox notifications'}).getByText('Check Music Assistant')).toBeVisible();await expect(page.getByText('Update available')).toHaveCount(0);
- await page.getByRole('button',{name:'Invite a phone'}).click();expect(invites).toBe(1);
+ await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More',exact:true}).click(); await page.getByRole('button',{name:'Invite a phone'}).click();expect(invites).toBe(1);
  const sheet=page.getByRole('dialog',{name:'Invite a phone'});await expect(sheet.getByRole('img',{name:'Invitation QR code'}).locator('svg')).toBeVisible();
  await expect(sheet.getByText('The other phone also needs the TuneBox settings PIN.')).toBeVisible();await expect(sheet.getByText('#pair=bbbb',{exact:false})).toBeVisible();
  // Like a phone on the LAN: the clipboard API refuses, the classic copy still works.
