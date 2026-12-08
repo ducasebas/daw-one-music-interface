@@ -9,7 +9,7 @@ Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5
 
 Approval: on 8 December 2026, after the local results (766 unit tests, 384 browser tests), the owner wrote "oke push maar". This covers the 3.28.8 review branch, required CI and fixes within its scope, squash merge and signed preview publication after the full CI passes. It also covers pushing the local 3.28.7 publication record. It does not cover hardware experiments or physical confirmation.
 
-PR #65 merged as main `90d458b48e60f8b1efc32d8badece04c65bfd9cf` after all eleven review checks passed (one offline remote test was first updated for the new tabs). Main Verify `48055770561` and signed publication `48056701246` (including the channel check) passed on 8 December 2026. Installation and physical acceptance are not yet confirmed.
+PR #65 merged as main `90d458b48e60f8b1efc32d8badece04c65bfd9cf` after all eleven review checks passed (one offline remote test was first updated for the new tabs). Main Verify `48055770561` and signed publication `48056701246` (including the channel check) passed on 8 December 2026. On 8 December 2026 the owner reported that it works and looks good ("ja het werkt, ziet er goed uit!"). No health readback was supplied, and checks per feature were not reported separately.
 
 ## GUI 3.28.7 RECOVERY — published
 
