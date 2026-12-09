@@ -57,7 +57,7 @@ export function SleepSurface({prefs,snapshot,offline,wake,waking=false,armed=tru
  {waking&&<span className="wake-feedback" role="status"><span className="wake-spinner"/>{tr("Waking…")}</span>}
  </button>;
 }
-export function WallControls({snapshot,offline,updates,security,onSleep,onNavigate}) {
+export function WallControls({snapshot,offline,updates,security,onSleep,onNavigate,onAttention}) {
  const dialog=useRef(null),trigger=useRef(null);const [page,setPage]=useState(0);
  const [updateMemory,setUpdateMemory]=useState(()=>loadUpdateMemory());
  useEffect(()=>{setUpdateMemory(old=>{const next=trackUpdate(old,updates?.info);if(JSON.stringify(next)===JSON.stringify(old))return old;saveUpdateMemory(next);return next;});},[updates?.info]);
@@ -68,6 +68,10 @@ export function WallControls({snapshot,offline,updates,security,onSleep,onNaviga
  const extra=settingsAttention(snapshot,updates?.info||{},security||{}).filter(n=>!['update','update-error','hardware','power'].includes(n.id)).map(n=>({...n,attention:true,action:n.section}));
  const notifications=[...wallNotifications(snapshot,updates?.info,offline,Date.now(),updateMemory).filter(n=>n.id!=='unexpected-restart'||n.at!==restartDismissed),...extra],item=notifications[Math.min(page,notifications.length-1)];
  const open=()=>{setPage(Math.max(0,notifications.findIndex(n=>n.attention)));dialog.current.showModal();};
+ const attention=notifications.some(n=>n.attention);useEffect(()=>{onAttention?.(attention);},[attention]);
+ // 3.28.12: the bell that drops in over a collapsed menu opens this same tray.
+ const openRef=useRef(open);openRef.current=open;
+ useEffect(()=>{const show=()=>{if(!dialog.current?.open)openRef.current();};addEventListener('tunebox:open-notifications',show);return()=>removeEventListener('tunebox:open-notifications',show);},[]);
  const navigate=id=>{dialog.current.close();onNavigate(id);};
  return <><button aria-label={tr("Schermrust")} onClick={onSleep}><Icon name="moon" size={24}/></button><PowerOffButton offline={offline} onRest={onSleep}/>
  <button ref={trigger} aria-label={tr("Meldingen")} className="wall-bell" onClick={open}><Icon name="bell" size={24}/>{notifications.some(n=>n.attention)&&<i aria-label={tr("Aandacht vereist")}/>}</button>

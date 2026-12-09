@@ -61,10 +61,12 @@ test.describe('wall panel',()=>{
   await expect(shell).toHaveAttribute('data-footer','shown');await expect(shell).not.toHaveAttribute('data-header','hidden');
   await page.mouse.up();
   await expect(shell).toHaveAttribute('data-footer','hidden',{timeout:9000});await expect(shell).toHaveAttribute('data-header','hidden',{timeout:9000});
-  // A new touch anywhere brings both back at once.
-  await page.mouse.move(640,420);await page.mouse.down();
-  await expect(shell).toHaveAttribute('data-footer','shown');await expect(shell).not.toHaveAttribute('data-header','hidden');
+  // 3.28.12 (owner): a touch in the content (or flipping the album) no longer brings hidden bars back; only a deliberate
+  // pull or edge tap does.
+  await page.mouse.move(640,420);await page.mouse.down();await page.waitForTimeout(400);
+  await expect(shell).toHaveAttribute('data-footer','hidden');await expect(shell).toHaveAttribute('data-header','hidden');
   await page.mouse.up();
+  await page.getByRole('button',{name:'Show player controls',exact:true}).click();await expect(shell).toHaveAttribute('data-footer','shown');await expect(shell).toHaveAttribute('data-header','hidden');
  });
 });
 
