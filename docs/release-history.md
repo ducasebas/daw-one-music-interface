@@ -3,9 +3,9 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.11 RECOVERY — local candidate (not approved)
+## GUI 3.28.11 RECOVERY — approved for publication
 
-Candidate `2026.12.09-recovery.10`, cache 114, based on published 3.28.10. Requested by the owner on 9 December 2026: selecting the AirPlay group "Muziek" moved the controls but gave no sound. Music Assistant cannot group TuneBox (Squeezelite) with AirPlay; the owner agreed to a note ("ja doe maar"). Also requested: a better unlock animation and verification of the install timer. The timer stood still between status reads; it now counts every second. Light path. Publication has not been approved. [Scope](update-3-28-11.md).
+Candidate `2026.12.09-recovery.10`, cache 114, based on published 3.28.10. Requested by the owner on 9 December 2026: selecting the AirPlay group "Muziek" moved the controls but gave no sound. Music Assistant cannot group TuneBox (Squeezelite) with AirPlay; the owner agreed to a note ("ja doe maar"). Also requested: a better unlock animation and verification of the install timer. The timer stood still between status reads; it now counts every second. Light path. On 9 December 2026 the owner approved it with "push" after being asked to push and publish 3.28.11; scope: review branch, required CI, merge and signed preview publication. Local checks: 776 unit tests, the unlock browser test and all 16 offline production tests passed. [Scope](update-3-28-11.md).
 
 ## GUI 3.28.10 RECOVERY — published
 
