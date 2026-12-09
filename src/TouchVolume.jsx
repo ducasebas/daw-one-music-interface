@@ -63,6 +63,9 @@ export function TouchVolume({
   const actual = Number.isFinite(value) ? value : null,
     shown = draft ?? settle ?? target ?? fade ?? actual;
   useEffect(()=>{if(settle!==null&&actual===settle){clearTimeout(settleTimer.current);setSettle(null);}},[actual,settle]);
+  // Once the request lane is idle the player's own report is the truth again (it may have refused or clamped the value).
+  const wasSending=useRef(false);
+  useEffect(()=>{if(target!==null){wasSending.current=true;return;}if(wasSending.current){wasSending.current=false;clearTimeout(settleTimer.current);setSettle(null);}},[target]);
   useEffect(()=>()=>clearTimeout(settleTimer.current),[]);
   useEffect(()=>{clearTimeout(settleTimer.current);setSettle(null);},[scope,disabled,muted]);
   const sendValue=v=>{setSettle(v);clearTimeout(settleTimer.current);settleTimer.current=setTimeout(()=>setSettle(null),2500);onValue(v);};
