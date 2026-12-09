@@ -38,7 +38,7 @@ Nothing is grouped or played automatically.
 - a wrong PIN shakes the dots once;
 - on success the shackle lifts, "Unlocked" shows, and the card fades into Settings after 0.7 s.
 
-"Done" on the number pad now unlocks directly once 4–6 digits are entered. The PIN rules, the retry wait and recovery are unchanged.
+"Done" on the number pad only closes the keyboard, as before; Unlock confirms. (An earlier draft unlocked on "Done"; CI showed that it disabled the Unlock button under existing flows, so it was removed.) The PIN rules, the retry wait and recovery are unchanged.
 
 The animations use no persistent transform, so the docked keyboard stays full width at the bottom of the screen. With reduced motion, the card appears and disappears without animation.
 
@@ -63,7 +63,7 @@ The independent progress page of the updater (`deploy/manager/progress.html`) is
   - the card shows six empty dots, and four fill;
   - a wrong PIN shakes the dots and shows "Incorrect PIN";
   - the keyboard is centred at the bottom of the screen;
-  - "Done" unlocks, "Unlocked" shows, and the card gives way to Settings.
+  - Unlock confirms, "Unlocked" shows, and the card gives way to Settings.
 
 ## Not covered
 

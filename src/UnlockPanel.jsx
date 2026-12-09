@@ -21,7 +21,7 @@ export function UnlockPanel({auth,pin,setPin,usable,pending,notice,opened,onUnlo
   <h2>{tr(opened?'Unlocked':'Unlock settings')}</h2>
   <p>{tr(auth.recoveryRequired?'Security storage needs local administrator recovery':'Enter your PIN. Playback remains available.')}</p>
   <div className="unlock-dots" key={shake} data-shake={shake>0||undefined} aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i} data-filled={i<pin.length||undefined} data-optional={i>=4||undefined}/>)}</div>
-  <KeyboardField label="PIN" type="password" numeric value={pin} onChange={v=>setPin(v.replace(/\D/g,'').slice(0,6))} onCommit={v=>{if(v.length>=4&&ready&&!pending&&!opened)submit();}} autoComplete="off"/>
+  <KeyboardField label="PIN" type="password" numeric value={pin} onChange={v=>setPin(v.replace(/\D/g,'').slice(0,6))} autoComplete="off"/>
   <button className="unlock-submit" disabled={!ready||pending||opened} onClick={submit}>{tr('Unlock')}</button>
   {auth.remainingSeconds>0&&<p>{tr('Try again in')} {auth.remainingSeconds}s</p>}
   <BusyStatus busy={pending} label={notice||'Unlocking settings…'}/>
