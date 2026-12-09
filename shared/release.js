@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.09-recovery.11",
-  label: "GUI 3.28.12 · RECOVERY",
+  id: "2026.12.09-recovery.12",
+  label: "GUI 3.28.13 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Settings unlock with a calm number pad on the card, without the sliding keyboard. Header and player bar come back only when you ask for them; a pull hides the player bar, the faint TuneBox mark stays at the top, and a bell drops in when a notification needs attention. The volume slider moves smoothly and shows a spinner only when a change is slow."
+  notes: "Questions and messages, like joining a playing group, now wait in the notification centre instead of popping up; the bell drops in when something needs you. Header and player bar glide more slowly, and tapping the album keeps them out of the way. With nothing playing, Now Playing offers Playlists, Radio, Favourites, Albums and Search."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

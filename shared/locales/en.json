@@ -2847,5 +2847,10 @@
   "Checking PIN…": "Checking PIN…",
   "Delete digit": "Delete digit",
   "Number pad": "Number pad",
-  "Hide player controls": "Hide player controls"
+  "Hide player controls": "Hide player controls",
+  "Playing in {rooms}. Listen here too?": "Playing in {rooms}. Listen here too?",
+  "Listen together…": "Listen together…",
+  "Message": "Message",
+  "Start music": "Start music",
+  "Nothing is playing yet. Where shall we start?": "Nothing is playing yet. Where shall we start?"
 }

@@ -8,6 +8,7 @@ import {RestPicker} from './RestPicker.jsx';
 import {trackUpdate,loadUpdateMemory,saveUpdateMemory} from '../shared/update-notice.js';
 import {settingsAttention} from '../shared/interface.js';
 import {useTemperatureDisplay} from './useTemperatureDisplay.js';
+import {subscribeNotices} from './notice-bus.js';
 import {getLanguage} from '../shared/i18n.js';
 import {AudioVisualizer} from './AudioVisualizer.jsx';
 import {PowerOffButton} from './PowerControls.jsx';
@@ -59,6 +60,9 @@ export function SleepSurface({prefs,snapshot,offline,wake,waking=false,armed=tru
 }
 export function WallControls({snapshot,offline,updates,security,onSleep,onNavigate,onAttention}) {
  const dialog=useRef(null),trigger=useRef(null);const [page,setPage]=useState(0);
+ const [posted,setPosted]=useState([]);useEffect(()=>subscribeNotices(setPosted),[]);
+ // Posted notices come first in the list; keep the open page on the same notice when one arrives or leaves.
+ const postedCount=useRef(0);useEffect(()=>{const d=posted.length-postedCount.current;postedCount.current=posted.length;if(d)setPage(p=>Math.max(0,p+d));},[posted.length]);
  const [updateMemory,setUpdateMemory]=useState(()=>loadUpdateMemory());
  useEffect(()=>{setUpdateMemory(old=>{const next=trackUpdate(old,updates?.info);if(JSON.stringify(next)===JSON.stringify(old))return old;saveUpdateMemory(next);return next;});},[updates?.info]);
  const dismiss=()=>{const next={...updateMemory,outcome:null};saveUpdateMemory(next);setUpdateMemory(next);setPage(0);};
@@ -66,7 +70,7 @@ export function WallControls({snapshot,offline,updates,security,onSleep,onNaviga
  const [restartDismissed,setRestartDismissed]=useState(()=>{try{return localStorage.getItem('tunebox-restart-dismissed');}catch{return null;}});
  const dismissRestart=at=>{try{localStorage.setItem('tunebox-restart-dismissed',at);}catch{}setRestartDismissed(at);setPage(0);};
  const extra=settingsAttention(snapshot,updates?.info||{},security||{}).filter(n=>!['update','update-error','hardware','power'].includes(n.id)).map(n=>({...n,attention:true,action:n.section}));
- const notifications=[...wallNotifications(snapshot,updates?.info,offline,Date.now(),updateMemory).filter(n=>n.id!=='unexpected-restart'||n.at!==restartDismissed),...extra],item=notifications[Math.min(page,notifications.length-1)];
+ const notifications=[...posted,...wallNotifications(snapshot,updates?.info,offline,Date.now(),updateMemory).filter(n=>n.id!=='unexpected-restart'||n.at!==restartDismissed),...extra],item=notifications[Math.min(page,notifications.length-1)];
  const open=()=>{setPage(Math.max(0,notifications.findIndex(n=>n.attention)));dialog.current.showModal();};
  const attention=notifications.some(n=>n.attention);useEffect(()=>{onAttention?.(attention);},[attention]);
  // 3.28.12: the bell that drops in over a collapsed menu opens this same tray.
@@ -79,7 +83,7 @@ export function WallControls({snapshot,offline,updates,security,onSleep,onNaviga
  <div className="wall-tray"><header><h2>{tr("Meldingen")}</h2><button aria-label={tr("Meldingen sluiten")} onClick={()=>dialog.current.close()}><Icon name="close"/></button></header>
  <nav aria-label={tr("Meldingcategorieën")}>{notifications.map((n,i)=><button key={n.id} aria-label={tr(n.title)} aria-pressed={page===i} onClick={()=>setPage(i)}><Icon name={n.icon} size={25}/>{n.attention&&<i className="attention-dot"/>}</button>)}</nav>
  <article data-attention={item.attention||false}><Icon name={item.icon} size={36}/><h3>{tr(item.title)}</h3>{item.simulated&&<small>{tr("GESIMULEERDE HARDWARESTATUS")}</small>}<p>{item.params?translateFormat(item.detail,item.params):tr(item.detail)}</p>
- {item.label&&<p>{tr(item.label)}</p>}{item.action&&<button onClick={()=>navigate(item.action)}>{tr(item.id==='update'?'Open Updates':'Open ')}{item.id==='update'?null:tr(item.title)}</button>}{item.dismissible&&<button onClick={()=>item.id==='unexpected-restart'?dismissRestart(item.at):dismiss()}>{tr('Dismiss')}</button>}
+ {item.label&&<p>{tr(item.label)}</p>}{item.actions?.length>0&&<div className="wall-notice-actions">{item.actions.map(a=><button key={a.label} data-primary={a.primary||undefined} onClick={()=>{dialog.current.close();a.run();}}>{tr(a.label)}</button>)}</div>}{item.action&&<button onClick={()=>navigate(item.action)}>{tr(item.id==='update'?'Open Updates':'Open ')}{item.id==='update'?null:tr(item.title)}</button>}{item.dismissible&&<button onClick={()=>item.id==='unexpected-restart'?dismissRestart(item.at):dismiss()}>{tr('Dismiss')}</button>}
  {item.id==='status'&&<><p>{tr("Versterker: ")}{tr(snapshot.device?.verified?'simulatie geverifieerd':'niet geverifieerd')}{tr(" · fouten: ")}{tr(snapshot.device?.faults?.length||0)}</p><button onClick={()=>navigate('screen')}>{tr("Schermrust instellen")}</button></>}
  {item.id==='tutorial'&&<button onClick={()=>navigate('playing')}>{tr("Open Nu spelen")}</button>}
  </article><footer><button aria-label={tr("Vorige melding")} disabled={page===0} onClick={()=>setPage(p=>p-1)}>←</button><span>{tr(page+1)} / {tr(notifications.length)}</span><button aria-label={tr("Volgende melding")} disabled={page===notifications.length-1} onClick={()=>setPage(p=>p+1)}>→</button></footer></div></dialog></>;

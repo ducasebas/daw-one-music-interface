@@ -76,3 +76,15 @@
 .music2[data-animations="on"] button.m2-footer-hide.m2-edge-pull{animation:tb-hide-in .36s ease .15s backwards}
 @keyframes tb-hide-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.music2 .m2-brand-ghost,.music2 .m2-attention-drop,.music2 .m2-attention-drop .tb-icon,.music2 button.m2-footer-hide.m2-edge-pull{animation:none!important}}
+
+/* 3.28.13 (owner, 9 December 2026: "het in en uitklappen van header en footer te snel gaan, zet default wat langer"):
+   the bars glide in and out over 0.7 s with a soft ease instead of about 0.44 s. */
+.music2[data-animations="on"][data-panel="wall-16-10"][data-header-layout=overlay]>.m2-header{transition:transform 700ms cubic-bezier(.33,.9,.3,1)}
+.music2[data-animations="on"][data-panel="wall-16-10"]>.m2-player{transition:transform 700ms cubic-bezier(.33,.9,.3,1)}
+/* 3.28.13: with nothing playing, five large tiles lead straight into the music. */
+.music2 .music-start{margin:18px 0 6px;max-width:640px}
+.music2 .music-start>p{margin:0 0 14px;font-size:21px;color:var(--muted,#a1abae)}
+.music2 .music-start>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.music2 .music-start button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:104px;padding:12px 6px;border-radius:18px;border:2px solid var(--divider,#394349);background:color-mix(in srgb,var(--text,#f3f0e8) 5%,transparent);color:var(--text,#f3f0e8);font-size:18px;touch-action:manipulation}
+.music2 .music-start button .tb-icon{color:var(--accent,#c5a36b)}
+.music2 .music-start button:active{transform:scale(.96);border-color:var(--accent,#c5a36b)}

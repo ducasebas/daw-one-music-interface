@@ -2847,5 +2847,10 @@
   "Checking PIN…": "PIN controleren…",
   "Delete digit": "Cijfer wissen",
   "Number pad": "Cijferpad",
-  "Hide player controls": "Spelerbalk verbergen"
+  "Hide player controls": "Spelerbalk verbergen",
+  "Playing in {rooms}. Listen here too?": "Speelt in {rooms}. Hier ook luisteren?",
+  "Listen together…": "Samen luisteren…",
+  "Message": "Bericht",
+  "Start music": "Muziek starten",
+  "Nothing is playing yet. Where shall we start?": "Er speelt nog niets. Waar beginnen we?"
 }
