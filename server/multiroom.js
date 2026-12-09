@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {ampPercent} from '../shared/volume-curve.js';
 import {normalizeRooms, roomLeader, roomOutputs, groupCandidate, roomRequest, startupJoinTargets} from '../shared/multiroom.js';
 const bootSession=(()=>{try{return readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim();}catch{return randomUUID();}})();
 
@@ -22,15 +23,25 @@ export class MultiroomService {
     return !!local?.available&&!local.parentId&&!local.members.length&&local.type!=='group';
   }
 
+  /** 3.28.10: remember the group a room measurement made this TuneBox leave, for an offer to go back (2 h). */
+  offerRejoin(targetId){this.rejoin={id:randomUUID(),targetId,at:Date.now()};}
+  rejoinOffer(rooms){
+    const offer=this.rejoin,local=rooms.find(p=>p.isLocal);
+    if(!offer||Date.now()-offer.at>2*3600e3||local?.parentId||local?.members.length){if(offer&&(local?.parentId||Date.now()-offer.at>2*3600e3))this.rejoin=null;return null;}
+    const target=rooms.find(p=>p.id===offer.targetId);
+    return target?{id:offer.id,targetId:target.id,name:target.name}:null;
+  }
   status() {
     const music = this.music;
-    const rooms = normalizeRooms(music?.players, this.localId);
+    // 3.28.10: TuneBox's own volume is its local amplifier (Music Assistant keeps a fixed 100 on its input).
+    const output = this.localOutput?.(), limit = music?.config.volumeLimit ?? 40;
+    const rooms = normalizeRooms(music?.players, this.localId).map(p => p.isLocal && output?.supported ? {...p, volume: output.value, muted: output.muted === true} : p);
     const selectedId = music?.playerId || null;
     const graph = rooms.map(({id, provider, type, available, canVolume, canMute, canPause, canGroup, canGroupWith, parentId, members, staticMembers}) => ({id, provider, type, available, canVolume, canMute, canPause, canGroup, canGroupWith:[...canGroupWith].sort(), parentId, members:[...members].sort(), staticMembers:[...staticMembers].sort()})).sort((a,b) => a.id.localeCompare(b.id));
     const revision = createHash('sha256').update(JSON.stringify([selectedId, graph])).digest('hex');
     return {
       connected: music?.status === 'connected', configured: !!music, mode: music ? 'music-assistant' : 'simulation',
-      controlEnabled: music?.config.controlEnabled === true, limit: music?.config.volumeLimit ?? 40,
+      controlEnabled: music?.config.controlEnabled === true, limit, localLimit: ampPercent(limit), rejoin: this.rejoinOffer(rooms),
       selectedId, localId: this.localId, bootId:bootSession, revision, rooms, busy:this.busy||this.music?.controlBusy===true,
       sourceKey: music?.playback.queue[0]?.mediaKey || null,
       canTransfer: !!music?.queueId && music?.queueActive !== false && music?.playback.queue[0]?.id !== 'none',
@@ -66,7 +77,7 @@ export class MultiroomService {
       const outputs = id => roomOutputs(state.rooms, id);
       const audible = players => {
         const own=players.filter(p=>p.id===this.localId),output=this.localOutput();
-        if (!players.length||players.some(p=>!p.available)||own.some(p=>{const level=output?.supported?(output.muted?0:output.value):p.volume;return !Number.isFinite(level)||level>state.limit;}))throw conflict('Lower this TuneBox to its saved volume limit before starting or grouping music.');
+        if (!players.length||players.some(p=>!p.available)||own.some(p=>{const level=output?.supported?(output.muted?0:output.value):p.volume;return !Number.isFinite(level)||level>(output?.supported?state.localLimit:state.limit);}))throw conflict('Lower this TuneBox to its saved volume limit before starting or grouping music.');
       };
       const memberCommand = (add, remove) => command('players/cmd/set_members', {target_player:room.id, player_ids_to_add:add, player_ids_to_remove:remove});
       if (value.action === 'select') {

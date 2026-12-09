@@ -8,13 +8,16 @@ const storageKey='tunebox-startup-room-choice';
 const handled=id=>{try{return JSON.parse(localStorage.getItem(storageKey))?.bootId===id;}catch{return false;}};
 const remember=id=>{try{localStorage.setItem(storageKey,JSON.stringify({bootId:id}));}catch{}};
 
-export function StartupJoin({active,controlToken,onSnapshot,onRooms,onUnlock}){
+export function StartupJoin({active,controlToken,offer=null,onSnapshot,onRooms,onUnlock}){
  const [data,setData]=useState(null),[done,setDone]=useState(false),[pending,setPending]=useState(null),[error,setError]=useState('');
  const token=useRef(controlToken),latest=useRef(null),connectedAt=useRef(null),joining=useRef(false);token.current=controlToken;latest.current=data;
+ // 3.28.10: a room measurement that left a group offers the way back once, with the same checks as at start-up.
+ useEffect(()=>{if(offer&&!handled(offer)){connectedAt.current=null;setError('');setDone(false);}},[offer]);
  useEffect(()=>{
   if(!active||done){setData(null);return;}
   let live=true,timer,controller,finished=false;
   const finish=id=>{remember(id);finished=true;if(live)setDone(true);};
+  const key=value=>value.rejoin?.id||value.bootId;
   const read=async()=>{
    if(joining.current){timer=setTimeout(read,3000);return;}
    controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),5000);
@@ -22,13 +25,13 @@ export function StartupJoin({active,controlToken,onSnapshot,onRooms,onUnlock}){
     const r=await fetch('/api/rooms',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error();const value=await r.json();
     if(!live)return;
     if(!value.configured||!value.bootId){finished=true;return;}
-    if(handled(value.bootId)){finished=true;setDone(true);return;}
+    if(handled(key(value))){finished=true;setDone(true);return;}
     const local=value.rooms.find(p=>p.id===value.localId);
     if(value.connected&&local?.available){
-     if(local.parentId||local.members.length||local.state==='playing'){finish(value.bootId);return;}
+     if(local.parentId||local.members.length||local.state==='playing'){finish(key(value));return;}
      connectedAt.current??=Date.now();
      if(startupJoinTargets(value).length)setData(value);
-     else if(Date.now()-connectedAt.current>30000)finish(value.bootId);
+     else if(Date.now()-connectedAt.current>30000)finish(key(value));
      else setData(old=>old?value:null);
     }else setData(old=>old?{...old,stale:true}:null);
    }catch{if(live)setData(old=>old?{...old,stale:true}:null);}
@@ -36,7 +39,7 @@ export function StartupJoin({active,controlToken,onSnapshot,onRooms,onUnlock}){
   };
   read();return()=>{live=false;controller?.abort();clearTimeout(timer);};
  },[active,done]);
- const dismiss=()=>{if(joining.current)return;remember(data.bootId);setDone(true);};
+ const dismiss=()=>{if(joining.current)return;remember(data.rejoin?.id||data.bootId);setDone(true);};
  async function join(target){
   if(joining.current||!token.current)return;joining.current=true;setPending(target.id);setError('');
   let failure='Joining could not be confirmed. Check Rooms before trying again.';
@@ -45,14 +48,14 @@ export function StartupJoin({active,controlToken,onSnapshot,onRooms,onUnlock}){
    const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':token.current},body:JSON.stringify({action:'join',playerId:value.localId,targetId:target.id,revision:value.revision,confirmed:true}),signal:AbortSignal.timeout(30000)});
    const result=await r.json();
    if(!r.ok){if(result.rooms)setData(result.rooms);if(r.status===423)setData(old=>({...old,locked:true}));if(typeof result.error==='string')failure=result.error;throw Error(failure);}
-   if(result.snapshot)onSnapshot?.(result.snapshot);remember(value.bootId);setDone(true);
+   if(result.snapshot)onSnapshot?.(result.snapshot);remember(value.rejoin?.id||value.bootId);setDone(true);
   }catch{setError(failure);setData(old=>old?{...old,stale:true}:null);}
   finally{joining.current=false;setPending(null);}
  }
  if(!active||done||!data)return null;
- const targets=startupJoinTargets(data),local=data.rooms.find(p=>p.id===data.localId),volumeReady=Number.isFinite(local?.volume)&&local.volume<=data.limit;
+ const back=data.rejoin,targets=startupJoinTargets(data).sort((a,b)=>(b.id===back?.targetId)-(a.id===back?.targetId)),local=data.rooms.find(p=>p.id===data.localId),volumeReady=Number.isFinite(local?.volume)&&local.volume<=(data.localLimit??data.limit);
  return <Modal label="Join existing music" className="rooms-dialog startup-join" onCancel={dismiss}>
-  <header><div><span className="rooms-eyebrow">{tr('WELCOME BACK')}</span><h2>{tr('Music is already playing')}</h2></div><Icon name="network" size={38}/></header>
+  <header><div><span className="rooms-eyebrow">{tr(back?'MEASUREMENT FINISHED':'WELCOME BACK')}</span><h2>{back?translateFormat('Back to {room}?',{room:back.name}):tr('Music is already playing')}</h2></div><Icon name="network" size={38}/></header>
   <p className="rooms-dialog-description">{tr('Listen here too? The playing room stays the leader and keeps its queue and volume. Music Assistant may briefly interrupt playback while adding this TuneBox.')}</p>
   <div className="startup-join-choices">{targets.map(room=><div key={room.id}><Icon name="speaker" size={30}/><div><strong>{room.name}</strong><span>{room.title||tr('Playing')}{room.artist?' · '+room.artist:''}</span></div><button disabled={!!pending||data.stale||data.busy||data.locked||!volumeReady||!controlToken} onClick={()=>join(room)} aria-label={translateFormat('Join {room}',{room:room.name})}>{pending===room.id?<span className="rooms-spinner"/>:<Icon name="network"/>}{tr(pending===room.id?'Synchronizing…':'Listen together')}</button></div>)}</div>
   {!targets.length&&<p role="status">{tr('The playing rooms changed. Open Rooms to choose what to listen to.')}</p>}

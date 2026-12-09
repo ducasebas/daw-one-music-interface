@@ -1287,6 +1287,8 @@
   "Reconnect to read amplifier controls.": "Herstel de verbinding om de versterkerregelaars uit te lezen.",
   "Amplifier controls could not be read. Try refreshing.": "De versterkerregelaars konden niet worden uitgelezen. Probeer te vernieuwen.",
   "Join existing music": "Meeluisteren met bestaande muziek",
+  "MEASUREMENT FINISHED": "METING KLAAR",
+  "Back to {room}?": "Terug naar {room}?",
   "WELCOME BACK": "WELKOM TERUG",
   "Music is already playing": "Er speelt al muziek",
   "Listen here too? The playing room stays the leader and keeps its queue and volume. Music Assistant may briefly interrupt playback while adding this TuneBox.": "Hier ook meeluisteren? De spelende ruimte blijft de leider en behoudt zijn wachtrij en volume. Music Assistant kan het afspelen kort onderbreken terwijl deze TuneBox wordt toegevoegd.",

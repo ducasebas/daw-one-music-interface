@@ -166,6 +166,7 @@ const snapshot = () => {
     sync:{active:syncProfiles.active(context),profiles:profileCount,context:context?.key||null},
     navigation:{buttonWakeId,buttonShutdown},
     controlTarget:music?controlTarget(multiroom.status()):null,
+    rejoinOffer:roomMeasurement?null:multiroom.status().rejoin?.id||null,
     outputVolume:outputVolume?.status()||{supported:false},
     preparation:preparation?.status()||null,
     queueResume:queueResume.status(selectionContext(),music,multiroom),
@@ -355,7 +356,8 @@ setInterval(async()=>{
  if(compensating)return;
  compensating=true;
  try{
-  if(preparation?.busy||installDim.active)return;
+  // 3.28.10: never move the amplifier during a room or sync measurement; the sweep needs one fixed level.
+  if(preparation?.busy||installDim.active||roomMeasurementRunning()||synchronizationRunning())return;
   const dsp=publicAutomaticDsp(),on=dsp.settings?.enabled===true&&typeof dsp.activeProfile==='string'&&!dsp.error&&!dsp.recoveryRequired;
   const db=on?voicingLevelDrop(dsp.activeProfile,dsp.settings.strength)??0:0;
   if(await outputVolume.compensate(db,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40),muteLevel:preferences.get().prefs.muteVolume}))broadcast();
@@ -470,7 +472,10 @@ app.post("/api/device",async(q,r)=>{
    else if(q.body.command==='measurement-start'&&q.body.args?.stopOthers===true){
     // Confirmed in the sweep dialog: stop interfering audio on this TuneBox first.
     const {stopOthers,...args}=q.body.args;
+    const before=multiroom.status().rooms.find(p=>p.isLocal)?.parentId||null;
     const stopped=await prepareMeasurement({bluetooth:bluetoothState,syncRunning:synchronizationRunning,manage,music,multiroom,runtime});
+    // 3.28.10: offer the group this TuneBox left once the measurement is over (never rejoined automatically).
+    if(stopped.includes('group')&&before)multiroom.offerRejoin(before);
     if(stopped.length){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);broadcast();}
     value={...await manage({command:'measurement-start',args}),stopped};
    }else if(q.body.command==='power-discover-20v'&&q.body.args?.stopOthers===true){

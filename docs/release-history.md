@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.10 RECOVERY — local candidate (not approved)
+
+Candidate `2026.12.09-recovery.9`, cache 113, based on installed 3.28.9. Requested by the owner on 9 December 2026 after a reboot fixed the group controls: show the local volume in the listen-along question, look for more bugs, and check why skipping from TuneBox fails while Rivo leads. Group transport commands now go to the leader; the listen-along question uses the local amplifier volume; a room measurement offers the way back to the group it left; the volume make-up waits during measurements. The visible cursor was traced to the HDMI-CEC pointer inputs (read-only checks by the owner); its udev fix needs a system update. Light path. Publication has not been approved. [Scope](update-3-28-10.md).
+
 ## GUI 3.28.9 RECOVERY — published
 
 Candidate `2026.12.08-recovery.8`, cache 112, based on installed 3.28.8. Requested by the owner on 8 December 2026: debug the volume sag when automatic sound switches on; keep the header and footer in view after a start; faint see-through pulls after collapsing; a background that runs behind the header and footer with widgets. The sag is explained by the cuts-only voicing (about −1.3 dB for Warm and −1.8 dB for Bass focus at the default 70 %).

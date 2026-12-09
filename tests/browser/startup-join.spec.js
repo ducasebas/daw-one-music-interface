@@ -2,12 +2,13 @@ import {test,expect} from '@playwright/test';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800}});
 const room=(id,state,extra={})=>({id,name:id==='pi'?'TuneBox':'Rivo',provider:'squeezelite',type:'player',available:true,state,volume:id==='pi'?20:100,muted:false,canVolume:true,canMute:true,canGroup:true,canGroupWith:['pi','rivo'],parentId:null,members:[],staticMembers:[],title:state==='playing'?'Near Light':'',artist:'Ólafur Arnalds',isLocal:id==='pi',...extra});
-async function fixture(page,{local={},locked=false,deferred=false,updating=false}={}){
+async function fixture(page,{local={},locked=false,deferred=false,updating=false,offer=null}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});await page.request.post('/api/scenario',{data:{name:'Playback'}});await page.request.post('/api/event',{data:{type:'pause'}});
  const s=await(await page.request.get('/api/state')).json();s.mode='music-assistant';s.musicAssistant={...s.musicAssistant,mode:'music-assistant',connected:true,controlEnabled:true,status:'connected',playerId:'pi'};s.playback.connected=true;s.onboardingRequired=false;
  if(deferred){s.onboardingRequired=true;s.preferences.setupDeferred=true;}
- const data={configured:true,connected:true,controlEnabled:true,locked,localId:'pi',selectedId:'pi',bootId:'boot-one',revision:'a'.repeat(64),limit:40,rooms:[room('pi','idle',local),room('rivo','playing')],busy:false};const f={data,calls:[],reads:0,delay:0,earlyState:false};
+ if(offer)s.rejoinOffer=offer;
+ const data={configured:true,connected:true,controlEnabled:true,locked,localId:'pi',selectedId:'pi',bootId:'boot-one',revision:'a'.repeat(64),limit:60,localLimit:25,rooms:[room('pi','idle',local),room('rivo','playing')],busy:false};if(offer)data.rejoin={id:offer,targetId:'rivo',name:'Rivo'};const f={data,calls:[],reads:0,delay:0,earlyState:false};
  await page.route('**/api/events',r=>r.abort());await page.route('**/api/state',r=>r.fulfill({json:s}));
  if(locked)await page.route('**/api/security/status',r=>r.fulfill({json:{enabled:true,unlocked:false,remainingSeconds:0}}));
  if(updating){const info=await(await page.request.get('/api/updates')).json();await page.route('**/api/updates',r=>r.fulfill({json:{...info,status:'installing',manager:{...info.manager,simulated:true}}}));}
@@ -50,4 +51,17 @@ test('finishing setup later still permits an explicit startup join after reachin
 });
 test('the startup question cannot cover an active software installation',async({page})=>{
  const f=await fixture(page,{updating:true});await page.locator('.startup-screen').waitFor({state:'hidden'});await expect(page.locator('.update-sheet')).toBeVisible();await expect(prompt(page)).toHaveCount(0);expect(f.calls).toHaveLength(0);
+});
+
+test('3.28.10: after a room measurement left Rivo, TuneBox offers the way back once, with its local volume',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('tunebox-startup-room-choice',JSON.stringify({bootId:'boot-one'})));
+ const offer='11111111-2222-4333-8444-555555555555',f=await fixture(page,{offer,local:{volume:12}});
+ await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page)).toContainText('Back to Rivo?');await expect(prompt(page)).toContainText('MEASUREMENT FINISHED');
+ await expect(prompt(page)).toContainText('TuneBox volume: 12%');
+ await prompt(page).getByRole('button',{name:'Join Rivo',exact:true}).click();
+ await expect(prompt(page)).toHaveCount(0,{timeout:10000});expect(f.calls).toEqual([{action:'join',playerId:'pi',targetId:'rivo',revision:'a'.repeat(64),confirmed:true}]);
+});
+test('3.28.10: the local volume above the limit on the natural scale keeps Listen together disabled',async({page})=>{
+ await fixture(page,{local:{volume:30}});
+ await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();
 });

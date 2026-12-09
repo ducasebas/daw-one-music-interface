@@ -1287,6 +1287,8 @@
   "Reconnect to read amplifier controls.": "Reconnect to read amplifier controls.",
   "Amplifier controls could not be read. Try refreshing.": "Amplifier controls could not be read. Try refreshing.",
   "Join existing music": "Join existing music",
+  "MEASUREMENT FINISHED": "MEASUREMENT FINISHED",
+  "Back to {room}?": "Back to {room}?",
   "WELCOME BACK": "WELCOME BACK",
   "Music is already playing": "Music is already playing",
   "Listen here too? The playing room stays the leader and keeps its queue and volume. Music Assistant may briefly interrupt playback while adding this TuneBox.": "Listen here too? The playing room stays the leader and keeps its queue and volume. Music Assistant may briefly interrupt playback while adding this TuneBox.",
