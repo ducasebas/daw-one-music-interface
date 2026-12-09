@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.09-recovery.10",
-  label: "GUI 3.28.11 · RECOVERY",
+  id: "2026.12.09-recovery.11",
+  label: "GUI 3.28.12 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "When you control a group TuneBox is not part of, Now Playing and Rooms say that TuneBox is not playing along, and why. Unlocking Settings has a new animated lock with PIN dots. The install timer keeps counting every second, also while services restart."
+  notes: "Settings unlock with a calm number pad on the card, without the sliding keyboard. Header and player bar come back only when you ask for them; a pull hides the player bar, the faint TuneBox mark stays at the top, and a bell drops in when a notification needs attention. The volume slider moves smoothly and shows a spinner only when a change is slow."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

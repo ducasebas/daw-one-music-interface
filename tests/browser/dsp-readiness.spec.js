@@ -30,6 +30,6 @@ test('unlocking an expired settings session rereads the amplifier without leavin
  unlocked=false;
  await expect(page.getByRole('heading',{name:'Unlock settings'})).toBeVisible({timeout:20000});
  value={...dsp,controls:dsp.controls.map(c=>c.name==='Equalizer'?{...c,value:1}:c)};
- await page.getByLabel('PIN',{exact:true}).fill('572941');await page.getByRole('button',{name:'Done typing',exact:true}).click();await page.getByRole('button',{name:'Unlock',exact:true}).click();
+ await page.getByLabel('PIN',{exact:true}).fill('572941');await page.getByRole('button',{name:'Unlock',exact:true}).click();
  await expect(page.getByRole('checkbox',{name:'Equalizer',exact:true})).not.toBeChecked();expect(reads).toBe(2);
 });

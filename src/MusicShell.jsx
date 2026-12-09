@@ -171,7 +171,7 @@ export function MusicShell({
   const headerOverride=(()=>{try{return localStorage.getItem('tunebox.headerAutoHide');}catch{return null;}})();
   const overlayHeader = wall && page === "playing" && prefs.headerAutoHide !== false && headerOverride !== "off";
   const autoHideHeader = overlayHeader && startupReady && !sleeping;
-  const [headerHidden,setHeaderHidden]=useState(false);
+  const [headerHidden,setHeaderHidden]=useState(false),[bellAttention,setBellAttention]=useState(false);
   const headerTimer=useRef(null),fingers=useRef(0),touchedSinceBoot=useRef(false);
   // 3.28.9 (owner, 8 December 2026): "Als de tb boot houd header en footer in zicht." After a start both bars stay until
   // the first touch; from then on the idle times apply as usual.
@@ -202,10 +202,10 @@ export function MusicShell({
   const armHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
   const touchInput=useCallback(e=>{
    fingers.current=e.isPrimary===false?fingers.current+1:1;clearTimeout(headerTimer.current);clearTimeout(footerTimer.current);
-   if(e.target?.closest?.('.m2-header-catch,.m2-edge-pull,.m2-footer-pull'))return;
-   if(autoHideHeader&&headerHidden)setHeaderHidden(false);
-   if(autoHideFooter&&footerHidden)setFooterHidden(false);
-  },[autoHideHeader,autoHideFooter,headerHidden,footerHidden]);
+   // 3.28.12 (owner, 9 December 2026): "als je in de footer bezig bent komt de header er vanzelf bij. dat moet alleen uit
+   // bewuste acties komen", and the same for flipping the album. A touch keeps visible bars from hiding, but a hidden
+   // bar only returns through its own pull, a tap at its edge or a message.
+  },[]);
   const touchEnd=useCallback(()=>{fingers.current=Math.max(0,fingers.current-1);if(fingers.current)return;armHeader();armFooter();},[armHeader,armFooter]);
   // The lift is heard on the window: a finger that leaves the shell (a dialog, the screen edge) still counts as lifted.
   useEffect(()=>{const up=()=>{if(fingers.current>0)touchEnd();},reset=()=>{if(fingers.current>0){fingers.current=1;touchEnd();}};
@@ -289,8 +289,6 @@ export function MusicShell({
   const [mutePending,setMutePending]=useState(false),[muteTarget,setMuteTarget]=useState(null);
   const localMute=async()=>{if(mutePending)return;setMutePending(true);const soft=snapshot.outputVolume?.softMuteSupported||simulated;if(soft&&!muted)setMuteTarget(Math.min(volume,prefs.muteVolume??2,localVolumeLimit(snapshot)));try{await Promise.all([send(bindPlaybackEvent({type:'mute',value:!muted},snapshot)),new Promise(r=>setTimeout(r,soft&&!muted?muteFadeMs:0))]);}finally{setMutePending(false);setMuteTarget(null);}};
   const requestVolume=value=>{setMuteTarget(null);volumeRequests.request(value);};
-  const headerActivity=useRef(null),headerActivityKey=JSON.stringify([queueCount,snapshot.controlTarget]);
-  useEffect(()=>{if(headerActivity.current!==null&&headerActivity.current!==headerActivityKey&&!sleeping)showHeader();headerActivity.current=headerActivityKey;},[headerActivityKey,sleeping,showHeader]);
   const canVolume =
     (snapshot.outputVolume?.supported?!offline:control) &&
     Number.isFinite(volume) &&
@@ -472,6 +470,10 @@ export function MusicShell({
       />
       <StartupJoin offer={snapshot.rejoinOffer||null} active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
       {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'top',shown:false,bar:headerBar,onTap:showHeader,onShow:showHeader});}}/>}
+      {/* 3.28.12 (owner): with the menu collapsed the faded TuneBox mark stays at the top left, and a notification that
+          needs attention drops in once from the top as a bell; a tap opens the notifications. */}
+      {autoHideHeader&&headerHidden&&<span className="m2-brand-ghost" aria-hidden="true">{tr("DAW ")}<b>{tr("TuneBox")}</b></span>}
+      {autoHideHeader&&headerHidden&&bellAttention&&<button className="m2-attention-drop" aria-label={tr("Meldingen")} onClick={()=>dispatchEvent(new Event('tunebox:open-notifications'))}><Icon name="bell" size={26}/><i aria-hidden="true"/></button>}
       {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>edgeDrag(e,{edge:'top',shown:!headerHidden,bar:headerBar,onTap:headerHidden?showHeader:hideHeader,onShow:showHeader,onHide:hideHeader})} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
       <header className="m2-header" onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader});}:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
@@ -493,7 +495,7 @@ export function MusicShell({
         </nav>
         {prefs.headerClock!==false&&<HeaderClock label={tr('Clock')} timeZone={snapshot.preferences?.clock?.timeZone} hour12={snapshot.preferences?.clock?.hour12===true}/>}
         <NetworkStatus snapshot={snapshot} offline={offline} />
-        {wall && <WallControls snapshot={snapshot} offline={offline} prefs={prefs} updates={deviceUpdates} security={security}
+        {wall && <WallControls snapshot={snapshot} offline={offline} prefs={prefs} updates={deviceUpdates} security={security} onAttention={setBellAttention}
           onSleep={sleep}
           onNavigate={id=>{const target=id==='status'?'system':id==='screen'?'display':id;const section=settingsSections.find(s=>s[0]===target);if(section){setSettingsPage(section[3]);go('settings');}else go(id);}} />}
 
@@ -895,6 +897,7 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
+      {autoHideFooter&&!footerHidden&&<button className="m2-footer-hide m2-edge-pull" data-direction="down" aria-label={tr("Hide player controls")} onClick={hideFooter}><Icon name="chevron" size={30}/></button>}
       {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
       <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
         {!(wall&&page==='playing')&&(

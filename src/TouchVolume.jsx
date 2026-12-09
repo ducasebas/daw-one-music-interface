@@ -56,8 +56,21 @@ export function TouchVolume({
     steps = useRef(null),
     latest = useRef({ value, disabled, limit,scope });
   latest.current = { value, disabled, limit,scope };
+  // 3.28.12 (owner: "volume slider mag soepeler gaan, en niet constant dat laad icoontje"): the value just asked for is
+  // kept locally until the player reports it (or 2.5 s pass), so the slider never springs back between requests, and the
+  // spinner appears only when a change is really slow.
+  const [settle,setSettle]=useState(null),settleTimer=useRef(null);
   const actual = Number.isFinite(value) ? value : null,
-    shown = draft ?? target ?? fade ?? actual;
+    shown = draft ?? settle ?? target ?? fade ?? actual;
+  useEffect(()=>{if(settle!==null&&actual===settle){clearTimeout(settleTimer.current);setSettle(null);}},[actual,settle]);
+  // Once the request lane is idle the player's own report is the truth again (it may have refused or clamped the value).
+  const wasSending=useRef(false);
+  useEffect(()=>{if(target!==null){wasSending.current=true;return;}if(wasSending.current){wasSending.current=false;clearTimeout(settleTimer.current);setSettle(null);}},[target]);
+  useEffect(()=>()=>clearTimeout(settleTimer.current),[]);
+  useEffect(()=>{clearTimeout(settleTimer.current);setSettle(null);},[scope,disabled,muted]);
+  const sendValue=v=>{setSettle(v);clearTimeout(settleTimer.current);settleTimer.current=setTimeout(()=>setSettle(null),2500);onValue(v);};
+  const [slow,setSlow]=useState(false);
+  useEffect(()=>{if(target===null&&!muteBusy){setSlow(false);return;}const t=setTimeout(()=>setSlow(true),700);return()=>clearTimeout(t);},[target!==null||muteBusy]);
   lastShown.current=shown;
   const cancelFade=()=>{cancelAnimationFrame(fadeFrame.current);setFade(null);};
   useEffect(()=>{
@@ -89,14 +102,14 @@ export function TouchVolume({
       event.currentTarget.releasePointerCapture(event.pointerId);
     setDraft(null);
     if (cancel || latest.current.disabled||g.scope!==latest.current.scope) return;
-    if (g.changed) onValue(clampVolume(g.value, latest.current.limit));
+    if (g.changed){const final=clampVolume(g.value, latest.current.limit),top=Math.max(0,Math.min(100,latest.current.limit));if(mode!=='circular'&&top)event.currentTarget.style.setProperty('--touch-volume-progress',`${Math.min(final,top)/top*100}%`);sendValue(final);}
     // A tap beside the thumb moves one step towards that spot, never straight to it.
-    else if (!g.stepped && g.direction) onValue(clampVolume(towards(g.startValue, g.tapValue), latest.current.limit));
+    else if (!g.stepped && g.direction) sendValue(clampVolume(towards(g.startValue, g.tapValue), latest.current.limit));
   };
   const max = Math.max(0, Math.min(100, limit)),
     clipped = clampVolume(shown ?? 0, max);
   const change = (v) => {
-    if (!disabled){cancelFade();poke();onValue(clampVolume(v, max));}
+    if (!disabled){cancelFade();poke();sendValue(clampVolume(v, max));}
   };
   // 3.26 (owner, 2 December 2026): dragging stops at the safe level (default 60 %); above it only one step at a
   // time. A drag that starts above the level can only go down.
@@ -201,7 +214,7 @@ export function TouchVolume({
               if (gesture.current !== g || g.changed || latest.current.disabled||g.scope!==latest.current.scope) return stopRepeat(g);
               const next = clampVolume(towards(g.value, g.tapValue), max);
               if (next > ceiling(g.startValue)) { stopRepeat(g); noteCap(); return; }
-              g.value = next; g.stepped = true; setDraft(next); onValue(next);
+              g.value = next; g.stepped = true; setDraft(next); sendValue(next);
               if (next === g.tapValue) stopRepeat(g);
             }, 220);
           }, 380);
@@ -231,9 +244,11 @@ export function TouchVolume({
           if (g.value > ceiling(g.startValue)) { g.value = ceiling(g.startValue); if (!g.capped) { g.capped = true; noteCap(); } }
           g.angle = a;
           g.changed = true;
-          setDraft(clampVolume(g.value, max));
+          // The thumb follows the finger continuously (no 1 % jumps); React only re-renders when the whole number changes.
+          if(mode!=='circular'&&max)e.currentTarget.style.setProperty('--touch-volume-progress',`${Math.max(0,Math.min(max,g.value))/max*100}%`);
+          const whole=clampVolume(g.value, max);if(whole!==g.shownWhole){g.shownWhole=whole;setDraft(whole);}
           // Keep one serialized request in flight and coalesce intermediate moves.
-          if(performance.now()-g.sentAt>=80){g.sentAt=performance.now();onValue(clampVolume(g.value,max));}
+          if(performance.now()-g.sentAt>=80){g.sentAt=performance.now();onValue(whole);}
         }}
         onPointerUp={(e) => finish(e)}
         onPointerCancel={(e) => finish(e, true)}
@@ -292,7 +307,7 @@ export function TouchVolume({
           {tr(shown ?? "—")}
           <small>%</small>
           <p className="touch-volume-popup-note" role="status" data-kind={popupNote?.kind}>{popupNote?.text||tr(label)}</p>
-          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
+          {slow&&<span className="ui-spinner" aria-hidden="true"/>}
         </strong>
         {!footerFeedback&&<span>{muted&&<Icon name="mute" size={16}/>}{tr(feedback)}</span>}
       </Readout>
@@ -325,7 +340,7 @@ export function TouchVolume({
         <div className="touch-volume-popup-head">
           <Icon name={muted?'mute':'volume'} size={34}/>
           <p className="touch-volume-popup-note" role="status" data-kind={popupNote?.kind}>{popupNote?.text||tr(label)}</p>
-          {(target!==null||muteBusy)&&<span className="ui-spinner" aria-hidden="true"/>}
+          {slow&&<span className="ui-spinner" aria-hidden="true"/>}
           {onMute&&<button type="button" className="touch-volume-popup-mute" aria-pressed={!!muted} aria-busy={muteBusy} disabled={muteBusy||muteDisabled} onClick={()=>{poke();mute();}}><Icon name={muted?'volume':'mute'} size={28}/>{tr(muted?'Geluid aan':'Dempen')}</button>}
         </div>
         {sliderEl}

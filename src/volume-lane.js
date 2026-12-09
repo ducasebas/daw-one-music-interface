@@ -6,13 +6,16 @@ export class VolumeLane{
   async request(value){
     if(!this.alive)return;
     const entry={value,send:this.send,scope:this.scope,epoch:this.epoch};
-    this.next=entry;this.onTarget({value,scope:entry.scope});
+    // 3.28.12: while a request is in flight only the latest wish is kept; the shown target changes once per real send,
+    // not on every drag move, so the whole shell is not re-rendered many times a second.
+    this.next=entry;
     if(this.running)return;
     this.running=true;
     try{
       while(this.next&&this.alive){
         const job=this.next;this.next=null;
         if(job.epoch!==this.epoch)continue;
+        this.onTarget({value:job.value,scope:job.scope});
         const ok=await job.send({type:'volume',value:job.value});
         if(ok===false&&job.epoch===this.epoch)this.next=null;
       }
