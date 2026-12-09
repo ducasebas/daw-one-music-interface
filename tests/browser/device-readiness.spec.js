@@ -23,14 +23,13 @@ test('a confirmed reboot prepares local audio and waits for visible dimming befo
  await expect(surface).toContainText('TuneBox is restarting…');expect((await(await page.request.get('/api/state')).json()).playback.playing).toBe(false);
  await surface.getByRole('button',{name:'Return to simulation',exact:true}).click();await expect(surface).not.toBeVisible();
 });
-test('queue growth and changed room graphs reveal the header with an updated queue count',async({page})=>{
+test('queue growth and changed room graphs update the queue count without revealing the header (3.28.12: bars only on deliberate actions)',async({page})=>{
  await fakeStream(page);await page.clock.install();await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
  await page.locator('.music2').dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await page.locator('.music2').dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true}); // 3.28.9: the idle time starts with the first touch after a start
  const state=await(await page.request.get('/api/state')).json();state.playback.queueSize=5;state.playback.upcoming=5;await emit(page,state);await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('5');
  await page.clock.fastForward(6500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
- state.playback.queueSize=8;state.playback.upcoming=8;await emit(page,state);await expect(page.locator('.music2')).toHaveAttribute('data-header','shown');await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('8');
- await page.clock.fastForward(6500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
- state.controlTarget={playerId:'rivo',revision:'a'.repeat(64)};await emit(page,state);await expect(page.locator('.music2')).toHaveAttribute('data-header','shown');
+ state.playback.queueSize=8;state.playback.upcoming=8;await emit(page,state);await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('8');await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
+ state.controlTarget={playerId:'rivo',revision:'a'.repeat(64)};await emit(page,state);await page.clock.fastForward(500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
 });
 test('a room change during a drag cancels the gesture and an old volume reply cannot restore the old room',async({page})=>{
  await fakeStream(page);await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
