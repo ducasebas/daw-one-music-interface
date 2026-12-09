@@ -12,3 +12,31 @@
    stopped at the margins and above the player bar. The strip is now see-through, so one backdrop runs from the top
    edge behind the menu bar, the cover and the widgets down behind the player bar. */
 .music2[data-panel="wall-16-10"] .np-widgets{background:transparent!important;box-shadow:none!important}
+/* 3.28.11: selected group without this TuneBox */
+.listening-note{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent,#c5a36b) 14%,transparent);color:var(--text,#f2f0e9);font-size:17px;line-height:1.35;max-width:640px}
+.listening-note span{flex:1}.listening-note button{min-height:44px;padding:0 16px;border-radius:12px;flex:none}
+.rooms-listening{font-size:16px;max-width:560px}
+/* 3.28.11: settings unlock card — rises in, dots fill, wrong PIN shakes, shackle lifts on success */
+.settings-unlock.unlock-card{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;margin:4vh auto 0;padding:34px 36px 28px;border-radius:28px;background:color-mix(in srgb,var(--panel,#1b2226) 88%,transparent);border:1px solid color-mix(in srgb,var(--divider,#394349) 70%,transparent);box-shadow:0 24px 60px #0006;text-align:center;animation:unlock-rise .42s cubic-bezier(.2,.8,.2,1) backwards}
+.unlock-card h2{margin:4px 0 0;font-size:30px;font-weight:600}.unlock-card>p{margin:0;color:var(--muted,#a1abae)}
+.unlock-card .unlock-lock{color:var(--accent,#c5a36b);display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:color-mix(in srgb,var(--accent,#c5a36b) 14%,transparent)}
+.unlock-card .unlock-keyhole{fill:var(--panel,#1b2226)}
+.unlock-card .unlock-shackle{transform-origin:44px 28px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.unlock-card[data-state=checking] .unlock-lock{animation:unlock-pulse 1s ease-in-out infinite}
+.unlock-card[data-state=open]{animation:unlock-out .7s ease forwards}
+.unlock-card[data-state=open] .unlock-shackle{transform:translateY(-7px) rotate(28deg)}
+.unlock-card[data-state=open] .unlock-lock{background:color-mix(in srgb,var(--accent,#c5a36b) 26%,transparent)}
+.unlock-dots{display:flex;gap:14px;margin:6px 0 2px}
+.unlock-dots i{display:block;width:16px;height:16px;border-radius:50%;border:2px solid var(--divider,#394349);background:transparent;box-shadow:none;transition:background .15s,border-color .15s,transform .15s}
+.unlock-dots i[data-optional]{opacity:.55}
+.unlock-dots i[data-filled]{background:var(--accent,#c5a36b);border-color:var(--accent,#c5a36b);opacity:1;animation:unlock-pop .18s ease-out}
+.unlock-dots[data-shake]{animation:unlock-shake .42s ease}
+.unlock-card .unlock-submit{min-width:220px;background:var(--accent,#c5a36b);border-color:var(--accent,#c5a36b);color:var(--background,#11171b);font-weight:600;transition:transform .12s,opacity .2s}
+.unlock-card .unlock-submit:active:not(:disabled){transform:scale(.97)}.unlock-card .unlock-submit:disabled{opacity:.45}
+.unlock-card .unlock-back{background:transparent;border-color:transparent;color:var(--muted,#a1abae)}
+@keyframes unlock-rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes unlock-out{0%,45%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.03)}}
+@keyframes unlock-pop{from{transform:scale(.6)}to{transform:scale(1)}}
+@keyframes unlock-pulse{50%{transform:scale(1.05)}}
+@keyframes unlock-shake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.unlock-card,.unlock-card *{animation:none!important;transition:none!important}}

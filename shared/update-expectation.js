@@ -10,7 +10,11 @@ const activePhases=['downloading','verifying','preparing','installing','restarti
 /** Elapsed time and an estimate from this device's previous installs (median of the last five). */
 export function updateTiming(info,now=Date.now()){
  const started=Date.parse(info?.startedAt),typical=Number.isInteger(info?.typicalSeconds)&&info.typicalSeconds>0?info.typicalSeconds:null;
- const elapsed=activePhases.includes(info?.status)?Number.isFinite(info?.elapsedMs)?Math.max(0,Math.round(info.elapsedMs/1000)):Number.isFinite(started)?Math.max(0,Math.round((now-started)/1000)):null:null;
+ // 3.28.11 (owner, 9 December 2026: "de timer van de installatietijd verifieren"): the device's elapsedMs is measured on
+ // its own uptime when the status was read. Keep counting from that reading each second, also while the services
+ // restart and no new status arrives, instead of standing still until the next poll.
+ const since=Number.isFinite(info?.receivedAt)?Math.max(0,now-info.receivedAt):0;
+ const elapsed=activePhases.includes(info?.status)?Number.isFinite(info?.elapsedMs)?Math.max(0,Math.round((info.elapsedMs+since)/1000)):Number.isFinite(started)?Math.max(0,Math.round((now-started)/1000)):null:null;
  return {elapsedSeconds:elapsed,typicalSeconds:typical,remainingSeconds:typical&&elapsed!==null&&elapsed<typical?typical-elapsed:null};
 }
 export const formatDuration=seconds=>{if(!Number.isFinite(seconds))return '';const whole=Math.max(0,Math.round(seconds)),m=Math.floor(whole/60),s=whole%60;return m?`${m}:${String(s).padStart(2,'0')} min`:`${s} s`;};

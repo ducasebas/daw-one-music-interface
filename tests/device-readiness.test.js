@@ -78,3 +78,12 @@ test('3.27.2: dimming from full brightness is confirmed within the display servi
  await waitForDim({read:()=>({supported:true,brightness:ramp(now)}),sleep,now:()=>now});
  assert.ok(now<dimConfirmMs,`confirmed after ${now} ms`);assert.ok(now>4000,'longer than the former 4 s limit, which refused it');
 });
+test('3.28.11: the install timer keeps counting each second from the last device reading, also while services restart',()=>{
+ const at=1_000_000,info={status:'installing',elapsedMs:65000,receivedAt:at,typicalSeconds:300};
+ assert.equal(updateTiming(info,at).elapsedSeconds,65);
+ assert.equal(updateTiming(info,at+1000).elapsedSeconds,66);
+ assert.equal(updateTiming({...info,status:'restarting'},at+30000).elapsedSeconds,95,'no new status during a restart: still counting');
+ assert.equal(updateTiming(info,at+30000).remainingSeconds,205);
+ assert.equal(updateTiming({...info,status:'installed'},at+30000).elapsedSeconds,null,'stops once finished');
+ assert.equal(updateTiming({status:'installing',elapsedMs:65000},at+5000).elapsedSeconds,65,'without a reading time it shows the reading itself');
+});

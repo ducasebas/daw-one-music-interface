@@ -3,11 +3,17 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.10 RECOVERY — approved
+## GUI 3.28.11 RECOVERY — approved for publication
+
+Candidate `2026.12.09-recovery.10`, cache 114, based on published 3.28.10. Requested by the owner on 9 December 2026: selecting the AirPlay group "Muziek" moved the controls but gave no sound. Music Assistant cannot group TuneBox (Squeezelite) with AirPlay; the owner agreed to a note ("ja doe maar"). Also requested: a better unlock animation and verification of the install timer. The timer stood still between status reads; it now counts every second. Light path. On 9 December 2026 the owner approved it with "push" after being asked to push and publish 3.28.11; scope: review branch, required CI, merge and signed preview publication. Local checks: 776 unit tests, the unlock browser test and all 16 offline production tests passed. [Scope](update-3-28-11.md).
+
+## GUI 3.28.10 RECOVERY — published
 
 Candidate `2026.12.09-recovery.9`, cache 113, based on installed 3.28.9. Requested by the owner on 9 December 2026 after a reboot fixed the group controls: show the local volume in the listen-along question, look for more bugs, and check why skipping from TuneBox fails while Rivo leads. Group transport commands now go to the leader; the listen-along question uses the local amplifier volume; a room measurement offers the way back to the group it left; the volume make-up waits during measurements. The visible cursor was traced to the HDMI-CEC pointer inputs (read-only checks by the owner); its udev fix needs a system update. Light path. [Scope](update-3-28-10.md).
 
 Approval, 9 December 2026: "Je mag het pushen en doe het sneller". Scope: these 3.28.10 changes, review branch, CI, merge and signed preview publication. The cursor udev rule is not included.
+
+Publication, 9 December 2026: PR #67, all eleven review checks passed on head `e109a59`; squash-merged as main `0fb4234`. Verify `48310080154` and signed Publish `48311014661` passed. Installation and the group controls on the device are not yet confirmed.
 
 ## GUI 3.28.9 RECOVERY — published
 

@@ -7,6 +7,7 @@ import {bindPlaybackEvent,volumeScope} from '../shared/control-target.js';
 import {OutputVolumeSetup} from './OutputVolumeSetup.jsx';
 import {TrackText} from './TrackText.jsx';
 import {tr,translateFormat} from "../shared/i18n.js";
+import {listeningReasons} from "../shared/listening.js";
 import { panelProfile } from "../shared/display.js";
 import { WallControls, SleepSurface } from "./WallExperience.jsx";
 import {StartupJoin} from './StartupJoin.jsx';
@@ -849,6 +850,7 @@ export function MusicShell({
               {source==='none'&&<button className="source-caption" onClick={()=>setSourceOpen(true)}>{tr("Choose a music source")}</button>}
               <TrackText text={shown.artist} kind="artist"/>
               <TrackText text={shown.album} kind="album"/>
+              {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')}/>}
               <PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>
             </div>
             <aside>
@@ -1026,4 +1028,9 @@ function useBluetoothArtwork(track){
     return()=>{clearTimeout(t);controller.abort();};
   },[key]);
   return art;
+}
+
+/** 3.28.11: selecting a group only controls it; say when this TuneBox is not playing along, and why. */
+function ListeningNote({listening,onRooms}){
+ return <p className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span><button onClick={onRooms}>{tr('Rooms')}</button></p>;
 }

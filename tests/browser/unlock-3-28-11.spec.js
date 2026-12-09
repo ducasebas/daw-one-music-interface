@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
+test.use({viewport:{width:1280,height:800}});
+test('3.28.11: the settings lock rises in, fills PIN dots, shakes on a wrong PIN and opens into Settings',async({page})=>{
+ let unlocked=false,attempts=0;
+ await page.route('**/api/security/status',r=>r.fulfill({json:{enabled:true,unlocked,remainingSeconds:0}}));
+ await page.route('**/api/security/unlock',r=>{attempts++;if(attempts===1)return r.fulfill({status:403,json:{error:'Incorrect PIN'}});unlocked=true;return r.fulfill({json:{enabled:true,unlocked:true,remainingSeconds:0}});});
+ await page.goto(url);await page.locator('.startup-screen').waitFor({state:'hidden'}).catch(()=>{});
+ await page.getByRole('button',{name:/^Settings$/}).first().click();
+ const card=page.locator('.unlock-card');await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-state','locked');
+ await expect(card.locator('.unlock-dots i')).toHaveCount(6);
+ await expect(card.locator('.unlock-dots i[data-filled]')).toHaveCount(0);
+ await card.getByLabel('PIN').fill('1234');await expect(card.locator('.unlock-dots i[data-filled]')).toHaveCount(4);
+ await page.getByRole('button',{name:'Done typing',exact:true}).click();await card.getByRole('button',{name:'Unlock',exact:true}).click();
+ await expect(card.locator('.unlock-dots[data-shake]')).toHaveCount(1);await expect(card.getByRole('status').last()).toContainText('Incorrect PIN');
+ await page.waitForTimeout(700);await page.screenshot({path:'test-results/unlock-card.png'});
+ await card.locator('input').first().click();await page.waitForTimeout(600);await page.screenshot({path:'test-results/unlock-keyboard.png'});
+ const kb=await page.locator('.keyboard-keys').boundingBox();expect(kb.x+kb.width/2).toBeGreaterThan(600);expect(kb.x+kb.width/2).toBeLessThan(680);
+ await card.locator('input').first().fill('1234');await page.getByRole('button',{name:'Done typing',exact:true}).click();await card.getByRole('button',{name:'Unlock',exact:true}).click();
+ await expect(card).toHaveAttribute('data-state','open');await expect(card).toContainText('Unlocked');
+ await expect(card).toHaveCount(0,{timeout:3000});
+});

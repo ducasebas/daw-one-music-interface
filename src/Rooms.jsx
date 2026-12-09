@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {listeningState,listeningReasons} from '../shared/listening.js';
 import {tr} from '../shared/i18n.js';
 import {groupCandidate, roomLeader, roomOutputs} from '../shared/multiroom.js';
 import {Icon} from './Icon.jsx';
@@ -84,9 +85,10 @@ export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
   const confirmMove=async()=>{if(await act({action:'transfer',playerId:dialog.playerId,targetId:dialog.targetId,sourceKey:dialog.sourceKey,revision:dialog.revision,confirmed:true},'transfer'))setDialog(null);};
   const confirmLeave=async()=>{if(await act({action:'leave',playerId:dialog.playerId,revision:dialog.revision,confirmed:true},'leave'))setDialog(null);};
 
+  const listening=listeningState(data);
   return <section className="multiroom" aria-label={tr('Multiroom')} aria-busy={loading}>
     <div className="rooms-toolbar">
-      <div><span className="rooms-eyebrow">{tr('LISTENING IN')}</span><h2>{selected?.name||tr('Choose a room')}</h2></div>
+      <div><span className="rooms-eyebrow">{tr('LISTENING IN')}</span><h2>{selected?.name||tr('Choose a room')}</h2>{listening&&<p className="listening-note rooms-listening" role="status"><b>{tr('TuneBox is not playing along.')}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</p>}</div>
       <div className="rooms-toolbar-actions">
         {data?.connected&&<><button onClick={editGroup} disabled={!writable||changing||data.locked||!leader?.available||!leader.canGroup}><Icon name="network"/>{tr('Group rooms')}</button><button onClick={moveMusic} disabled={!writable||changing||data.locked||!leader?.available||!data.canTransfer||!targets.length}><Icon name="rooms"/>{tr('Move music')}</button></>}
         <button aria-label={tr('Refresh rooms')} disabled={offline||changing||loading} onClick={()=>refresh(true)}>{loading?<Spinner/>:<Icon name="update"/>}<span>{tr(loading?'Refreshing…':'Refresh')}</span></button>
