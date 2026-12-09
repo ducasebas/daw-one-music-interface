@@ -12,9 +12,11 @@ async function setup(page,prefs={}){
  await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
 }
 const shell=page=>page.locator('.music2');
+// 3.28.9: after a start both bars stay until the first touch; a touch on the screen starts the idle times.
+const firstTouch=async page=>{await page.locator('.music2').dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await page.locator('.music2').dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true});};
 test('the player bar hides after the chosen idle time and a tap on its place brings it back',async({page})=>{
  await setup(page,{footerAutoHide:5});
- await expect(shell(page)).toHaveAttribute('data-footer','shown');
+ await expect(shell(page)).toHaveAttribute('data-footer','shown');await firstTouch(page);
  await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
  const bar=await page.locator('.m2-player').boundingBox();expect(bar.y).toBeGreaterThanOrEqual(800);
  await expect(page.locator('.m2-player')).toHaveAttribute('inert','');
@@ -45,7 +47,7 @@ test('the setting offers Never and fixed times with 10 s as default',async({page
 // 3.28.7 (owner): "Onderaan tikken brengt de footer niet terug, alleen op de pijl. Maak het ook sleepbaar boven en onder."
 async function drag(page,x,y1,y2){await page.mouse.move(x,y1);await page.mouse.down();for(let i=1;i<=8;i++)await page.mouse.move(x,y1+(y2-y1)*i/8);await page.mouse.up();}
 test('a slightly moving tap low on the screen brings the bar back, and a swipe up does too',async({page})=>{
- await setup(page,{footerAutoHide:5});await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
+ await setup(page,{footerAutoHide:5});await firstTouch(page);await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
  // A real finger moves a few pixels: that used to cancel the click.
  await drag(page,180,770,762);await expect(shell(page)).toHaveAttribute('data-footer','shown');
  await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});
@@ -67,4 +69,17 @@ test('the menu bar is dragged down from the top edge and dragged up by its pull'
  await drag(page,300,8,140);await expect(shell(page)).toHaveAttribute('data-header','shown');
  const pull=await page.locator('.m2-header-pull').boundingBox();
  await drag(page,pull.x+pull.width/2,pull.y+pull.height/2,pull.y-80);await expect(shell(page)).toHaveAttribute('data-header','hidden');
+});
+
+test('3.28.9: after a start the menu bar and player bar stay until the first touch, then hide when idle',async({page})=>{
+ await setup(page,{footerAutoHide:5});
+ await page.waitForTimeout(8000);
+ await expect(shell(page)).toHaveAttribute('data-footer','shown');await expect(shell(page)).toHaveAttribute('data-header','shown');
+ await firstTouch(page);
+ await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});await expect(shell(page)).toHaveAttribute('data-header','hidden',{timeout:9000});
+ // Collapsed, both pulls are faint see-through chevrons, not pills.
+ for(const pull of [page.locator('.m2-footer-pull>.m2-edge-pull'),page.getByRole('button',{name:'Show menu',exact:true})]){
+  const look=await pull.evaluate(e=>{const c=getComputedStyle(e);return {bg:c.backgroundColor,border:c.borderTopColor,opacity:Number(c.opacity)};});
+  expect(look.bg).toBe('rgba(0, 0, 0, 0)');expect(look.border).toBe('rgba(0, 0, 0, 0)');expect(look.opacity).toBeLessThan(.7);
+ }
 });

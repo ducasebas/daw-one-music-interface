@@ -66,6 +66,7 @@ import {BootRooms} from './boot-rooms.js';
 import {RoomSelection} from './room-selection.js';
 import {crossfadeState,crossfadeValues} from '../shared/crossfade.js';
 import {savedVolumeLimit} from '../shared/volume.js';
+import {voicingLevelDrop} from '../shared/dsp-loudness.js';
 import {physicalButtonAction} from '../shared/button-settings.js';
 import {updateElapsed} from './update-timing.js';
 import {DevicePreparation,prepareLocalPlayback,waitForDim} from './device-preparation.js';
@@ -347,6 +348,19 @@ const manage=async request=>{const value=await(simulatedManager?simulatedManager
 outputVolume=new OutputVolume({manage,music,localId:audioAnalysis.playerId||null,directory:stateDirectory,onChange:()=>broadcast()});
 // One read at startup; later actions confirm their own readback. No meter-rate ALSA polling.
 void outputVolume.refresh();
+// 3.28.9: automatic sound only cuts bands, so make up its estimated level drop on the local amplifier (owner's choice,
+// capped at the saved ceiling). One small status-file read every 3 s; nothing is written while an install is running.
+let compensating=false;
+setInterval(async()=>{
+ if(compensating)return;
+ compensating=true;
+ try{
+  if(preparation?.busy||installDim.active)return;
+  const dsp=publicAutomaticDsp(),on=dsp.settings?.enabled===true&&typeof dsp.activeProfile==='string'&&!dsp.error&&!dsp.recoveryRequired;
+  const db=on?voicingLevelDrop(dsp.activeProfile,dsp.settings.strength)??0:0;
+  if(await outputVolume.compensate(db,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40),muteLevel:preferences.get().prefs.muteVolume}))broadcast();
+ }catch{}finally{compensating=false;}
+},3000).unref?.();
 app.post('/api/output/setup',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before configuring local volume'});
  try{security.requireAdmin(q);assertDeviceAvailable();if(q.body?.confirmed!==true||Object.keys(q.body).length!==1)throw Error('Confirm configuring local volume');await outputVolume.configureMusic();broadcast();r.set('Cache-Control','no-store').json(snapshot());}

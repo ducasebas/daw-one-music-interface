@@ -25,6 +25,7 @@ test('a confirmed reboot prepares local audio and waits for visible dimming befo
 });
 test('queue growth and changed room graphs reveal the header with an updated queue count',async({page})=>{
  await fakeStream(page);await page.clock.install();await page.goto(url);await expect(page.locator('.m2-header-pull')).toBeVisible();
+ await page.locator('.music2').dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await page.locator('.music2').dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true}); // 3.28.9: the idle time starts with the first touch after a start
  const state=await(await page.request.get('/api/state')).json();state.playback.queueSize=5;state.playback.upcoming=5;await emit(page,state);await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('5');
  await page.clock.fastForward(6500);await expect(page.locator('.music2')).toHaveAttribute('data-header','hidden');
  state.playback.queueSize=8;state.playback.upcoming=8;await emit(page,state);await expect(page.locator('.music2')).toHaveAttribute('data-header','shown');await expect(page.getByLabel('Tracks in queue',{exact:true})).toHaveText('8');

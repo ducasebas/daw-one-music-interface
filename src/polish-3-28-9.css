@@ -1,0 +1,14 @@
+/* 3.28.9 (owner, 8 December 2026). */
+
+/* "Maak de pijlen omhoog transparant na inklappen": once a bar has slid away, its pull is only a faint chevron with no
+   pill, border or shadow, so nothing covers the artwork. A touch still finds it (the hit area is unchanged) and it
+   lights up in the accent colour while pressed. */
+.music2[data-header=hidden] button.m2-header-pull.m2-edge-pull,
+.music2 .m2-footer-pull>.m2-edge-pull{background:transparent!important;border-color:transparent!important;box-shadow:none!important;opacity:.55!important;filter:drop-shadow(0 1px 3px rgb(0 0 0/.55))}
+.music2[data-header=hidden] button.m2-header-pull.m2-edge-pull:active,
+.music2 .m2-footer-pull:active>.m2-edge-pull{opacity:1!important;color:var(--accent)!important;border-color:transparent!important}
+
+/* "Achtergrond met widgets loopt niet door achter header en footer": the widget strip had its own darker band that
+   stopped at the margins and above the player bar. The strip is now see-through, so one backdrop runs from the top
+   edge behind the menu bar, the cover and the widgets down behind the player bar. */
+.music2[data-panel="wall-16-10"] .np-widgets{background:transparent!important;box-shadow:none!important}
