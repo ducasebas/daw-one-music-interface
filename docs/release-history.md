@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.11 RECOVERY — local candidate (not approved)
+
+Candidate `2026.12.09-recovery.10`, cache 114, based on published 3.28.10. Requested by the owner on 9 December 2026: selecting the AirPlay group "Muziek" moved the controls but gave no sound. Music Assistant cannot group TuneBox (Squeezelite) with AirPlay; the owner agreed to a note ("ja doe maar"). Also requested: a better unlock animation and verification of the install timer. The timer stood still between status reads; it now counts every second. Light path. Publication has not been approved. [Scope](update-3-28-11.md).
+
 ## GUI 3.28.10 RECOVERY — published
 
 Candidate `2026.12.09-recovery.9`, cache 113, based on installed 3.28.9. Requested by the owner on 9 December 2026 after a reboot fixed the group controls: show the local volume in the listen-along question, look for more bugs, and check why skipping from TuneBox fails while Rivo leads. Group transport commands now go to the leader; the listen-along question uses the local amplifier volume; a room measurement offers the way back to the group it left; the volume make-up waits during measurements. The visible cursor was traced to the HDMI-CEC pointer inputs (read-only checks by the owner); its udev fix needs a system update. Light path. [Scope](update-3-28-10.md).

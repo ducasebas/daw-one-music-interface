@@ -35,6 +35,7 @@ import {Modal} from './Modal.jsx';
 import {Icon} from './Icon.jsx';
 import {BusyStatus} from './BusyStatus.jsx';
 import {KeyboardField} from './TouchKeyboard.jsx';
+import {UnlockPanel} from './UnlockPanel.jsx';
 import {validPlaylistUrl} from '../shared/share.js';
 import {ColorField} from './ColorField.jsx';
 import {NetworkWizard} from './NetworkWizard.jsx';
@@ -86,6 +87,9 @@ export function SettingsHub({snapshot,offline,prefs,update,themePreferences,setT
  const draftRef=useRef(null);draftRef.current=draft;baseRef.current=base;const soundTouched=useRef(false);
  const dirty=childDirty||(!automatic&&manualTime.length>0)||!!base&&!!draft&&(JSON.stringify(base)!==JSON.stringify(draft)||dsp?.supported&&dspDraft&&JSON.stringify(dspDraft)!==JSON.stringify(dsp.controls));dirtyRef.current=dirty;baseRef.current=base;
  const locked=auth?.enabled&&!auth?.unlocked,usable=!offline&&!!device?.info?.controlToken&&!pending;
+ // 3.28.11: after a successful unlock, keep the lock card for its short opening animation before Settings appear.
+ const [opening,setOpening]=useState(false),wasLocked=useRef(false);
+ useEffect(()=>{if(locked){wasLocked.current=true;return;}if(!wasLocked.current||!auth)return;wasLocked.current=false;setOpening(true);const t=setTimeout(()=>setOpening(false),matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:700);return()=>clearTimeout(t);},[locked,auth]);
  async function api(path,body){const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json','X-TuneBox-Control':device?.info?.controlToken||''},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});const value=await r.json();if(!r.ok){if(r.status===423)setAuth(v=>({...v,enabled:true,unlocked:false}));throw Error(value.error||'Could not save changes');}return value;}
  async function refreshAuth(){try{const value=await api('/api/security/status');setAuth(value);}catch{}}
  useEffect(()=>{let live=true;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);const read=async path=>{const response=await fetch(path,{signal:controller.signal});if(!response.ok)throw Error('Settings could not be loaded');return response.json();};Promise.all([read('/api/preferences'),read('/api/security/status'),read('/api/display')]).then(([value,security,display])=>{if(!live)return;const initial={...value,...(value.revision===0?{prefs:copy(prefs),themePreferences:copy(themePreferences),language:getLanguage()}: {})};setBase(initial);setDraft(copy(initial));setAutomatic(initial.clock.automatic);setAuth(security);setBacklight(display.backlight);}).catch(()=>{if(live){const fallback={...preferenceDefaults(),prefs:copy(prefs),themePreferences:copy(themePreferences),language:getLanguage(),display:snapshot.displaySettings||preferenceDefaults().display,revision:-1};setBase(fallback);setDraft(copy(fallback));setAuth({enabled:false,unlocked:false});setNotice('Offline preview. Reconnect to save device settings.');}}).finally(()=>clearTimeout(timeout));const t=setInterval(refreshAuth,15000);return()=>{live=false;clearTimeout(timeout);controller.abort();clearInterval(t);};},[]);
@@ -133,7 +137,7 @@ export function SettingsHub({snapshot,offline,prefs,update,themePreferences,setT
  // A confirmation is shown briefly, then the bar disappears again.
  useEffect(()=>{if(!['Saved','Changes discarded'].includes(notice))return;const shown=notice,timer=setTimeout(()=>setNotice(n=>n===shown?'':n),4000);return()=>clearTimeout(timer);},[notice]);
  if(!draft||!auth)return <BusyStatus label={notice||'Loading settings…'}/>;
- if(locked)return <section className="settings-unlock"><Icon name="lock" size={52}/><h2>{tr('Unlock settings')}</h2><p>{tr(auth.recoveryRequired?'Security storage needs local administrator recovery':'Enter your PIN. Playback remains available.')}</p><KeyboardField label="PIN" type="password" numeric value={pin} onChange={v=>setPin(v.replace(/\D/g,'').slice(0,6))} autoComplete="off"/><button disabled={!usable||pin.length<4||auth.remainingSeconds>0||auth.recoveryRequired} onClick={()=>securityAction('unlock',{pin})}>{tr('Unlock')}</button>{auth.remainingSeconds>0&&<p>{tr('Try again in')} {auth.remainingSeconds}s</p>}<BusyStatus busy={pending} label={notice||'Unlocking settings…'}/><p role="status">{tr(pending?'':notice)}</p><button disabled={pending} onClick={onClose}>{tr('Back to music')}</button></section>;
+ if(locked||opening)return <UnlockPanel auth={auth} pin={pin} setPin={setPin} usable={usable} pending={pending} notice={notice} opened={opening} onUnlock={()=>securityAction('unlock',{pin})} onClose={onClose}/>;
  // Switching "Keep the music playing" on first asks Music Assistant whether it can work.
  async function toggleKeepPlaying(on){
   if(!on){setKeepCheck(null);change('prefs','keepPlaying',false);return;}

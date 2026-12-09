@@ -67,6 +67,7 @@ import {RoomSelection} from './room-selection.js';
 import {crossfadeState,crossfadeValues} from '../shared/crossfade.js';
 import {savedVolumeLimit} from '../shared/volume.js';
 import {voicingLevelDrop} from '../shared/dsp-loudness.js';
+import {listeningState} from '../shared/listening.js';
 import {physicalButtonAction} from '../shared/button-settings.js';
 import {updateElapsed} from './update-timing.js';
 import {DevicePreparation,prepareLocalPlayback,waitForDim} from './device-preparation.js';
@@ -167,6 +168,7 @@ const snapshot = () => {
     navigation:{buttonWakeId,buttonShutdown},
     controlTarget:music?controlTarget(multiroom.status()):null,
     rejoinOffer:roomMeasurement?null:multiroom.status().rejoin?.id||null,
+    listening:music?listeningState(multiroom.status()):null,
     outputVolume:outputVolume?.status()||{supported:false},
     preparation:preparation?.status()||null,
     queueResume:queueResume.status(selectionContext(),music,multiroom),
