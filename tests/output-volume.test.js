@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {ampStepFor} from '../shared/volume-curve.js';
+import {ampStepFor,ampPercent} from '../shared/volume-curve.js';
 import assert from 'node:assert/strict';
 import {outputVolumeController,parseOutputVolume,outputRaw} from '../deploy/manager/output-volume.mjs';
 import {OutputVolume} from '../server/output-volume.js';
@@ -124,4 +124,38 @@ test('only TuneBox is checked against its ceiling; an external fixed-level digit
  assert.doesNotThrow(()=>assertLocalVolumeSafe(service,[{id:'tb'},{id:'remote',volume:100}]));
  service.localOutput=()=>status(90);assert.throws(()=>assertLocalVolumeSafe(service,[{id:'tb'}]),/TuneBox/);
  assert.doesNotThrow(()=>assertLocalVolumeSafe(service,[{id:'remote',volume:100}]));
+});
+
+// 3.28.9: automatic-sound make-up on the local amplifier.
+function compensationFixture(start=20){
+ let hw={...status(start),muted:false};const writes=[];
+ const manage=async r=>{if(r.command==='output-volume'){writes.push(r.args);hw={...hw,value:r.args.value??hw.value,muted:r.args.muted??false};}return structuredClone(hw);};
+ const output=new OutputVolume({manage,music:null,localId:null,directory:'/state',read:()=>({}),write:()=>{}});
+ return {output,writes,hw:()=>hw};
+}
+test('3.28.9: compensation raises the amplifier step by the make-up while the wall keeps the chosen volume',async()=>{
+ const {output,writes,hw}=compensationFixture();await output.refresh();
+ await output.control({type:'volume',value:30,outputId:sessionId},{limit:100});
+ const plain=hw().value;assert.equal(output.state.value,30);
+ assert.equal(await output.compensate(1.8,{limit:100}),true);
+ assert.equal(output.state.value,30,'the shown volume does not change');
+ assert.ok(hw().value-plain>=2&&hw().value-plain<=5,`step rose about 1.8 dB at ~0.6 dB per step (${plain} → ${hw().value})`);
+ assert.equal(output.state.compensationDb,1.8);
+ // A later press still lands on the chosen percentage plus the make-up.
+ await output.control({type:'volume',value:31,outputId:sessionId},{limit:100});assert.equal(output.state.value,31);
+ assert.equal(await output.compensate(0,{limit:100}),true);
+ assert.equal(output.state.value,31);assert.equal(hw().value,ampStepFor(31),'back to the plain step');
+ assert.ok(writes.every(w=>w.value<=100));
+});
+test('3.28.9: compensation never exceeds the saved ceiling and never wakes a muted or silent amplifier',async()=>{
+ const {output,writes,hw}=compensationFixture();await output.refresh();
+ await output.control({type:'volume',value:ampPercent(60),outputId:sessionId},{limit:60});
+ const atCeiling=hw().value;assert.ok(atCeiling<=60);
+ await output.compensate(3,{limit:60});assert.equal(hw().value,60,'capped at the ceiling in steps');assert.equal(output.state.value,ampPercent(60));
+ await output.compensate(0,{limit:60});
+ await output.control({type:'mute',value:true,outputId:sessionId},{limit:60});const muted=writes.length;
+ assert.equal(await output.compensate(2,{limit:60}),false);assert.equal(writes.length,muted,'no write while muted');
+ await output.control({type:'volume',value:0},{limit:60});const silent=writes.length;
+ assert.equal(await output.compensate(1,{limit:60}),false);assert.equal(writes.length,silent,'no write at 0');
+ assert.equal(await output.compensate(1,{limit:60}),false,'unchanged value is a no-op');
 });

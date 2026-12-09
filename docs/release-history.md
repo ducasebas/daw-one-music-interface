@@ -3,9 +3,11 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.9 RECOVERY — local candidate (not approved)
+## GUI 3.28.9 RECOVERY — approved
 
-Candidate `2026.12.08-recovery.8`, cache 112, based on installed 3.28.8. Requested by the owner on 8 December 2026: debug the volume sag when automatic sound switches on; keep the header and footer in view after a start; faint see-through pulls after collapsing; a background that runs behind the header and footer with widgets. The sag is explained by the cuts-only voicing (about −1.3 dB for Warm and −1.8 dB for Bass focus at the default 70 %). The sound setup now states it; changing the voicing itself needs a host change and the owner's decision. Light path. Publication has not been approved. [Scope](update-3-28-9.md).
+Candidate `2026.12.08-recovery.8`, cache 112, based on installed 3.28.8. Requested by the owner on 8 December 2026: debug the volume sag when automatic sound switches on; keep the header and footer in view after a start; faint see-through pulls after collapsing; a background that runs behind the header and footer with widgets. The sag is explained by the cuts-only voicing (about −1.3 dB for Warm and −1.8 dB for Bass focus at the default 70 %).
+
+Approval, 9 December 2026: offered three options for the sag (leave it, change the host voicing, or make it up automatically) and asked whether to push, the owner answered: "3 lijkt me goed voor vraag 1. en vraag 2, ja push!" Scope: automatic make-up of the estimated voicing drop on the local amplifier (0–3 dB, capped at the saved volume limit, never while muted or at 0), the three display changes, the 3.28.8 installation note, review branch, CI, merge and signed preview publication. The rule that TuneBox never raises the volume by itself is lifted for this make-up only; gains, headroom, power limits and the cuts-only EQ stay unchanged. Light path. [Scope](update-3-28-9.md).
 
 ## GUI 3.28.8 RECOVERY — published
 

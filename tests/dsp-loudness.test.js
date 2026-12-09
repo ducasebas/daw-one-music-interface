@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {voicingLevelDrop} from '../src/dsp-loudness.js';
+import {voicingLevelDrop} from '../shared/dsp-loudness.js';
 // 3.28.9: the owner heard the volume sag when automatic sound switched on. The voicing only cuts (up to 3 dB), which
 // also lowers the overall level; the wizard now says by about how much. Estimates, never used to raise a level.
 test('the cuts-only voicing estimate explains the quieter sound and grows with strength',()=>{

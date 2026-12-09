@@ -2832,5 +2832,5 @@
   "Aurora": "Aurora",
   "Pop confetti": "Pop confetti",
   "Tropical": "Tropical",
-  "{profile} turns some bands down, so music sounds about {db} dB quieter. Raise the volume a little if you want the same loudness; TuneBox never does that for you.": "{profile} turns some bands down, so music sounds about {db} dB quieter. Raise the volume a little if you want the same loudness; TuneBox never does that for you."
+  "{profile} turns some bands down by about {db} dB. TuneBox makes that up by raising the amplifier a little, never above your volume limit; the volume you see stays the same.": "{profile} turns some bands down by about {db} dB. TuneBox makes that up by raising the amplifier a little, never above your volume limit; the volume you see stays the same."
 }

@@ -1,4 +1,4 @@
-import {voicingCut} from '../shared/automatic-dsp.js';
+import {voicingCut} from './automatic-dsp.js';
 // 3.28.9: automatic sound only turns bands down, so a voicing also sounds a little quieter overall. This estimates how
 // much, for pink-noise-like music weighted by how sensitive hearing is per band (A-weighting). An estimate, not a
 // measurement: it never changes the sound and it is never used to raise a level.

@@ -2832,5 +2832,5 @@
   "Aurora": "Aurora",
   "Pop confetti": "Popconfetti",
   "Tropical": "Tropisch",
-  "{profile} turns some bands down, so music sounds about {db} dB quieter. Raise the volume a little if you want the same loudness; TuneBox never does that for you.": "{profile} zet sommige frequenties zachter, daardoor klinkt muziek ongeveer {db} dB zachter. Zet het volume iets hoger als je dezelfde luidheid wilt; TuneBox doet dat nooit zelf."
+  "{profile} turns some bands down by about {db} dB. TuneBox makes that up by raising the amplifier a little, never above your volume limit; the volume you see stays the same.": "{profile} zet sommige frequenties ongeveer {db} dB zachter. TuneBox vult dat aan door de versterker iets hoger te zetten, nooit boven je volumegrens; het volume dat je ziet blijft gelijk."
 }

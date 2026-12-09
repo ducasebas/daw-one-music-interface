@@ -3,7 +3,7 @@ export const release = Object.freeze({
   id: "2026.12.08-recovery.8",
   label: "GUI 3.28.9 · RECOVERY",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "After a start the menu bar and player bar stay on screen until you touch it. Once they slide away, the arrows are faint and see-through. With widgets, one background now runs behind the whole screen. The sound setup says how much quieter automatic sound makes music."
+  notes: "After a start the menu bar and player bar stay on screen until you touch it. Once they slide away, the arrows are faint and see-through. With widgets, one background now runs behind the whole screen. Automatic sound no longer makes music quieter: TuneBox makes up its cuts, never above your volume limit."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
