@@ -420,7 +420,7 @@ export class LiveMusicService extends EventEmitter {
     try {
       if (action === "seek" && !this.playback.capabilities.includes("seek"))
         await this.transport.queueSeek(this.playback.queueId, value);
-      else await this.transport.control(action==="volume"||action==="mute"?this.volumeTarget():this.playerId, action, value);
+      else await this.transport.control(action==="volume"||action==="mute"?this.volumeTarget():this.transportTarget(), action, value);
       await this.refresh();
     } catch {
       throw Error("Music Assistant command failed; command was not retried");
@@ -473,6 +473,15 @@ export class LiveMusicService extends EventEmitter {
   localVolumeRoom(rooms=normalizeRooms(this.players,this.localVolumeId)) {
     const local=this.localVolumeId&&rooms.find(p=>p.id===this.localVolumeId&&p.type!=='group');
     return local&&local.available?local:null;
+  }
+  /**
+   * 3.28.10 (owner, 9 December 2026: "kan geen muziek skippen vanuit tb, is dat omdat rivo de hoofdspeler is?"):
+   * a group member has no queue of its own, so Music Assistant refuses play, pause, skip and seek sent to it. Send
+   * them to the group leader whose queue is shown. Volume and mute still belong to this TuneBox's own amplifier.
+   */
+  transportTarget() {
+    const leader=roomLeader(normalizeRooms(this.players,this.localVolumeId),this.playerId);
+    return leader&&leader.id!==this.playerId&&leader.available?leader.id:this.playerId;
   }
   volumeTarget() {
     if(!this.localVolumeId||this.players.some(p=>p.player_id===this.localVolumeId&&p.type==='group'))throw Error('Use the local amplifier volume control');

@@ -247,3 +247,32 @@ test('joining waits for the local player sync state without retrying the members
   const start=Date.now();await f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true});assert.ok(Date.now()-start>=150);assert.equal(f.writes().length,1);
  }finally{f.music.stop();}
 });
+
+test('3.28.10: skip and pause from TuneBox as a group member go to the group leader, volume stays local',async()=>{
+  const {transport,music,act}=await fixture();
+  await act({action:'pause',playerId:'pi'});
+  const sent=[];transport.control=async(id,action,value)=>{sent.push([id,action,value]);};
+  transport.players.find(p=>p.player_id==='rivo').playback_state='playing';
+  await act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true});
+  assert.equal(music.playerId,'pi');
+  await music.control({type:'next'});await music.control({type:'pause'});
+  assert.deepEqual(sent.map(s=>s.slice(0,2)),[['rivo','next'],['rivo','pause']]);
+  await music.control({type:'volume',value:10});assert.deepEqual(sent.at(-1).slice(0,2),['pi','volume']);
+});
+test('3.28.10: the rooms status reports TuneBox volume from its local amplifier, with the limit on the same scale',async()=>{
+  const transport=new RoomTransport(),music=new LiveMusicService({playerId:'pi',controlEnabled:true,volumeLimit:60},{transport,retryMs:10000});
+  await music.start();transport.players.find(p=>p.player_id==='pi').volume_level=100;await music.refresh();
+  const rooms=new MultiroomService(music,{localId:'pi',localOutput:()=>({supported:true,value:22,muted:false})});
+  const state=rooms.status(),local=state.rooms.find(p=>p.id==='pi');
+  assert.equal(local.volume,22,'not the fixed 100 on the Music Assistant input');assert.equal(state.localLimit,25);assert.equal(state.limit,60);
+  assert.equal(state.rooms.find(p=>p.id==='rivo').volume,30,'other rooms keep their own level');
+});
+test('3.28.10: a measurement that left a group offers the way back until TuneBox is in a group again',async()=>{
+  const {transport,rooms,act}=await fixture();
+  await act({action:'pause',playerId:'pi'});transport.players.find(p=>p.player_id==='rivo').playback_state='playing';
+  assert.equal(rooms.status().rejoin,null);
+  rooms.offerRejoin('rivo');
+  const offer=rooms.status().rejoin;assert.equal(offer.targetId,'rivo');assert.equal(offer.name,'Rivo');assert.match(offer.id,/^[-a-f0-9]{36}$/);
+  await act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true});
+  assert.equal(rooms.status().rejoin,null,'cleared once TuneBox is back in the group');assert.equal(rooms.rejoin,null);
+});
