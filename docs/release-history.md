@@ -3,11 +3,13 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.9 RECOVERY — approved
+## GUI 3.28.9 RECOVERY — published
 
 Candidate `2026.12.08-recovery.8`, cache 112, based on installed 3.28.8. Requested by the owner on 8 December 2026: debug the volume sag when automatic sound switches on; keep the header and footer in view after a start; faint see-through pulls after collapsing; a background that runs behind the header and footer with widgets. The sag is explained by the cuts-only voicing (about −1.3 dB for Warm and −1.8 dB for Bass focus at the default 70 %).
 
 Approval, 9 December 2026: offered three options for the sag (leave it, change the host voicing, or make it up automatically) and asked whether to push, the owner answered: "3 lijkt me goed voor vraag 1. en vraag 2, ja push!" Scope: automatic make-up of the estimated voicing drop on the local amplifier (0–3 dB, capped at the saved volume limit, never while muted or at 0), the three display changes, the 3.28.8 installation note, review branch, CI, merge and signed preview publication. The rule that TuneBox never raises the volume by itself is lifted for this make-up only; gains, headroom, power limits and the cuts-only EQ stay unchanged. Light path. [Scope](update-3-28-9.md).
+
+Publication, 9 December 2026: PR #66, all eleven review checks passed on head `f9070fe`; squash-merged as main `0e32ddd`. Verify `48270299657` and signed Publish `48271212906` passed. Installation, the make-up on the device and physical listening are not yet confirmed.
 
 ## GUI 3.28.8 RECOVERY — published
 
