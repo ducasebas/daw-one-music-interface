@@ -86,6 +86,7 @@ function Cover({ index = 0, small = false }) {
 import {useFooterFlip} from './footer-flip.js';
 import {edgeDrag,startsOnControl} from './edge-drag.js';
 import {FooterInfo} from './FooterInfo.jsx';
+import {postNotice,clearNotice} from './notice-bus.js';
 import {VisualEffects} from './VisualEffects.jsx';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
@@ -212,7 +213,15 @@ export function MusicShell({
    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
    return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
-  useEffect(()=>{if(message||notice||offline)showFooter();},[message,notice,offline]);
+  // 3.28.13 (owner): messages go to the notification tray (the bell drops in over a collapsed menu) instead of pulling
+  // the player bar back. Losing the connection still shows the bar, because its status line explains it.
+  useEffect(()=>{if(offline)showFooter();},[offline]);
+  useEffect(()=>{
+   if(!wall)return;
+   const text=message||(typeof notice==='string'?notice:'');
+   if(!text){clearNotice('message');return;}
+   postNotice({id:'message',icon:'alert',title:'Message',detail:text,attention:true,actions:[{label:'Dismiss',run:()=>setMessage('')}]});
+  },[wall,message,notice]);
   const prompted=useRef(false);
   useEffect(()=>{const manager=deviceUpdates?.info?.manager;if(!prompted.current&&manager?.managed&&!manager.simulated&&manager.setupComplete===false){prompted.current=true;setSettingsPage(13);setPage("settings");}},[deviceUpdates?.info?.manager?.managed,deviceUpdates?.info?.manager?.setupComplete]);
   const [favorites, setFavorites] = useState(() => {
@@ -852,8 +861,10 @@ export function MusicShell({
               {source==='none'&&<button className="source-caption" onClick={()=>setSourceOpen(true)}>{tr("Choose a music source")}</button>}
               <TrackText text={shown.artist} kind="artist"/>
               <TrackText text={shown.album} kind="album"/>
+              {/* 3.28.13 (owner: "Focus op muziek"): with nothing playing, Now Playing offers a way straight into music. */}
+              {snapshot.mode==='music-assistant'&&shown?.id==='none'&&!spotifyActive&&!bluetoothActive&&<MusicStart onPick={c=>{if(c==='search'){go('search');return;}const view={Playlists:{kind:'playlists'},Radio:{kind:'radios'},Favorieten:{kind:'tracks',favorite:true},Albums:{kind:'albums'}}[c];setLiveViews(v=>({...v,library:view}));setCategory(c);go('library');}}/>}
               {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')}/>}
-              <PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>
+              {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
             </div>
             <aside>
               <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
@@ -1036,4 +1047,9 @@ function useBluetoothArtwork(track){
 /** 3.28.11: selecting a group only controls it; say when this TuneBox is not playing along, and why. */
 function ListeningNote({listening,onRooms}){
  return <p className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span><button onClick={onRooms}>{tr('Rooms')}</button></p>;
+}
+/** 3.28.13: quick ways into the music when nothing is playing. */
+function MusicStart({onPick}){
+ const tiles=[['Playlists','library','Playlists'],['Radio','radio','Radio'],['Favorieten','heart','Favorieten'],['Albums','discover','Albums'],['search','search','Zoeken']];
+ return <div className="music-start" role="navigation" aria-label={tr('Start music')}><p>{tr('Nothing is playing yet. Where shall we start?')}</p><div>{tiles.map(([id,icon,label])=><button key={id} type="button" onClick={()=>onPick(id)}><Icon name={icon} size={30}/><span>{tr(label)}</span></button>)}</div></div>;
 }

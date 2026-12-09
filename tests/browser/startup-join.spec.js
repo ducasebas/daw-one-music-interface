@@ -20,34 +20,39 @@ async function fixture(page,{local={},locked=false,deferred=false,updating=false
  await page.goto(url);return f;
 }
 const prompt=page=>page.getByRole('dialog',{name:'Join existing music',exact:true});
+// 3.28.13 (owner): the question waits in the notification tray; "Listen together…" there opens the full choice.
+async function show(page){
+ await expect(async()=>{await page.evaluate(()=>{document.querySelector('dialog.wall-notifications[open]')?.close();dispatchEvent(new Event('tunebox:open-notifications'));});await page.locator('dialog.wall-notifications[open]').getByRole('button',{name:'Listen together…',exact:true}).click({timeout:1000});}).toPass({timeout:15000});
+ await expect(prompt(page)).toBeVisible();
+}
 test('startup asks after the splash and joins the playing Rivo only after an explicit tap',async({page})=>{
  const f=await fixture(page);f.delay=4500;f.earlyState=true;
  if(await page.locator('.startup-screen').isVisible())await expect(prompt(page)).toHaveCount(0);
- await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page)).toContainText('may briefly interrupt');expect(f.calls).toHaveLength(0);const b=await prompt(page).boundingBox();expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y+b.height).toBeLessThanOrEqual(800);await page.screenshot({path:'test-results/startup-join.png',animations:'disabled'});
+ await show(page);await expect(prompt(page)).toContainText('may briefly interrupt');expect(f.calls).toHaveLength(0);const b=await prompt(page).boundingBox();expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y+b.height).toBeLessThanOrEqual(800);await page.screenshot({path:'test-results/startup-join.png',animations:'disabled'});
  await prompt(page).getByRole('button',{name:'Join Rivo',exact:true}).click();await expect(prompt(page)).toContainText('Synchronizing…');await expect(prompt(page).getByRole('button',{name:'Keep separate',exact:true})).toBeDisabled();
  await page.waitForTimeout(3200);await expect(prompt(page)).toBeVisible();
  await expect(prompt(page)).toHaveCount(0);expect(f.calls).toEqual([{action:'join',playerId:'pi',targetId:'rivo',revision:'a'.repeat(64),confirmed:true}]);
 });
 test('keep separate sends no player command and persists for this boot across page reloads',async({page})=>{
- const f=await fixture(page);await expect(prompt(page)).toBeVisible({timeout:10000});await prompt(page).getByRole('button',{name:'Keep separate',exact:true}).click();await expect(prompt(page)).toHaveCount(0);
+ const f=await fixture(page);await show(page);await prompt(page).getByRole('button',{name:'Keep separate',exact:true}).click();await expect(prompt(page)).toHaveCount(0);
  const reads=f.reads;await page.reload();await page.locator('.startup-screen').waitFor({state:'hidden'});await expect.poll(()=>f.reads).toBeGreaterThan(reads);await expect(prompt(page)).toHaveCount(0);expect(f.calls).toHaveLength(0);
- f.data.bootId='boot-two';await page.reload();await expect(prompt(page)).toBeVisible({timeout:10000});expect(f.calls).toHaveLength(0);
+ f.data.bootId='boot-two';await page.reload();await show(page);expect(f.calls).toHaveLength(0);
 });
 test('a source that stops playing cannot be joined from an old startup prompt',async({page})=>{
- const f=await fixture(page);await expect(prompt(page)).toBeVisible({timeout:10000});f.data.rooms[1].state='paused';await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toHaveCount(0);expect(f.calls).toHaveLength(0);
+ const f=await fixture(page);await show(page);f.data.rooms[1].state='paused';await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toHaveCount(0);expect(f.calls).toHaveLength(0);
 });
 test('an already grouped or playing TuneBox does not receive a redundant join question',async({page})=>{
  const f=await fixture(page,{local:{parentId:'rivo'}});await page.locator('.startup-screen').waitFor({state:'hidden'});await expect.poll(()=>f.reads).toBeGreaterThan(0);await expect(prompt(page)).toHaveCount(0);expect(f.calls).toHaveLength(0);
  f.data.bootId='playing-boot';f.data.rooms[0].parentId=null;f.data.rooms[0].state='playing';const reads=f.reads;await page.reload();await page.locator('.startup-screen').waitFor({state:'hidden'});await expect.poll(()=>f.reads).toBeGreaterThan(reads);await expect(prompt(page)).toHaveCount(0);
 });
 test('startup keeps a high local volume blocked while retaining the playing room volume',async({page})=>{
- const f=await fixture(page,{local:{volume:70}});await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();await expect(prompt(page)).toContainText('Check or lower TuneBox volume');expect(f.data.rooms[1].volume).toBe(100);expect(f.calls).toHaveLength(0);
+ const f=await fixture(page,{local:{volume:70}});await show(page);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();await expect(prompt(page)).toContainText('Check or lower TuneBox volume');expect(f.data.rooms[1].volume).toBe(100);expect(f.calls).toHaveLength(0);
 });
 test('a protected startup group change offers the normal PIN unlock without sending a join',async({page})=>{
- const f=await fixture(page,{locked:true});await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();await prompt(page).getByRole('button',{name:'Unlock settings to join',exact:true}).click();await expect(page.getByRole('heading',{name:'Unlock settings',exact:true})).toBeVisible();expect(f.calls).toHaveLength(0);
+ const f=await fixture(page,{locked:true});await show(page);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();await prompt(page).getByRole('button',{name:'Unlock settings to join',exact:true}).click();await expect(page.getByRole('heading',{name:'Unlock settings',exact:true})).toBeVisible();expect(f.calls).toHaveLength(0);
 });
 test('finishing setup later still permits an explicit startup join after reaching the music screen',async({page})=>{
- const f=await fixture(page,{deferred:true});await expect(prompt(page)).toBeVisible({timeout:10000});expect(f.calls).toHaveLength(0);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeEnabled();
+ const f=await fixture(page,{deferred:true});await show(page);expect(f.calls).toHaveLength(0);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeEnabled();
 });
 test('the startup question cannot cover an active software installation',async({page})=>{
  const f=await fixture(page,{updating:true});await page.locator('.startup-screen').waitFor({state:'hidden'});await expect(page.locator('.update-sheet')).toBeVisible();await expect(prompt(page)).toHaveCount(0);expect(f.calls).toHaveLength(0);
@@ -56,12 +61,21 @@ test('the startup question cannot cover an active software installation',async({
 test('3.28.10: after a room measurement left Rivo, TuneBox offers the way back once, with its local volume',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('tunebox-startup-room-choice',JSON.stringify({bootId:'boot-one'})));
  const offer='11111111-2222-4333-8444-555555555555',f=await fixture(page,{offer,local:{volume:12}});
- await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page)).toContainText('Back to Rivo?');await expect(prompt(page)).toContainText('MEASUREMENT FINISHED');
+ await show(page);await expect(prompt(page)).toContainText('Back to Rivo?');await expect(prompt(page)).toContainText('MEASUREMENT FINISHED');
  await expect(prompt(page)).toContainText('TuneBox volume: 12%');
  await prompt(page).getByRole('button',{name:'Join Rivo',exact:true}).click();
  await expect(prompt(page)).toHaveCount(0,{timeout:10000});expect(f.calls).toEqual([{action:'join',playerId:'pi',targetId:'rivo',revision:'a'.repeat(64),confirmed:true}]);
 });
 test('3.28.10: the local volume above the limit on the natural scale keeps Listen together disabled',async({page})=>{
  await fixture(page,{local:{volume:30}});
- await expect(prompt(page)).toBeVisible({timeout:10000});await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();
+ await show(page);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();
+});
+test('3.28.13: the join question never pops up by itself; it waits in the tray and the bell asks for attention',async({page})=>{
+ const f=await fixture(page);await page.locator('.startup-screen').waitFor({state:'hidden'}).catch(()=>{});
+ await expect.poll(()=>f.reads,{timeout:10000}).toBeGreaterThan(0);await page.waitForTimeout(4000);
+ await expect(prompt(page)).toHaveCount(0);await expect(page.locator('.wall-bell i')).toHaveCount(1);
+ await page.locator('.wall-bell').click();const tray=page.locator('dialog.wall-notifications[open]');
+ await expect(tray).toContainText('Music is already playing');await expect(tray).toContainText('Playing in Rivo. Listen here too?');
+ await tray.getByRole('button',{name:'Keep separate',exact:true}).click();await expect(tray).toHaveCount(0);
+ await page.locator('.wall-bell').click();await expect(page.locator('dialog.wall-notifications[open]')).not.toContainText('Music is already playing');expect(f.calls).toHaveLength(0);
 });

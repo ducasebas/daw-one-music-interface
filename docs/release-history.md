@@ -3,6 +3,10 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
+## GUI 3.28.13 RECOVERY — local candidate (not approved)
+
+Candidate `2026.12.09-recovery.12`, cache 116, based on published 3.28.12. Requested by the owner on 9 December 2026: prompts such as joining a group and all other messages go through the notification centre (the owner chose notification centre only, no pop-up); the bars slide in and out more slowly by default (0.7 s); tapping the album keeps everything collapsed; easier setup with a focus on music (the owner chose an empty state that leads to music). Light path. Publication not yet approved. [Scope](update-3-28-13.md).
+
 ## GUI 3.28.12 RECOVERY — published
 
 Candidate `2026.12.09-recovery.11`, cache 115, based on published 3.28.11. Requested by the owner on 9 December 2026 after 3.28.11: the unlock was "nog steeds lelijk en haperig"; using the footer or flipping the album brought the bars back; the footer had no down pull; the volume slider should be smoother without a constant spinner; with the menu collapsed a notification needing attention should drop in from the top; the faded top-left mark was gone. A number-pad unlock card without the docked keyboard or blur; bars return only through deliberate actions; faded mark, dropping bell and hide pull; a continuous volume thumb with fewer shell renders and a spinner only after 0.7 s. Light path. On 9 December 2026 the owner answered "Ja" to "Mag ik 3.28.12 pushen en publiceren zodra de laatste tests groen zijn?"; scope: review branch, required CI, merge and signed preview publication. CI caught two fixes within scope: the volume control now releases its held value once the request lane is idle, and the device-readiness test follows the deliberate-bars rule. PR #69, main `8ed64c6`, Verify `48337729451`, Publish `48338915318`, published 9 December 2026; installation not yet confirmed. [Scope](update-3-28-12.md).
