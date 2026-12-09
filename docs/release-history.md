@@ -3,9 +3,9 @@
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
 
-## GUI 3.28.13 RECOVERY — local candidate (not approved)
+## GUI 3.28.13 RECOVERY — approved
 
-Candidate `2026.12.09-recovery.12`, cache 116, based on published 3.28.12. Requested by the owner on 9 December 2026: prompts such as joining a group and all other messages go through the notification centre (the owner chose notification centre only, no pop-up); the bars slide in and out more slowly by default (0.7 s); tapping the album keeps everything collapsed; easier setup with a focus on music (the owner chose an empty state that leads to music). Light path. Publication not yet approved. [Scope](update-3-28-13.md).
+Candidate `2026.12.09-recovery.12`, cache 116, based on published 3.28.12. Requested by the owner on 9 December 2026: prompts such as joining a group and all other messages go through the notification centre (the owner chose notification centre only, no pop-up); the bars slide in and out more slowly by default (0.7 s); tapping the album keeps everything collapsed; easier setup with a focus on music (the owner chose an empty state that leads to music). Light path. On 9 December 2026 the owner answered "Ja" to "Mag ik 3.28.13 pushen en publiceren zodra de laatste tests groen zijn?"; scope: review branch, required CI, merge and signed preview publication. [Scope](update-3-28-13.md).
 
 ## GUI 3.28.12 RECOVERY — published
 
