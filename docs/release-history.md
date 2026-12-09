@@ -11,6 +11,8 @@ Approval, 9 December 2026: offered three options for the sag (leave it, change t
 
 Publication, 9 December 2026: PR #66, all eleven review checks passed on head `f9070fe`; squash-merged as main `0e32ddd`. Verify `48270299657` and signed Publish `48271212906` passed. Installation, the make-up on the device and physical listening are not yet confirmed.
 
+Owner report, 9 December 2026: "ja het werkt, volume blijft nu gelijk lijkt het." Installed; the level seems to stay the same when automatic sound switches on (by ear, not measured). Reported in the same message: returning to the playing group from TuneBox after the sound setup does not work, and the cursor is visible again. Both are under investigation.
+
 ## GUI 3.28.8 RECOVERY — published
 
 Candidate `2026.12.08-recovery.7`, cache 111, based on published 3.28.7 (main `5dc8b80`). Requested by the owner on 8 December 2026: a keyboard overhaul (docked, slides up, blurs everything except the field, better feedback, smoother), header and footer kept on screen while touching, and a phone remote in the TuneBox style with everything added since the remote was built. Light path; no host files change. [Scope](update-3-28-8.md).
