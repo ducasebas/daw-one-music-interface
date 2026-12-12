@@ -284,10 +284,10 @@ export function MusicShell({
   // 3.20: tapping the cover on Now Playing turns it over. It turns back for a new song, and by itself after a minute.
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
-  const visualizerOn=prefs.visualizer!=="off"&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
+  const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
+  const visualizerOn=prefs.visualizer!=="off"&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
-  const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
   async function toggleEffects(){const next=prefs.nowPlayingEffects!==true;update('nowPlayingEffects',next);if(wall&&!offline&&deviceUpdates?.info?.controlToken)await saveSetupPreferences(deviceUpdates.info.controlToken,{prefs:{nowPlayingEffects:next}}).catch(()=>setMessage('Visual effects preference could not be saved.'));}
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
@@ -440,6 +440,7 @@ export function MusicShell({
       onKeyDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())wake();}:undefined}
       data-theme={theme.id}
       data-page={page}
+      data-retro-effects={page==='playing'&&effectsOn&&!video&&!bluetoothActive||undefined}
       data-header={autoHideHeader&&headerHidden?"hidden":"shown"}
       data-footer={autoHideFooter&&footerHidden?"hidden":"shown"}
       data-volume-glass={prefs.volumePopupGlass!==false||undefined}
@@ -465,7 +466,7 @@ export function MusicShell({
       <DevicePreparation state={snapshot.preparation}/>
       <PhysicalPowerFeedback shutdown={snapshot.navigation?.buttonShutdown}/>
       {page==='playing'&&!sleeping&&<QueueResume snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}
-      {wall&&(page==='settings'||page==='playing'&&!bluetoothActive&&!video)&&<NowPlayingBackdrop snapshot={snapshot} prefs={prefs} offline={offline} ready={startupReady}/>}
+      {wall&&(page==='settings'||page==='playing'&&!bluetoothActive&&!video&&!effectsOn)&&<NowPlayingBackdrop snapshot={snapshot} prefs={prefs} offline={offline} ready={startupReady}/>}
       {(sleeping||waking) && <SleepSurface prefs={prefs} snapshot={snapshot} offline={offline} wake={wake} waking={waking} armed={restReady} hold={wakeHold} holdMs={wakeHoldMs} />}
 
       <StartupScreen
@@ -843,7 +844,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={playback.queue?.[0]?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&playback.muted!==true} lowPower={prefs.lowPower||prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'}/>}
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={current?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&!muted} lowPower={prefs.lowPower} legacy={prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'} timing={prefs.timing} timeline={playback}/>}
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
@@ -877,7 +878,7 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>

@@ -2,6 +2,8 @@
 
 Local candidate GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on GUI 3.28.13 RECOVERY, main `1d2674a`. No publication approval is implied.
 
+Before publication the owner also requested [retro visual effects](retro-party-effects.md) inside the ordinary Now Playing view, without a separate full-screen mode. That addition preserves this settings work; its combined build/package and later checks are recorded in [retro validation](retro-party-effects-validation.md).
+
 ## Reported interaction
 
 A vertical swipe through settings can unintentionally move a slider. Microphone room measurement and its calibration options are hard to find. Review all settings pages for consistent grouping, readable controls and a clear way to save or leave.

@@ -50,16 +50,18 @@ export function bandEnergy(bandsDb){
  * Works at the measurement's own rate (about 10–20 frames per second on the Pi).
  */
 export class BeatDetector{
- constructor({window=1600,ratio=1.45,minGap=280,floorDb=-52}={}){Object.assign(this,{window,ratio,minGap,floor:power(floorDb)});this.history=[];this.lastBeat=-Infinity;this.previous=0;this.bpm=null;this.intervals=[];}
+ constructor({window=1600,ratio=1.45,minGap=180,floorDb=-52}={}){Object.assign(this,{window,ratio,minGap,floor:power(floorDb)});this.reset();}
+ reset(){this.history=[];this.lastBeat=-Infinity;this.previous=0;this.bpm=null;this.intervals=[];}
  /** Feed one measurement; returns {beat, strength 0–1, bass, mid, high, overall, bpm}. */
  feed(bandsDb,now){
   const energy=bandEnergy(bandsDb);
-  if(!Array.isArray(bandsDb)||!bandsDb.length)return {...energy,beat:false,strength:0,bpm:this.bpm};
-  const n=bandsDb.length,bass=bandsDb.slice(0,Math.max(1,Math.floor(n*.29))).reduce((s,db)=>s+power(db),0);
+  if(!Array.isArray(bandsDb)||!bandsDb.length){this.reset();return {...energy,beat:false,strength:0,bpm:null};}
+  // Kicks lead; snare and treble onsets can carry a measured beat too.
+  const n=bandsDb.length,bass=bandsDb.reduce((s,db,i)=>s+power(db)*(i<n*.29?1:i<n*.7?.5:.25),0);
   this.history=this.history.filter(h=>now-h.t<=this.window);
   const average=this.history.length?this.history.reduce((s,h)=>s+h.v,0)/this.history.length:bass;
   this.history.push({t:now,v:bass});
-  const rising=bass>this.previous;this.previous=bass;
+  const rising=bass>this.previous*1.12;this.previous=bass;
   const beat=this.history.length>=4&&rising&&bass>this.floor&&bass>average*this.ratio&&now-this.lastBeat>=this.minGap;
   let strength=0;
   if(beat){

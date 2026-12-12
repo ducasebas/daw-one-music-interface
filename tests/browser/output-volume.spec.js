@@ -7,6 +7,8 @@ test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function emit(page,state){await page.evaluate(v=>window.tbState.onmessage({data:JSON.stringify(v)}),state);}
 async function fixture(page,{connected=true,muteLevel=2}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
+ // Do not inherit a preceding journey's fixed header or effects preference.
+ await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
  const prefs=await(await page.request.get('/api/preferences')).json();
  await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off',muteVolume:muteLevel,volumePopupMs:6000}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});

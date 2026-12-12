@@ -2913,5 +2913,7 @@
   "Loading room profile…": "Kamerprofiel laden…",
   "Sound controls need readable amplifier controls. Open Equalizer to check the connection.": "Voor klankbediening moeten de versterkerinstellingen leesbaar zijn. Open Equalizer om de verbinding te controleren.",
   "Equalizer is off. Choose a sound preset to enable it when you save.": "De equalizer staat uit. Kies een klankprofiel om hem bij het opslaan aan te zetten.",
-  "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Wijzigingen gelden voor deze TuneBox zodra je opslaat. Het verhogen van frequentiebanden kan het totale niveau verlagen om vervorming te voorkomen."
+  "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Wijzigingen gelden voor deze TuneBox zodra je opslaat. Het verhogen van frequentiebanden kan het totale niveau verlagen om vervorming te voorkomen.",
+  "Retro ride": "Retro ride",
+  "Calm animation · beats need the audio measurement": "Rustige animatie · voor de maat is audiometing nodig"
 }

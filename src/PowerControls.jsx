@@ -3,12 +3,13 @@ import {createPortal} from 'react-dom';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
 import {Icon} from './Icon.jsx';
 import {tr} from '../shared/i18n.js';
+import {holdAppInput} from './app-inert.js';
 
 /** A physical hold needs the same visible shutdown feedback as the screen button. */
 export function PhysicalPowerFeedback({shutdown}){
   const [dismissed,setDismissed]=useState(null),[dark,setDark]=useState(false),surface=useRef(null);
   const active=!!shutdown?.id&&shutdown.id!==dismissed;
-  useEffect(()=>{if(!active)return;setDark(false);const app=document.getElementById('root'),previous=app?.inert;if(app)app.inert=true;surface.current?.focus();const timer=setTimeout(()=>setDark(true),3500);return()=>{clearTimeout(timer);if(app)app.inert=previous;};},[active,shutdown?.id]);
+  useEffect(()=>{if(!active)return;setDark(false);const release=holdAppInput(document.getElementById('root'));surface.current?.focus();const timer=setTimeout(()=>setDark(true),3500);return()=>{clearTimeout(timer);release();};},[active,shutdown?.id]);
   return active&&createPortal(<div ref={surface} tabIndex={-1} className="power-off-surface" role="status" aria-label={tr('Power off in progress')}>
     {!dark&&<><Icon name="power" size={48}/><p>{tr('Shutting down…')}</p></>}
     {shutdown.simulated&&<button onClick={()=>setDismissed(shutdown.id)}>{tr('Return to simulation')}</button>}
@@ -33,7 +34,7 @@ export function PowerOffButton({offline=false,label=false,onRest=null}){
   const [phase,setPhase]=useState('idle'),[error,setError]=useState(''),[simulated,setSimulated]=useState(false),[restarting,setRestarting]=useState(false);
   const offSurface=useRef(null),offActive=['shutting-down','dark'].includes(phase);
   const supported=updates?.info?.manager?.powerOffSupported===true;
-  useEffect(()=>{if(!offActive)return;const app=document.getElementById('root'),wasInert=app?.inert;if(app)app.inert=true;offSurface.current?.focus();return()=>{if(app)app.inert=wasInert;trigger.current?.focus();};},[offActive]);
+  useEffect(()=>{if(!offActive)return;const release=holdAppInput(document.getElementById('root'));offSurface.current?.focus();return()=>{release();trigger.current?.focus();};},[offActive]);
   useEffect(()=>{if(phase!=='shutting-down')return;const timer=setTimeout(()=>setPhase('dark'),3500);return()=>clearTimeout(timer);},[phase]);
   async function powerOff(){
     setError('');setPhase('sending');dialog.current.close();

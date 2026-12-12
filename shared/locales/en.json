@@ -2913,5 +2913,7 @@
   "Loading room profile…": "Loading room profile…",
   "Sound controls need readable amplifier controls. Open Equalizer to check the connection.": "Sound controls need readable amplifier controls. Open Equalizer to check the connection.",
   "Equalizer is off. Choose a sound preset to enable it when you save.": "Equalizer is off. Choose a sound preset to enable it when you save.",
-  "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion."
+  "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.",
+  "Retro ride": "Retro ride",
+  "Calm animation · beats need the audio measurement": "Calm animation · beats need the audio measurement"
 }

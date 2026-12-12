@@ -2,6 +2,8 @@
 
 Local candidate: GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on main `1d2674a` (3.28.13). This is local implementation and validation; no review branch, release or device deployment has been published for this candidate.
 
+These observations describe the settings-only candidate saved as `79b3be6`. The later owner-requested retro addition, combined bundle size, expanded tests and final package are recorded in [retro-party-effects-validation.md](retro-party-effects-validation.md).
+
 ## Reproduction and behavior
 
 At 1280×800, Chromium's emulated touch input (CDP) starting on the former Bass slider changed it from 0 to +4 during a vertical scroll. The page scrolled from 1265 to 1375. With the new settings control, a comparable vertical swipe left Bass at 0 while the page scrolled from 132 to 242. Regression checks also require Save to stay disabled and no DSP request to be sent. This reproduction is browser evidence, not a physical Pi touch trial.
