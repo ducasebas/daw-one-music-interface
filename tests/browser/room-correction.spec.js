@@ -30,7 +30,7 @@ test('room correction wizard walks room → speakers → microphone → target �
  const hw=await fakeHardware(page);
  await page.goto(url);await chooseSettingsSection(page,'Room measurement',{open:true});
  await page.locator('details.rc-advanced').evaluate(d=>{d.open=false;});await shot(page,'0-settings');
- await page.getByRole('button',{name:/^Room correction/}).click();
+ await page.getByRole('button',{name:/^Start room setup/}).click();
  const wizard=page.getByRole('dialog',{name:'Room correction'}),next=name=>wizard.getByRole('button',{name,exact:true});
  await expect(wizard.getByRole('heading',{name:'Your room'})).toBeVisible();
  // Touch steppers, no keyboard: 5.0 m → 5.5 m.
@@ -70,7 +70,7 @@ test('room correction wizard walks room → speakers → microphone → target �
 
 test('the wizard waits for a microphone, offers a louder retry for a quiet sweep and blocks leaving during a sweep',async({page})=>{
  const hw=await fakeHardware(page);hw.set({microphones:[]});
- await page.goto(url);await chooseSettingsSection(page,'Room measurement',{open:true});await page.getByRole('button',{name:/^Room correction/}).click();
+ await page.goto(url);await chooseSettingsSection(page,'Room measurement',{open:true});await page.getByRole('button',{name:/^Start room setup/}).click();
  const wizard=page.getByRole('dialog',{name:'Room correction'});
  for(let i=0;i<2;i++)await wizard.getByRole('button',{name:'Continue',exact:true}).click();
  await expect(wizard.getByText('Plug the USB microphone into TuneBox. It is detected automatically.')).toBeVisible();await expect(wizard.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();

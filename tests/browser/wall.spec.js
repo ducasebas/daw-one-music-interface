@@ -36,15 +36,15 @@ test('large settings categories, sensor cards and all six skins remain usable',a
  await settings(page,'Sensors');await expect(page.locator('[data-section=sensors] .system-dashboard')).toContainText('21.5 °C');await expect(page.locator('[data-section=sensors] .system-dashboard')).toContainText('486 lux');await page.waitForTimeout(400);await page.screenshot({path:'test-results/touch-sensors.png'});
  await settings(page,'Appearance');
  for(const {id,name} of presets){await page.getByRole('button',{name,exact:true}).click();await expect(page.locator('.music2')).toHaveAttribute('data-theme',id);}
- await page.getByRole('button',{name:'Save',exact:true}).click();await settings(page,'Display');await page.waitForTimeout(400);await page.screenshot({path:'test-results/touch-display-settings.png'});
+ await page.getByRole('button',{name:'Save',exact:true}).click();await settings(page,'Screen rest');await page.waitForTimeout(400);await page.screenshot({path:'test-results/touch-display-settings.png'});
 });
 test('language changes immediately, persists and uses the requested Dutch Spaces label',async({page})=>{
  await settings(page,'Language');await page.getByRole('button',{name:'Nederlands',exact:true}).click();await expect(page.locator('.m2-header>nav').getByRole('button',{name:'Ruimtes',exact:true,includeHidden:true})).toBeAttached();await expect(page.getByRole('button',{name:'Instellingen',exact:true})).toBeVisible();await page.getByRole('button',{name:'Opslaan',exact:true}).click();
  expect(await page.evaluate(()=>document.documentElement.lang)).toBe('nl');await page.reload();await page.getByRole('button',{name:'Instellingen',exact:true}).click();await chooseSettingsSection(page,'Language');await page.getByRole('button',{name:'English',exact:true}).click();await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('.m2-header>nav').getByRole('button',{name:'Rooms',exact:true,includeHidden:true})).toBeAttached();
 });
 test('clock fills the rest view; a quick touch only hints, holding wakes it, and playback never toggles',async({page})=>{
- await settings(page,'Display');await page.getByRole('radiogroup',{name:'Screen rest view'}).locator('button[data-mode=widgets]').click();
- const before=await(await page.request.get('/api/state')).json();await page.getByRole('button',{name:'Screen rest',exact:true}).click();
+ await settings(page,'Screen rest');await page.getByRole('radiogroup',{name:'Screen rest view'}).locator('button[data-mode=widgets]').click();
+ const before=await(await page.request.get('/api/state')).json();await page.locator('.m2-header').getByRole('button',{name:'Screen rest',exact:true}).click();
  const sleep=page.getByRole('button',{name:'Wake display',exact:true});await expect(sleep).toBeVisible();expect(parseFloat(await sleep.locator('.sleep-clock').evaluate(e=>getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(220);expect(await sleep.innerText()).not.toContain('SCHERMRUST');
  await page.waitForTimeout(400);await page.screenshot({path:'test-results/touch-screen-rest.png'});
  await page.route('**/api/event',async route=>{if(route.request().postDataJSON()?.type==='activity')await new Promise(r=>setTimeout(r,650));await route.continue();});
@@ -54,10 +54,10 @@ test('clock fills the rest view; a quick touch only hints, holding wakes it, and
 });
 test('timeout saves on the backend and survives reload; all rest modes remain available',async({page})=>{
  test.setTimeout(60000); // Six complete save/rest/hold-to-wake journeys; each assertion keeps its own timeout.
- await settings(page,'Display');await page.getByLabel('Screen timeout',{exact:true}).selectOption('600');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved="true"]')).toBeVisible();
+ await settings(page,'Screen rest');await page.getByLabel('Screen timeout',{exact:true}).selectOption('600');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved="true"]')).toBeVisible();
  expect((await(await page.request.get('/api/display')).json()).settings.timeoutSeconds).toBe(600);
- await page.reload();await settings(page,'Display');await expect(page.getByLabel('Screen timeout',{exact:true})).toHaveValue('600');
- for(const mode of ['clock','widgets','sunset','glow','playing','black']){await page.getByRole('radiogroup',{name:'Screen rest view'}).locator(`button[data-mode=${mode}]`).click();await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('button',{name:'Screen rest',exact:true}).click();const sleep=page.getByRole('button',{name:'Wake display',exact:true});await expect(sleep).toHaveAttribute('data-mode',mode);if(mode==='black'){const text=(await sleep.innerText()).replace(/\s+/g,' ').trim();expect(text===''||/^Weightless\b/.test(text)).toBe(true);if(text)await expect(sleep.locator('.sleep-now-playing[data-dim=true]')).toHaveCount(1);}await holdToWake(page,sleep);await expect(sleep).not.toBeVisible();}
+ await page.reload();await settings(page,'Screen rest');await expect(page.getByLabel('Screen timeout',{exact:true})).toHaveValue('600');
+ for(const mode of ['clock','widgets','sunset','glow','playing','black']){await page.getByRole('radiogroup',{name:'Screen rest view'}).locator(`button[data-mode=${mode}]`).click();await page.getByRole('button',{name:'Save',exact:true}).click();await page.locator('.m2-header').getByRole('button',{name:'Screen rest',exact:true}).click();const sleep=page.getByRole('button',{name:'Wake display',exact:true});await expect(sleep).toHaveAttribute('data-mode',mode);if(mode==='black'){const text=(await sleep.innerText()).replace(/\s+/g,' ').trim();expect(text===''||/^Weightless\b/.test(text)).toBe(true);if(text)await expect(sleep.locator('.sleep-now-playing[data-dim=true]')).toHaveCount(1);}await holdToWake(page,sleep);await expect(sleep).not.toBeVisible();}
 });
 test('a real uploaded video replaces the mock and follows music pause and seek',async({page})=>{
  await page.request.post('/api/event',{data:{type:'pause'}});await page.request.post('/api/event',{data:{type:'seek',position:0}});
@@ -77,11 +77,11 @@ test('a real uploaded video replaces the mock and follows music pause and seek',
 test('notifications preserve modal focus and critical faults remain visible over black rest',async({page})=>{
  await page.getByRole('button',{name:'Notifications',exact:true}).click();const tray=page.getByRole('dialog',{name:'Notification panel'});for(const name of ['System report','Hardware alert','What’s new','Tutorial']){await tray.getByRole('button',{name,exact:true}).click();await expect(tray.getByRole('heading',{name,exact:true})).toBeVisible();}
  await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Notifications',exact:true})).toBeFocused();
- await settings(page,'Display');await page.getByRole('radiogroup',{name:'Screen rest view'}).locator('button[data-mode=black]').click();await page.getByRole('button',{name:'Screen rest',exact:true}).click();await page.request.post('/api/event',{data:{type:'thermal-alarm'}});await expect(page.locator('.sleep-fault')).toContainText('thermal-alarm');await holdToWake(page,page.getByRole('button',{name:'Wake display',exact:true}));await expect(page.locator('.sleep-surface')).not.toBeVisible();const state=await(await page.request.get('/api/state')).json();expect(state.device.amplifierEnabled).toBe(false);expect(state.device.faults).toContain('thermal-alarm');
+ await settings(page,'Screen rest');await page.getByRole('radiogroup',{name:'Screen rest view'}).locator('button[data-mode=black]').click();await page.locator('.m2-header').getByRole('button',{name:'Screen rest',exact:true}).click();await page.request.post('/api/event',{data:{type:'thermal-alarm'}});await expect(page.locator('.sleep-fault')).toContainText('thermal-alarm');await holdToWake(page,page.getByRole('button',{name:'Wake display',exact:true}));await expect(page.locator('.sleep-surface')).not.toBeVisible();const state=await(await page.request.get('/api/state')).json();expect(state.device.amplifierEnabled).toBe(false);expect(state.device.faults).toContain('thermal-alarm');
 });
 test('3.16.1: screen rest started by a tap stays on; the same tap never wakes it a second later',async({page})=>{
  await page.goto('/?gui=2&screen=1&display=dsi-production&panel=wall-16-10');
- const rest=page.getByRole('button',{name:'Screen rest',exact:true});await expect(rest).toBeVisible();
+ const rest=page.locator('.m2-header').getByRole('button',{name:'Screen rest',exact:true});await expect(rest).toBeVisible();
  await page.waitForTimeout(2200);// the previous activity report is older than the 2 s throttle
  await rest.tap();
  const sleep=page.getByRole('button',{name:'Wake display',exact:true});await expect(sleep).toBeVisible();
@@ -93,12 +93,12 @@ test('3.16.1: screen rest started by a tap stays on; the same tap never wakes it
  await holdToWake(page,sleep);await expect(sleep).not.toBeVisible();
 });
 test('3.16: rest views show previews and a chosen background photo appears behind the clock',async({page})=>{
- await settings(page,'Display');const views=page.getByRole('radiogroup',{name:'Screen rest view'});
+ await settings(page,'Screen rest');const views=page.getByRole('radiogroup',{name:'Screen rest view'});
  await expect(views.getByRole('radio')).toHaveCount(9);await expect(views.locator('.rest-mini')).toHaveCount(9);
  await views.locator('button[data-mode=clock]').click();const backgrounds=page.getByRole('radiogroup',{name:'Background'});
  await backgrounds.locator('button[data-background=lake]').click();await expect(backgrounds.locator('button[data-background=lake]')).toHaveAttribute('aria-checked','true');
  await views.locator('button[data-mode=vu]').click();await expect(backgrounds).toHaveCount(0);await views.locator('button[data-mode=clock]').click();
- await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('button',{name:'Screen rest',exact:true}).click();
+ await page.getByRole('button',{name:'Save',exact:true}).click();await page.locator('.m2-header').getByRole('button',{name:'Screen rest',exact:true}).click();
  const sleep=page.getByRole('button',{name:'Wake display',exact:true});await expect(sleep).toHaveAttribute('data-backdrop','photo');
  expect(await sleep.locator('.rest-backdrop>span').evaluate(e=>e.style.backgroundImage)).toContain('/rest/lake.jpg');
  expect((await page.request.get('/rest/lake.jpg')).status()).toBe(200);await holdToWake(page,sleep);await expect(sleep).not.toBeVisible();

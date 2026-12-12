@@ -1,3 +1,4 @@
+import {SettingRange} from './SettingRange.jsx';
 import {tr} from "../shared/i18n.js";
 import { ScreenSettings } from "./WallExperience.jsx";
 import {AudioSettings} from "./AudioVisualizer.jsx";
@@ -13,6 +14,7 @@ import { panelProfile } from '../shared/display.js';
 import { LanguageSettings } from './LanguageSettings.jsx';
 import { VideoSettings } from './VideoArtwork.jsx';
 import {SettingsHub} from './SettingsHub.jsx';
+import {legacySettingsPage} from '../shared/interface.js';
 import {PowerOffButton} from './PowerControls.jsx';
 const pages = [
   "General",
@@ -49,10 +51,10 @@ export function SettingsPages({
   onClose,
   onReplayStartup,
 }) {
-  const [index, setIndex] = useState(initialPage);
-  useEffect(() => setIndex(initialPage), [initialPage]);
-  useEffect(()=>onPageChange?.(index),[index,onPageChange]);
   const wall=panelProfile(location.search)==='wall-16-10';
+  const [index, setIndex] = useState(()=>wall?initialPage:legacySettingsPage(initialPage));
+  useEffect(() => setIndex(wall?initialPage:legacySettingsPage(initialPage)), [initialPage,wall]);
+  useEffect(()=>onPageChange?.(index),[index,onPageChange]);
   const groups=[['Playback',0],['Display',15],['Appearance',1],['Audio',14],['Video',16],['Connections',13],['Sensors',17],['Updates',12],['System',11],['Language',18]];
   const selected=groups.find(([_,id])=>id===index)||(index>=1&&index<=9?groups[2]:groups[5]);
   const body = (
@@ -60,9 +62,9 @@ export function SettingsPages({
       {index === 0 ? (
         <div className="control-grid">
           {!wall&&<label>{tr("Display brightness ")}<output>{tr(prefs.brightness)}%</output>
-            <input
+            <SettingRange
               aria-label={tr("Display brightness")}
-              type="range"
+
               min="10"
               max="100"
               value={prefs.brightness}

@@ -27,7 +27,7 @@ test('3.16: widgets stay above the footer with every visualizer, in either posit
 });
 test('3.16: widget order can be changed in Settings',async({page})=>{
  await prefs(page,{widgets:['clock','upnext','source']});await page.goto(wall);
- await chooseSettingsSection(page,'Display',{open:true});
+ await chooseSettingsSection(page,'Widgets',{open:true});
  await page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true}).click();
  await page.getByRole('button',{name:'Move right: Clock',exact:true}).click();await page.getByRole('button',{name:'Apply selection',exact:true}).click();
  await page.getByRole('button',{name:'Save',exact:true}).click();
@@ -37,7 +37,7 @@ test('3.16: widget order can be changed in Settings',async({page})=>{
 });
 for(const navigateDuringSave of [false,true])test('a late Save response preserves newer widget edits'+(navigateDuringSave?' and queued navigation asks before leaving':''),async({page})=>{
  await prefs(page,{widgets:['clock','upnext','source'],widgetPlacement:'bottom'});await page.goto(wall);
- await chooseSettingsSection(page,'Display',{open:true});
+ await chooseSettingsSection(page,'Widgets',{open:true});
  await page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true}).click();
  await page.getByRole('button',{name:'Move right: Clock',exact:true}).click();await page.getByRole('button',{name:'Apply selection',exact:true}).click();
  let stored=false,first=true,release;const hold=new Promise(resolve=>{release=resolve;});
@@ -66,7 +66,7 @@ test('3.16: Developer → Values reads the timing and power values without chang
 });
 test('3.16.2: widgets are dragged from the shelf onto a place, and rest widgets are chosen the same way',async({page})=>{
  await prefs(page,{widgets:['clock','upnext','source'],restWidgets:['temperature','light','sunset']});await page.goto(wall);
- await chooseSettingsSection(page,'Display',{open:true});
+ await chooseSettingsSection(page,'Widgets',{open:true});
  await page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true}).click();const editor=page.locator('.widget-editor');
  // Every unused widget shows a preview; unavailable ones are marked as a demo.
  await expect(editor.locator('.we-shelf-item')).toHaveCount(8);await expect(editor.locator('.we-shelf-item .we-demo').first()).toBeVisible();

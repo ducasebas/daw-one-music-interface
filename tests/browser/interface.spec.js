@@ -504,6 +504,8 @@ test("module loading failures show a readable startup message", async ({
   page,
 }) => {
   await page.route(/\/src\/main\.jsx(?:\?.*)?$/, (route) => route.abort());
+  // The same recovery path must work for the compiled production entry as well.
+  await page.route(/\/assets\/main-[^/]+\.js(?:\?.*)?$/, (route) => route.abort());
   await page.goto("/?product=1");
   await expect(page.locator("#boot-status")).toContainText("could not load");
   await expect(page.locator("#boot-status")).toContainText("display-r3");

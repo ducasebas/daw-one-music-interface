@@ -10,6 +10,6 @@ test('never-visited optional setup wizards load offline and cannot claim a hardw
  const inventory=await page.evaluate(async()=>{const assets=await(await fetch('/offline-assets.json')).json();return Promise.all(assets.filter(p=>/\/assets\/(SoundWizard|SyncWizard|MusicAssistantWizard)-/.test(p)).map(async path=>({path,cached:!!await caches.match(path)})));});expect(inventory).toHaveLength(3);expect(inventory.every(a=>a.cached)).toBe(true);
  await context.setOffline(true);await page.reload();await page.getByRole('button',{name:'Settings',exact:true}).click();await chooseSettingsSection(page,'Audio');
  for(const [button,title] of [['Open sound setup','Sound & DSP setup'],['Open synchronization wizard','Picture & meter sync']]){
-  await page.getByRole('button',{name:button,exact:true}).click();const wizard=page.getByRole('dialog',{name:title,exact:true});await expect(wizard).toBeVisible();await expect(wizard.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();await wizard.getByRole('button',{name:'Finish later',exact:true}).click();await expect(wizard).not.toBeVisible();
+  await chooseSettingsSection(page,button==='Open synchronization wizard'?'Synchronization':'Audio');await page.getByRole('button',{name:button,exact:true}).click();const wizard=page.getByRole('dialog',{name:title,exact:true});await expect(wizard).toBeVisible();await expect(wizard.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();await wizard.getByRole('button',{name:'Finish later',exact:true}).click();await expect(wizard).not.toBeVisible();
  }
 });

@@ -22,7 +22,7 @@ test('wizards use the active skin colours, font and radius',async({page})=>{
  await preferences(page,{themePreferences:{...saved.themePreferences,selected:'warm-bronze',mode:'manual'},prefs:{font:'skin'}});
  await page.goto(url);await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
  await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Connections',exact:true}).click();
- await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
+ await page.getByRole('navigation',{name:'In this section'}).getByRole('button',{name:'Music Assistant',exact:true}).click();await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
  const wizard=page.getByRole('dialog',{name:'Music Assistant setup',exact:true});await expect(wizard).toBeVisible();
  const style=await wizard.evaluate(e=>{const cs=getComputedStyle(e),step=getComputedStyle(e.querySelector('.journey-steps [aria-current=step]'));return {bg:cs.backgroundColor,font:cs.fontFamily,accent:step.borderTopColor,radius:parseFloat(step.borderTopLeftRadius)};});
  expect(style.bg).toBe('rgb(27, 21, 18)');expect(style.accent).toBe('rgb(197, 139, 92)');expect(style.font).toMatch(/Georgia/);expect(style.radius).toBe(14);
@@ -36,7 +36,7 @@ test('the Music Assistant wizard shows the saved address and player while the co
  await page.route('**/api/device',async r=>{const body=r.request().postDataJSON();if(body.command==='probe-music')return r.fulfill({json:{players:[{id:'other',name:'Kitchen',available:true},{id:'tunebox-pi',name:'TuneBox',available:true}]}});return r.continue();});
  await page.goto(url);await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
  await page.getByRole('navigation',{name:'Settings categories'}).getByRole('button',{name:'Connections',exact:true}).click();
- await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
+ await page.getByRole('navigation',{name:'In this section'}).getByRole('button',{name:'Music Assistant',exact:true}).click();await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
  const wizard=page.getByRole('dialog',{name:'Music Assistant setup',exact:true});
  await expect(wizard.getByLabel('Music Assistant server address',{exact:true})).toHaveValue('http://music.local:8095');
  await expect(wizard.getByLabel('Music Assistant access token',{exact:true})).toHaveValue('');

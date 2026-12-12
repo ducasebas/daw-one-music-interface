@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "release": "2026.12.07-recovery.2",
+  "sourceCommit": "8b247806ff782d639780020487bd5a6b56ecd04a",
+  "files": [
+    [
+      "dist/appliance.js",
+      "fc1551cc3dab520c2a076a5491072bd28daffb6978da4ee54253960a90821405"
+    ],
+    [
+      "dist/appliance.css",
+      "6ceb874d09994e841cdb359f7014bc905653c3bbdc2856fab9049998f319a0c7"
+    ]
+  ],
+  "proof": {
+    "signedCommit": "cea5cf9b489ac3255b288c334b8d2c6798f2d4d7",
+    "archiveSha256": "85c2f2d323aad39e3d6e6e5df88155698e560ce67e279285856c2c0ef0974a0b",
+    "trustKeySha256": "eef81b919977f70e399cb36ceaa5a1e77e278f4c913306f647c3724d37eb39ab"
+  },
+  "note": "Supplement to the immutable source-only host-payload.json. These copied progress assets were verified against the original signed RECOVERY archive, remain byte-identical in the accepted 3.28.3 source and main 3.28.13, and are checked separately from source helper dependencies."
+}

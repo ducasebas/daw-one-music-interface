@@ -61,6 +61,7 @@ import "./autohide.css";
 import "./polish-3-28-7.css";
 import "./keyboard.css";
 import "./polish-3-28-9.css";
+import "./settings-pages.css";
 import { installScrollCalm } from "./scroll-calm.js";
 import { installPressFeedback } from "./press-feedback.js";
 function load() {

@@ -1,0 +1,53 @@
+/* Fixed page controls, one native scrolling surface, no floating text over a slider. */
+.music2 .settings-hub-v2:not(.settings-overview){grid-template-rows:64px 72px minmax(0,1fr) 24px 76px!important;gap:10px 0!important;min-height:0}
+.music2 .settings-hub-v2:not(.settings-overview)>.hub-heading{grid-row:1;min-width:0}
+.music2[data-panel="wall-16-10"].compact-header .settings-hub-v2>.hub-heading{padding-right:380px!important}
+.music2 .settings-hub-v2>.hub-section-links{position:static!important;grid-column:1/-1;grid-row:2;display:flex!important;flex-wrap:nowrap!important;gap:10px!important;margin:0!important;padding:0 0 4px!important;border:0;min-width:0;overflow:auto;align-items:stretch;scrollbar-width:thin;touch-action:pan-x}
+.music2 .settings-hub-v2>.hub-section-links>button{flex:1 0 0;min-width:0;min-height:62px;padding:8px 10px;font-size:20px;line-height:1.2;display:flex;align-items:center;justify-content:center;gap:8px;white-space:normal;overflow-wrap:normal;box-sizing:border-box}
+.music2 .settings-hub-v2>.hub-section-links .tb-icon{flex:none}
+.music2 .settings-hub-v2>.hub-section-links span{min-width:0}
+.music2 .settings-hub-v2:not(.settings-overview)>.hub-body{grid-row:3;grid-column:1;padding:2px 12px 20px 2px;scroll-padding:14px;min-height:0;min-width:0;overflow:auto!important;scrollbar-width:auto;scrollbar-gutter:stable;touch-action:pan-y}
+.hub-edit-guard{padding:0;margin:0;border:0;min-width:0}
+.music2 .settings-page-hint{margin:0 0 18px;font-size:20px;line-height:1.45;color:var(--muted);max-width:1000px}
+.settings-page-heading h3{margin:2px 0 8px;font-size:27px;font-weight:600;line-height:1.25}
+.music2 .hub-scroll-status{grid-column:1/-1;grid-row:4;text-align:center;min-height:24px;font-size:18px;line-height:24px;color:var(--muted);pointer-events:none}
+.music2 .settings-hub-v2:not(.settings-overview)>.hub-savebar{grid-row:5;grid-column:1/-1;min-width:0;margin:0!important;padding:6px 0 0!important}
+.music2 .hub-savebar [role=status]{font-size:20px;line-height:1.3}
+.music2 .hub-savebar button{min-height:60px;font-size:21px}
+.music2 .hub-edit-guard>.hub-section{padding:0;border:0;margin:0;min-width:0}
+.music2 .hub-edit-guard>.hub-section>h3{margin:4px 0 20px;font-size:28px;line-height:1.25}
+.music2 .hub-fields{gap:24px 32px}
+.music2 .hub-fields>label,.music2 .range-setting,.music2 .simple-sound-slider{min-width:0;font-size:21px}
+.music2 .hub-fields small,.music2 .simple-sound-slider small,.music2 .hub-hint,.music2 .calibration-note{font-size:18px;line-height:1.4}
+.music2 .hub-fields output,.music2 .range-setting output,.music2 .simple-sound-slider output{min-width:6ch;flex:none;font-variant-numeric:tabular-nums;text-align:right;font-size:22px;white-space:nowrap;overflow-wrap:normal}
+.music2 .simple-sound-slider{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:20px 0}
+.music2 .simple-sound-slider>span{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.music2 .simple-sound-slider input{width:100%;margin:0}
+.music2 .simple-sound{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px}
+.music2 .simple-sound-presets,.music2 .simple-sound>p,.music2 .simple-sound-check,.music2 .simple-sound-room{grid-column:1/-1;margin:0}
+.music2 .simple-sound-presets button{min-height:88px;padding:12px 16px}
+.music2 .simple-sound-slider{margin:0}
+.music2 .simple-sound-presets span{font-size:18px;line-height:1.35}
+.music2 .hub-body .dsp-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+.music2 .hub-body .dsp-controls>label{grid-template-columns:minmax(70px,100px) minmax(0,1fr) 68px;grid-template-rows:64px;gap:10px;align-items:center;font-size:21px}
+.music2 .hub-body .dsp-controls>label>span{grid-column:1;grid-row:1}
+.music2 .hub-body .dsp-controls output{grid-column:3;grid-row:1;text-align:right;white-space:nowrap;font-size:21px}
+.music2 .hub-body .dsp-controls .setting-range-control{grid-column:2;grid-row:1;margin:0;width:100%;min-width:0}
+.music2 .room-setup-plan{list-style:none;padding:0;margin:22px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px}
+.room-setup-plan li{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.room-setup-plan li>b{display:grid;place-items:center;flex:none;width:38px;height:38px;border:2px solid var(--accent);border-radius:50%;font-size:21px;color:var(--accent)}
+.room-setup-plan strong{font-size:23px;font-weight:600;line-height:1.3}
+.music2 .room-setup-plan p{margin:6px 0;font-size:19px;line-height:1.4}
+.microphone-calibration{grid-column:1/-1;padding:18px 0;border-top:1px solid var(--divider);margin-top:20px;min-width:0}
+.microphone-calibration h4{font-size:24px;margin:0 0 12px;line-height:1.4}
+.microphone-calibration h4>small{font-size:18px;font-weight:400;margin-left:12px;color:var(--muted)}
+.microphone-calibration button{display:inline-flex;align-items:center;gap:10px;margin:6px 12px 6px 0}
+.microphone-calibration .calibration-state{font-weight:600}
+.microphone-calibration label{display:grid;gap:12px;font-size:21px;max-width:800px}
+.music2[data-animations="on"] .hub-body[data-motion=forward]>.hub-edit-guard{animation:hub-in-forward 340ms cubic-bezier(.2,.8,.2,1) both}
+.music2[data-animations="on"] .hub-body[data-motion=back]>.hub-edit-guard{animation:hub-in-back 340ms cubic-bezier(.2,.8,.2,1) both}
+@media(prefers-reduced-motion:reduce){.music2 .hub-body>.hub-edit-guard{animation:none!important}}
+.music2 .settings-overview>.hub-scroll-status{grid-row:3}
+@media(max-width:900px){.music2 .settings-hub-v2>.hub-section-links>button{flex:0 0 150px}.music2 .hub-body .dsp-controls{grid-template-columns:1fr}}
+@media(max-height:550px){.music2 .settings-hub-v2:not(.settings-overview){grid-template-rows:54px 60px minmax(0,1fr) 20px 62px!important;gap:6px 0!important}.music2 .settings-hub-v2>.hub-section-links>button{min-height:52px;font-size:18px}.music2 .hub-savebar button{min-height:52px}.music2 .hub-scroll-status{font-size:16px;line-height:20px;min-height:20px}}
+@media(max-width:650px){.music2 .hub-fields,.music2 .room-setup-plan,.music2 .simple-sound{grid-template-columns:1fr}.music2 .hub-savebar [role=status]{font-size:17px}.music2 .hub-savebar button{min-width:80px;padding:10px 12px;font-size:18px}}

@@ -79,7 +79,7 @@ test('mute shows a smooth descent to 2%; unmute restores the old level and a fre
 test('Playback exposes a persistent mute-level slider with 2% defaults and a 0% silence option',async({page})=>{
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
- await page.goto(url);await chooseSettingsSection(page,'Playback',{open:true});const level=page.getByRole('slider',{name:'Muted volume',exact:true});
+ await page.goto(url);await chooseSettingsSection(page,'Volume',{open:true});const level=page.getByRole('slider',{name:'Muted volume',exact:true});
  await expect(level).toHaveValue('2');await level.fill('7');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  expect((await(await page.request.get('/api/preferences')).json()).prefs.muteVolume).toBe(7);
  await level.fill('0');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();expect((await(await page.request.get('/api/preferences')).json()).prefs.muteVolume).toBe(0);

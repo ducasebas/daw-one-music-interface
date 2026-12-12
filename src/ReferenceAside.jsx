@@ -1,4 +1,5 @@
 import {tr} from "../shared/i18n.js";
+import {SettingRange} from './SettingRange.jsx';
 import {AudioVisualizer} from "./AudioVisualizer.jsx";
 import React from "react";
 export function StereoMeters() {
@@ -104,9 +105,8 @@ export function ReferenceAside({ layout, snapshot, prefs, update }) {
         </div>
         <label>
           <small>{tr("BRIGHTNESS · ")}{tr(prefs.brightness)}%</small>
-          <input
+          <SettingRange
             aria-label={tr("Display brightness")}
-            type="range"
             min="10"
             max="100"
             value={prefs.brightness}

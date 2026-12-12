@@ -25,11 +25,11 @@ for(const headerAutoHide of [true,false])test(`the Now Playing layout does not c
  const before=await geometry(page);delete before['.audio-spectrum'];await splash.click();await expect(splash).toHaveCount(0);await expect(page.locator('.music2')).toHaveAttribute('data-header-mode',headerAutoHide?'auto':'fixed');const after=await geometry(page);delete after['.audio-spectrum'];expect(after).toEqual(before);
 });
 test('widget selection is an owned popup with cancel, staged Apply and a scrollable touch surface',async({page})=>{
- await prepare(page);await page.goto(wall);await chooseSettingsSection(page,'Display',{open:true});
+ await prepare(page);await page.goto(wall);await chooseSettingsSection(page,'Widgets',{open:true});
  await expect(page.locator('.widget-editor')).toHaveCount(0);
  const choose=page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true});await choose.click();
  let popup=page.getByRole('dialog',{name:'Now Playing widgets',exact:true});await expect(popup).toBeVisible();
- await popup.getByRole('button',{name:'Add Power',exact:true}).click();await popup.getByRole('button',{name:'Cancel',exact:true}).click();await expect(popup).toHaveCount(0);await expect(page.locator('.hub-savebar')).toHaveCount(0);
+ await popup.getByRole('button',{name:'Add Power',exact:true}).click();await popup.getByRole('button',{name:'Cancel',exact:true}).click();await expect(popup).toHaveCount(0);await expect(page.locator('.hub-savebar').getByRole('button',{name:'Save',exact:true})).toBeDisabled();
  await choose.click();popup=page.getByRole('dialog',{name:'Now Playing widgets',exact:true});await expect(popup.locator('.we-slots>li').nth(3)).toHaveAttribute('data-empty','true');
  await popup.getByRole('button',{name:'Add Wi-Fi',exact:true}).click();await popup.getByRole('button',{name:'Apply selection',exact:true}).click();await expect(popup).toHaveCount(0);await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
  expect((await(await page.request.get('/api/preferences')).json()).prefs.widgets).toEqual(['clock','upnext','source']);

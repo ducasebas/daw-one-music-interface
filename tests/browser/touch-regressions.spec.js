@@ -27,21 +27,21 @@ test.beforeEach(async({page})=>{
 });
 test('a single checkbox edit enables Save, persists and can be undone',async({page})=>{
  await open(page,'Presence');const save=page.getByRole('button',{name:'Save',exact:true});
- await expect(save).toHaveCount(0);await page.getByLabel('Presence detection',{exact:true}).check();await expect(save).toBeEnabled();
+ await expect(save).toBeDisabled();await page.getByLabel('Presence detection',{exact:true}).check();await expect(save).toBeEnabled();
  await save.click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  const status=page.locator('[data-saved=true]');await unclipped(status);await expect(status.locator('svg')).toBeInViewport();
- await page.screenshot({path:'test-results/touch-saved.png'});await expect(save).toHaveCount(0);
+ await page.screenshot({path:'test-results/touch-saved.png'});await expect(save).toBeDisabled();
  expect((await(await page.request.get('/api/preferences')).json()).presence.enabled).toBe(true);
  await page.getByLabel('Presence detection',{exact:true}).uncheck();await expect(save).toBeEnabled();
- await page.getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByLabel('Presence detection',{exact:true})).toBeChecked();await expect(save).toHaveCount(0);
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByLabel('Presence detection',{exact:true})).toBeChecked();await expect(save).toBeDisabled();
  for(const name of ['Presence detection','Night schedule']){
   const checkbox=page.getByLabel(name,{exact:true});await checkbox.setChecked(!await checkbox.isChecked());await expect(save).toBeEnabled();
-  await checkbox.setChecked(!await checkbox.isChecked());await expect(save).toHaveCount(0);
+  await checkbox.setChecked(!await checkbox.isChecked());await expect(save).toBeDisabled();
  }
- await chooseSettingsSection(page,'Display');
+ await chooseSettingsSection(page,'Screen rest');
  for(const name of ['Show date','Show wake hint']){
   const checkbox=page.getByLabel(name,{exact:true});await checkbox.setChecked(!await checkbox.isChecked());await expect(save).toBeEnabled();
-  await page.getByRole('button',{name:'Cancel',exact:true}).click();await expect(save).toHaveCount(0);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();await expect(save).toBeDisabled();
  }
 });
 test('all settings tiles and each topic fit all six skins, including the on-demand save bar and the player bar',async({page})=>{
@@ -65,8 +65,8 @@ test('all settings tiles and each topic fit all six skins, including the on-dema
     await new Promise(resolve=>requestAnimationFrame(resolve));
     return e.scrollTop+e.clientHeight>=e.scrollHeight-2;
    }),{message:`${skin.id}: ${name} must scroll to its final content`}).toBe(true);
-   // GUI 3.10: without changes there is no save bar; status icons stay reachable in the compact overlay.
-   if(await page.locator('.hub-savebar').count())await expect(page.locator('.hub-savebar')).toBeInViewport();else await expect(page.getByRole('button',{name:'Save',exact:true})).toHaveCount(0);
+   // Settings keeps Save/Cancel in a fixed row even when there are no edits.
+   await expect(page.locator('.hub-savebar')).toBeInViewport();await expect(page.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
    await expect(page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true})).toBeInViewport();await expect(page.locator('.m2-header>nav')).toBeHidden();
    await expect(page.locator('.m2-player')).toBeInViewport();await expect(page.getByRole('button',{name:'Open Now Playing',exact:true})).toBeEnabled();
    expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(800);
@@ -99,11 +99,11 @@ test('tap and double tap never select kiosk text; inputs and scrolling still wor
 });
 test('volume dial and real PCM preview are large; a saved cap changes the control range without changing playback',async({page})=>{
  await page.route('**/api/audio?watch=1',r=>r.fulfill({json:{configured:true,enabled:true,status:'pcm',source:'squeezelite-pcm',simulated:false,measurement:sample}}));
- await open(page,'Playback');const current=(await(await page.request.get('/api/state')).json()).audio.volume;
+ await open(page,'Volume');const current=(await(await page.request.get('/api/state')).json()).audio.volume;
  await page.getByLabel('Volume control',{exact:true}).selectOption('circular');await page.getByLabel('Maximum volume',{exact:true}).fill('65');
  await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  expect((await(await page.request.get('/api/state')).json()).audio.volume).toBe(current);
- await chooseSettingsSection(page,'Audio');
+ await chooseSettingsSection(page,'Visualizer');
  await expect(page.locator('.hub-audio .audio-spectrum')).toBeVisible();expect((await page.locator('.hub-audio .audio-spectrum').boundingBox()).height).toBeGreaterThanOrEqual(240);
  await page.getByLabel('Visualizer',{exact:true}).selectOption('spectrum');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(page.locator('.m2-playing .audio-spectrum')).toBeVisible();expect((await page.locator('.m2-playing .audio-spectrum').boundingBox()).width).toBeGreaterThan(500); // The Now Playing volume rail takes about 190 px.await page.screenshot({path:'test-results/touch-pcm-large.png'});

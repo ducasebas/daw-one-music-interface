@@ -12,7 +12,7 @@ test.beforeEach(async({page})=>{
 test.afterEach(async({page})=>{await page.unrouteAll({behavior:'wait'});});
 
 test('manual timing, startup diagnostics and local server installation are in Developer rather than everyday audio',async({page})=>{
- await page.goto(url);await chooseSettingsSection(page,'Audio',{open:true});
+ await page.goto(url);await chooseSettingsSection(page,'Synchronization',{open:true});
  await expect(page.getByRole('button',{name:'Open synchronization wizard',exact:true})).toBeVisible();
  await expect(page.getByRole('slider',{name:'Screen delay',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Advanced audio settings',exact:true}).click();

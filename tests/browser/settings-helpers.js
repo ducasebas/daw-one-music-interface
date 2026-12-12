@@ -2,7 +2,7 @@ import {settingsSections,settingsGroup} from '../../shared/interface.js';
 import {translate} from '../../shared/i18n.js';
 export async function chooseSettingsSection(page,name,{open=false}={}){
  const language=await page.locator('html').getAttribute('lang')||'en';
- const title=name==='Audio'?'Audio & DSP':name;
+ const title=({Audio:'Sound','Audio & DSP':'Sound',Display:'Brightness',Connections:'Wi-Fi & network'})[name]||name;
  const section=settingsSections.find(s=>s[1]===title);
  if(!section)throw Error('Unknown settings section: '+name);
  const group=settingsGroup(section[0]);

@@ -7,7 +7,7 @@ test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function auth(page){return {'X-TuneBox-Control':(await(await page.request.get('/api/updates')).json()).controlToken};}
 async function open(page,button){
  await page.goto(url);await page.getByRole('button',{name:'Settings',exact:true}).click();
- await chooseSettingsSection(page,'Audio');
+ await chooseSettingsSection(page,button==='Open synchronization wizard'?'Synchronization':'Audio');
  await page.getByRole('button',{name:button,exact:true}).click();
 }
 async function visibleControls(dialog){

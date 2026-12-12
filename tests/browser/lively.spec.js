@@ -44,7 +44,7 @@ test('widgets are chosen in Display (max 4), show real values, say Not available
  const widgets=page.getByRole('region',{name:'Now Playing widgets',exact:true});
  await expect(widgets.locator('.np-widget')).toHaveCount(3);
  await expect(widgets.locator('[data-widget=upnext]')).toContainText('Second');await expect(widgets.locator('[data-widget=source]')).toContainText('FLAC · 44.1 kHz · 16-bit');
- await chooseSettingsSection(page,'Display',{open:true});
+ await chooseSettingsSection(page,'Widgets',{open:true});
  await page.getByRole('button',{name:'Choose widgets: Now Playing widgets',exact:true}).click();
  const group=page.getByRole('region',{name:'Now Playing widgets',exact:true}).and(page.locator('.widget-editor'));
  await group.getByRole('button',{name:'Add Power',exact:true}).click();await expect(group.getByRole('button',{name:'Add Rooms',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Apply selection',exact:true}).click();
@@ -56,8 +56,8 @@ test('widgets are chosen in Display (max 4), show real values, say Not available
  await page.screenshot({path:'test-results/lively-widgets.png'});
  await widgets.locator('[data-widget=upnext]').click();await expect(page.locator('.music2')).toHaveAttribute('data-page','queue');
 });
-test('the phone remote follows the TuneBox skin and shows what plays next and the source quality',async({browser})=>{
- const ctx=await browser.newContext({...devices['iPhone 13'],browserName:undefined,defaultBrowserType:undefined,baseURL:'http://127.0.0.1:5173'});const page=await ctx.newPage();
+test('the phone remote follows the TuneBox skin and shows what plays next and the source quality',async({browser,baseURL})=>{
+ const ctx=await browser.newContext({...devices['iPhone 13'],browserName:undefined,defaultBrowserType:undefined,baseURL});const page=await ctx.newPage();
  const view=remoteView({mode:'music-assistant',musicAssistant:{status:'connected',volumeLimit:40},preferences:{themePreferences:{selected:'warm-bronze',mode:'manual'}},
   playback:{connected:true,playing:false,position:30,duration:200,volume:20,index:0,sourceFormat:{codec:'flac',sampleRate:96000,bitDepth:24},queue:[{title:'Now',artist:'A',duration:200,artwork:art('a')},{title:'Second',artist:'B'}]}});
  await page.route('**/api/remote/session',r=>r.fulfill({json:{paired:true}}));
@@ -78,7 +78,7 @@ test('Inter is the interface font everywhere, Manrope Heavy is one tap away, and
  await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.locator('.np-backdrop')).toHaveAttribute('data-artwork','true');expect(await family('.hub-heading h2')).toBe('Inter Variable');
  expect(await page.evaluate(()=>document.fonts.check('600 20px "Inter Variable"'))).toBe(true);
- await chooseSettingsSection(page,'Connections');await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
+ await chooseSettingsSection(page,'Music Assistant');await page.locator('.setup-cards button').filter({hasText:'Music Assistant'}).first().click();
  const wizard=page.getByRole('dialog',{name:'Music Assistant setup',exact:true});expect(await family('.first-start h2')).toBe('Inter Variable');
  await wizard.getByLabel('Music Assistant server address',{exact:true}).click();
  const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true});await expect(keyboard).toBeVisible();
@@ -89,8 +89,8 @@ test('Inter is the interface font everywhere, Manrope Heavy is one tap away, and
  await fonts.getByRole('radio',{name:/^Manrope Heavy/}).click();await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  expect((await(await page.request.get('/api/preferences')).json()).prefs.font).toBe('manrope-heavy');
 });
-test('the phone remote also asks before replacing a queue with music waiting',async({browser})=>{
- const ctx=await browser.newContext({...devices['iPhone 13'],browserName:undefined,defaultBrowserType:undefined,baseURL:'http://127.0.0.1:5173'});const page=await ctx.newPage();
+test('the phone remote also asks before replacing a queue with music waiting',async({browser,baseURL})=>{
+ const ctx=await browser.newContext({...devices['iPhone 13'],browserName:undefined,defaultBrowserType:undefined,baseURL});const page=await ctx.newPage();
  const view=remoteView({mode:'music-assistant',musicAssistant:{status:'connected',volumeLimit:40},preferences:{},playback:{connected:true,volume:20,index:0,queue:[{title:'Now'},{title:'Theirs'}]}});
  const plays=[];
  await page.route('**/api/remote/session',r=>r.fulfill({json:{paired:true}}));

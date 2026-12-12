@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {release} from '../../shared/release.js';
 // 3.28.7 (owner, 7 December 2026): footer "i" with playback information, Visual effects on Now Playing, a see-through
 // volume pop-up by default, settings as sub-pages with a collapsible category drawer, and a calm track radio pop-up.
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
@@ -16,7 +17,7 @@ test('the footer i shows source, quality, output, volume, queue and software, re
  await page.getByRole('button',{name:'Playback information',exact:true}).click();
  const sheet=page.getByRole('dialog',{name:'Playback information'});await expect(sheet).toBeVisible();
  for(const label of ['Source','Source quality','Output','Automatic sound (DSP)','Volume','Software'])await expect(sheet.locator('dt',{hasText:label}).first()).toBeVisible();
- await expect(sheet).toContainText('Simulation');await expect(sheet).toContainText('GUI 3.28');
+ await expect(sheet).toContainText('Simulation');await expect(sheet).toContainText(release.label);
  await sheet.getByRole('button',{name:'Close',exact:true}).click();await expect(sheet).toHaveCount(0);
 });
 test('Visual effects runs a light show behind Now Playing, finds beats in the PCM measurement and stops when switched off',async({page})=>{

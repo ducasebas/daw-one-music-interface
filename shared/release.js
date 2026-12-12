@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.09-recovery.12",
-  label: "GUI 3.28.13 · RECOVERY",
+  id: "2026.12.12-settings.1",
+  label: "GUI 3.29.0 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Questions and messages, like joining a playing group, now wait in the notification centre instead of popping up; the bell drops in when something needs you. Header and player bar glide more slowly, and tapping the album keeps them out of the way. With nothing playing, Now Playing offers Playlists, Radio, Favourites, Albums and Search."
+  notes: "Settings sliders leave vertical swipes to scrolling. Sound, equalizer, speakers, room measurement, visualizer and sync have their own pages. Microphone calibration is included in guided room setup. Clearer playback, display and connection pages keep navigation and Save in fixed places."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

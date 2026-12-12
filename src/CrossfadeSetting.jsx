@@ -1,3 +1,4 @@
+import {SettingRange} from './SettingRange.jsx';
 import React,{useEffect,useState} from 'react';
 import {tr,translateFormat} from '../shared/i18n.js';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
@@ -19,7 +20,7 @@ export function CrossfadeSetting({offline=false}){
  return <div className="crossfade-setting" data-scope={global?'all-players':'player'}>
   <label className="hub-check"><input type="checkbox" aria-label={tr('Crossfade between songs')} checked={state.enabled===true} disabled={busy||offline} onChange={e=>save(e.target.checked)}/>{tr('Crossfade between songs')}</label>
   {state.enabled&&modes.length>1&&<label>{tr('Crossfade type')}<select aria-label={tr('Crossfade type')} value={state.mode||''} disabled={busy||offline} onChange={e=>save(true,seconds,e.target.value)}>{modes.map(m=><option key={m} value={m}>{tr(modeLabels[m]||m)}</option>)}</select></label>}
-  {state.enabled&&!smart&&<label>{tr('Crossfade length')}<input aria-label={tr('Crossfade length')} type="range" min={state.min} max={state.max} step={step} value={seconds} disabled={busy||offline} onChange={e=>setSeconds(Number(e.target.value))} onPointerUp={()=>save(true)} onKeyUp={()=>save(true)}/><output>{String(seconds).replace('.',',')} s</output></label>}
+  {state.enabled&&!smart&&<label>{tr('Crossfade length')}<SettingRange aria-label={tr('Crossfade length')} min={state.min} max={state.max} step={step} value={seconds} disabled={busy||offline} onChange={e=>setSeconds(Number(e.target.value))} onCommit={value=>save(true,value)}/><output>{String(seconds).replace('.',',')} s</output></label>}
   {state.enabled&&smart&&<p>{tr('Smart crossfade: Music Assistant chooses the length per transition from the music.')}</p>}
   <p>{tr(global?'Stored in Music Assistant and applies to all its players, also in other rooms. Takes effect from the next song.':step===1?'Stored in Music Assistant for this TuneBox. This Music Assistant version accepts whole seconds.':'Stored in Music Assistant for this TuneBox.')}</p>
   {notice&&<p role="status" className="settings-note">{tr(notice)}</p>}
