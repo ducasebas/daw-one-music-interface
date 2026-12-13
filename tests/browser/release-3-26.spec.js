@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {openVolume} from './volume-helpers.js';
+import {chooseSettingsSection} from './settings-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function prefs(page,patch={}){const t=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':t};await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...patch}}}});await page.request.post('/api/scenario',{data:{name:'Playback'}});}
@@ -26,11 +27,10 @@ test('the volume drags freely up to 60 % and above that only goes up one step at
  await page.mouse.move(x2,y);await page.mouse.down();await page.mouse.move(x2+20,y);await page.mouse.move(b2.x+b2.width-2,y,{steps:6});await page.mouse.up();
  await expect.poll(()=>value(page)).toBe(61);
 });
-test('the safe level is a setting under Playback, and No limit turns it off',async({page})=>{
+test('the safe level is on Playback’s Volume page, and No limit turns it off',async({page})=>{
  await prefs(page,{volumeDragLimit:100});await page.goto(url);
  await expect(page.locator('.m2-player .touch-volume')).not.toHaveAttribute('style',/--touch-volume-cap/);
- await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
- await page.locator('.settings-categories').getByRole('button',{name:'Playback',exact:true}).click();
+ await chooseSettingsSection(page,'Volume',{open:true});
  const select=page.getByRole('combobox',{name:'Slide volume freely up to',exact:true});await expect(select).toHaveValue('100');
  await select.selectOption('50');await page.getByRole('button',{name:'Save',exact:true}).click();
  await expect.poll(async()=>(await(await page.request.get('/api/preferences')).json()).prefs.volumeDragLimit).toBe(50);
@@ -94,6 +94,7 @@ test('the Bluetooth wizard talks about devices and offers Close once a device is
  await page.route('**/api/bluetooth',r=>r.fulfill({json:bluetooth}));
  await page.goto(url);
  await page.locator('.bluetooth-playing').getByRole('button',{name:'Bluetooth settings',exact:true}).click();
+ await chooseSettingsSection(page,'Bluetooth');
  await page.waitForTimeout(800);await page.screenshot({path:test.info().outputPath('bluetooth-settings.png')});
  const open=page.getByRole('button',{name:/^Bluetooth/}).filter({hasText:/Set up|Connected|Optional/});
  if(await open.count())await open.first().click();
@@ -138,6 +139,6 @@ test('3.28.3: the simple tone controls show what the EQ reads back, not an old s
  await page.locator('.settings-categories').getByRole('button',{name:'Audio',exact:true}).click();
  const bass=page.locator('.simple-sound').getByRole('slider',{name:'Bass',exact:true});await expect(bass).toBeVisible({timeout:8000});
  await expect(bass).toHaveValue('0');
- await expect(page.locator('.settings-hub-v2')).not.toHaveAttribute('data-savebar','true');
+ await expect(page.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
  expect(sets).toEqual([]);
 });
