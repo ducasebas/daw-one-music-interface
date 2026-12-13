@@ -217,7 +217,9 @@ export function MusicShell({
    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
    return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
-  useEffect(()=>{if(autoHideFooter&&page==='settings')hideFooter();},[autoHideFooter,page,hideFooter]);
+  // Settings opens without the bar; any other page (Now Playing included) opens with it, as before.
+  const lastFooterPage=useRef(page);
+  useEffect(()=>{if(autoHideFooter&&page==='settings')hideFooter();else if(lastFooterPage.current==='settings')showFooter();lastFooterPage.current=page;},[autoHideFooter,page,hideFooter,showFooter]);
   // 3.28.13 (owner): messages go to the notification tray (the bell drops in over a collapsed menu) instead of pulling
   // the player bar back. Losing the connection still shows the bar, because its status line explains it.
   useEffect(()=>{if(offline)showFooter();},[offline]);
@@ -916,7 +918,9 @@ export function MusicShell({
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
       {autoHideFooter&&!footerHidden&&<button className="m2-footer-hide m2-edge-pull" data-direction="down" aria-label={tr("Hide player controls")} onClick={hideFooter}><Icon name="chevron" size={30}/></button>}
       {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
-      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
+      {/* 3.29.1: with the player bar hidden on Settings, Now Playing stays one tap away next to the pull. */}
+      {autoHideFooter&&footerHidden&&page==='settings'&&<button className="m2-settings-return" aria-label={tr("Open Nu spelen")} onClick={()=>go("playing")}><Icon name="back" size={22}/><span>{tr('Now Playing')}</span></button>}
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} aria-hidden={autoHideFooter&&footerHidden||undefined} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"

@@ -37,7 +37,8 @@ test('the safe level is on Playback’s Volume page, and No limit turns it off',
 });
 test('outside Now Playing the footer has large − and + buttons instead of a tiny slider',async({page})=>{
  await prefs(page);await page.goto(url);
- await page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true}).click();
+ // 3.29.1: Settings opens without the player bar; Rooms is another page outside Now Playing.
+ await page.locator('.m2-header nav').getByRole('button',{name:'Rooms',exact:true}).click();
  const footer=page.locator('.m2-player');await expect(footer.locator('.touch-volume[data-compact]')).toBeVisible();
  await expect(footer.getByRole('slider',{name:'Volume',exact:true})).toHaveCount(0);
  for(const name of ['Volume down','Volume up']){const b=await footer.getByRole('button',{name,exact:true}).boundingBox();expect(b.width).toBeGreaterThanOrEqual(80);expect(b.height).toBeGreaterThanOrEqual(64);}

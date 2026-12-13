@@ -75,7 +75,9 @@ On the wall panel, Settings now opens with the player bar hidden:
 - the same round pull at the bottom centre (a tap or an upward drag) brings the bar back, and the down pull hides it again;
 - like on Now Playing, a returned bar slides away again after the Display idle time (10 s by default; with Never it stays until hidden by hand).
 
-The pull on Settings is a small 200 × 40 px target, so it never covers the Save row. Leaving Settings shows the bar again.
+The pull on Settings is a small 200 × 40 px target, so it never covers the Save row. Next to it, a small **Now Playing** button (the same "Open Now Playing" action as the hidden bar) keeps Now Playing one tap away. Leaving Settings shows the bar again, and the hidden bar is also hidden from assistive technology.
+
+The first CI run caught that returning to Now Playing kept the bar hidden; that is fixed, and tests that measured the 42 px header icons or used Settings as "a page outside Now Playing" were updated to the new behaviour.
 
 ## Validation
 

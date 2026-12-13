@@ -15,7 +15,7 @@ async function fixture(page,{reason='not-joined',local={}}={}){
  await page.route('**/api/rooms',async r=>{
   if(r.request().method()==='GET')return r.fulfill({json:data});
   f.calls.push(r.request().postDataJSON());data.rooms[0].parentId='rivo';data.rooms[0].state='playing';data.rooms[1].members=['pi'];
-  const next={...s,listening:null};return r.fulfill({json:{rooms:data,snapshot:next}});
+  s.listening=null;const next={...s};return r.fulfill({json:{rooms:data,snapshot:next}});
  });
  await page.goto(url);await page.locator('.startup-screen').waitFor({state:'hidden'});return f;
 }
@@ -52,4 +52,5 @@ test('settings hide the player bar, give its room to the page and bring it back 
  await expect(shell).toHaveAttribute('data-footer','shown');await expect(page.locator('.m2-player')).toBeInViewport();
  await expect.poll(async()=>(await page.locator('.hub-savebar').boundingBox())?.y??999).toBeLessThan(622);
  await page.waitForTimeout(800);await page.screenshot({path:'test-results/settings-footer-back.png'});await page.getByRole('button',{name:'Hide player controls'}).click();await page.screenshot({path:'test-results/settings-footer-hid.png'});await expect(shell).toHaveAttribute('data-footer','hidden');
+ await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();await expect(shell).toHaveAttribute('data-page','playing');await expect(shell).toHaveAttribute('data-footer','shown');await expect(page.locator('.m2-player')).toBeInViewport();
 });

@@ -40,3 +40,4 @@ main.music2[data-panel="wall-16-10"].compact-header .settings-hub-v2>.hub-headin
 main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer=hidden]>.m2-player{position:absolute;left:24px;right:24px;bottom:0}
 main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer=hidden]>.m2-content{grid-row-end:-1}
 main.music2[data-panel="wall-16-10"][data-page="settings"] .m2-footer-pull{height:40px;padding:0 0 4px;left:50%;right:auto;width:200px;transform:translateX(-50%)}
+main.music2 .m2-settings-return{position:absolute;bottom:4px;left:calc(50% + 116px);z-index:36;display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px!important;padding:0 16px;border-radius:20px;font-size:19px;color:var(--accent,#c5a36b);background:color-mix(in srgb,var(--surface,#1b1f22) 80%,transparent);border:1px solid var(--divider,#333)}
