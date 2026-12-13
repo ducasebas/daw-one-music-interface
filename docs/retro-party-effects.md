@@ -1,6 +1,6 @@
 # Retro visual effects — addition to the local 3.29.0 candidate
 
-Keep the normal Now Playing view, album, title and controls. The owner clarified that this is not a separate full-screen mode. Retain the existing Visual effects on/off preference and button. Source push and OTA publication have not been approved.
+Keep the normal Now Playing view, album, title and controls. The owner clarified that this is not a separate full-screen mode. Retain the existing Visual effects on/off preference and button. The owner approved publishing the expanded 3.29.0 candidate on 13 December 2026; see [release history](release-history.md). Required CI and physical acceptance remain separate.
 
 ## Direction and references
 

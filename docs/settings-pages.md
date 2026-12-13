@@ -1,6 +1,6 @@
 # Settings pages and deliberate touch adjustments
 
-Local candidate GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on GUI 3.28.13 RECOVERY, main `1d2674a`. No publication approval is implied.
+Candidate GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on GUI 3.28.13 RECOVERY, main `1d2674a`. The owner approved publishing the complete expanded candidate on 13 December 2026; see [release history](release-history.md). Required CI and physical acceptance remain separate.
 
 Before publication the owner also requested [retro visual effects](retro-party-effects.md) inside the ordinary Now Playing view, without a separate full-screen mode. That addition preserves this settings work; its combined build/package and later checks are recorded in [retro validation](retro-party-effects-validation.md).
 

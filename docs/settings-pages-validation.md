@@ -1,6 +1,6 @@
 # Settings pages validation
 
-Local candidate: GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on main `1d2674a` (3.28.13). This is local implementation and validation; no review branch, release or device deployment has been published for this candidate.
+Candidate: GUI 3.29.0 SETTINGS (`2026.12.12-settings.1`, cache 117), based on main `1d2674a` (3.28.13). The observations below record local implementation and validation before publication. The owner approved the complete expanded candidate on 13 December 2026; subsequent CI and publication evidence belongs in [release history](release-history.md).
 
 These observations describe the settings-only candidate saved as `79b3be6`. The later owner-requested retro addition, combined bundle size, expanded tests and final package are recorded in [retro-party-effects-validation.md](retro-party-effects-validation.md).
 
@@ -33,6 +33,6 @@ Existing journeys now follow the new page destinations and expect a disabled fix
 
 The accepted 3.28.3 host inventory remains the installed-helper baseline; later main releases use the same host payload. Every historical inventory and complete installer fixture remains unchanged. Its source-only inventory has 118 entries and deliberately excludes the two generated progress assets. A separate immutable `progress-assets.json` records those two hashes: their archive was verified against the original Ed25519 key (SPKI SHA-256 `eef81b919977f70e399cb36ceaa5a1e77e278f4c913306f647c3724d37eb39ab`) and signed 3.28.2 release, then matched byte-for-byte to accepted 3.28.3, main 3.28.13 and the candidate build. The complete unsigned package verifies **541 files**. All **120 host files** and the complete installer are unchanged; maintenance plan **`none`**, changed files **`[]`**, progress refresh **`false`**. No system refresh is required by this payload. The installer timing and load controls are unchanged.
 
-No source branch, merge, signature or OTA publication was requested for this candidate. Main's release file was read again during validation and still reports 3.28.13. Full GitHub CI remains a release gate after explicit publication approval; local results do not replace it.
+At completion of local validation, no source branch, merge, signature or OTA publication had been requested. Main's release file was read again and still reported 3.28.13. The later approval is recorded in the release history. Full GitHub CI remains a release gate; local results do not replace it.
 
 Browser fixtures do not establish physical touch accuracy, acoustic response, microphone calibration accuracy or Pi frame rates. No live PD, gain, routing, speaker or firmware experiment was performed. The existing original-volume/readback behavior and automatic-sound make-up from main remain; this change adds no louder default.
