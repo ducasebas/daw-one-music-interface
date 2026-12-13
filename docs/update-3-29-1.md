@@ -30,6 +30,53 @@ So selecting the Rivo moved the controls without the sound.
 - **The playing room keeps the lead.** It stays the leader and keeps its queue and volume; TuneBox never raises a volume.
 - **Rooms that cannot take TuneBox.** Incompatible rooms (for example AirPlay) and other cases keep their explanation and the Rooms button.
 
+## Larger text, header and player bar; tidy settings topics
+
+Before this was pushed, the owner asked on 13 December 2026: "Maak tekst groter en de header en de footer ook een slag. En de settings banner met onderwerpen is visueel niet helemaal goed."
+
+New `src/scale-3-29-1.css`, imported last, applies one step larger on the wall panel only.
+
+The header and player bar keep their heights (112 px and 178 px), so nothing moves under them.
+
+| Element | Before | After |
+|---|---|---|
+| Header menu labels | 18 px | 20 px (on one line) |
+| Header menu icons | 42 px | 46 px |
+| Header name | 25 px | 27 px |
+| Header clock | 28 px | 31 px |
+| Play button | 104 px | 116 px |
+| Other player-bar icons | 36 px | 42 px |
+| Player-bar track title | 24 px | 27 px |
+| Player-bar artist | — | 22 px |
+| Now Playing title | 38 px | 42 px |
+| Now Playing artist and album | 23 px | 26 px |
+| Now Playing times | 20 px | 22 px |
+| My music filters | 18 px | 20 px |
+| Card and list titles | 20 px | 22 px |
+| Card and list subtitles | 15 px | 18 px |
+| Settings text | 21 px | 23 px |
+| Settings hints | 18 px | 20 px |
+| Settings section titles | 27–28 px | 30 px |
+
+The settings topic strip was the row of topics under a settings heading. Before, long topics such as "Room measurement" wrapped onto two left-aligned lines, a band showed behind the strip, and the selected topic had an underline shadow. Now:
+- every topic is a round pill on one line, centred, all the same height;
+- there is no band behind the strip;
+- the selected topic is accent-coloured;
+- the strip scrolls sideways only when the topics do not fit.
+
+The settings heading leaves room for the larger clock, so "Restore defaults" no longer overlaps it.
+
+## Settings without the player bar
+
+The owner asked on 13 December 2026: "Kunnen we de footer laten verdwijnen bij settings pagina om het scrollen te vermijden? Met dezelfde functionaliteit om terug te krijgen zoals bij now playing."
+
+On the wall panel, Settings now opens with the player bar hidden:
+- the page takes the bar's 178 px, so most pages fit without scrolling and Save sits at the bottom edge;
+- the same round pull at the bottom centre (a tap or an upward drag) brings the bar back, and the down pull hides it again;
+- like on Now Playing, a returned bar slides away again after the Display idle time (10 s by default; with Never it stays until hidden by hand).
+
+The pull on Settings is a small 200 × 40 px target, so it never covers the Save row. Leaving Settings shows the bar again.
+
 ## Validation
 
 - New `tests/browser/release-3-29-1.spec.js`:
@@ -37,5 +84,6 @@ So selecting the Rivo moved the controls without the sound.
   - the dialog sends exactly one confirmed `join` to the Rivo, and the note disappears;
   - a loud TuneBox cannot join until its volume is lowered;
   - an incompatible room shows no Play along.
-- Related specs (multiroom, startup-join, 3.28.12/3.28.13 releases, wall), the offline production suite and the unit tests: see the commit report.
+- Screenshots before and after (Now Playing, My music, Audio & DSP, Display & skins, Device) were checked at 1280 × 800.
+- The full Chromium browser suite, the offline production suite and the unit tests: see the commit report.
 - Simulator only. Playing along on the owner's Rivo is not yet confirmed on the Pi.

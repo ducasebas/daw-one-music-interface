@@ -611,3 +611,4 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
 
 import './sources.css';
 import './now-playing-clean.css';
+import './scale-3-29-1.css';

@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.29.1 SETTINGS — local candidate (not approved)
+## GUI 3.29.1 SETTINGS — approved
 
-Candidate `2026.12.13-settings.2`, cache 118, based on installed 3.29.0. Reported by the owner on 13 December 2026: a room was playing and TuneBox showed the note that it must join the room to play along, but the button was missing and joining did not work; TuneBox could control the Rivo's music but stayed silent itself. Now Playing and Rooms offer Play along for a compatible room, using the existing confirmed `join` action and its checks. Light path. Publication not yet approved. [Scope](update-3-29-1.md).
+Candidate `2026.12.13-settings.2`, cache 118, based on installed 3.29.0. Reported by the owner on 13 December 2026: a room was playing and TuneBox showed the note that it must join the room to play along, but the button was missing and joining did not work; TuneBox could control the Rivo's music but stayed silent itself. Now Playing and Rooms offer Play along for a compatible room, using the existing confirmed `join` action and its checks. Before the push, the owner also asked: "Maak tekst groter en de header en de footer ook een slag. En de settings banner met onderwerpen is visueel niet helemaal goed." Text, header and player bar are one step larger (same bar heights), and the settings topic strip is one tidy line of pills. The owner then asked: "Kunnen we de footer laten verdwijnen bij settings pagina om het scrollen te vermijden? Met dezelfde functionaliteit om terug te krijgen zoals bij now playing." Settings now opens without the player bar and the same pull brings it back. Light path. On 13 December 2026 the owner wrote "Als dit werkt mag je pushen. Geef een ETA en doe het snel"; scope: review branch, required CI and fixes within scope, merge and signed preview publication once all configured checks pass. [Scope](update-3-29-1.md).
 
 ## GUI 3.29.0 SETTINGS — published
 

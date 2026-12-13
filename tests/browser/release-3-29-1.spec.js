@@ -40,3 +40,16 @@ test('a loud TuneBox must be lowered first, and an incompatible room keeps only 
  await fixture(page,{reason:'incompatible'});
  await expect(note(page)).toContainText('cannot group');await expect(note(page).getByRole('button',{name:'Play along'})).toHaveCount(0);await expect(note(page).getByRole('button',{name:'Rooms',exact:true})).toBeVisible();
 });
+// 3.29.1 (owner): settings open without the player bar so the page needs less scrolling; the same pull brings it back.
+test('settings hide the player bar, give its room to the page and bring it back with the pull',async({page})=>{
+ await page.goto(url);await page.locator('.startup-screen').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Settings'}).first().click();
+ const shell=page.locator('main.music2');await expect(shell).toHaveAttribute('data-footer','hidden');
+ await page.getByText('Audio & DSP',{exact:true}).first().click();
+ await expect.poll(async()=>(await page.locator('.hub-savebar').boundingBox())?.y??0).toBeGreaterThan(640);
+ await page.waitForTimeout(1500);await page.screenshot({path:'test-results/settings-no-footer.png'});
+ await page.getByRole('button',{name:'Show player controls'}).click();
+ await expect(shell).toHaveAttribute('data-footer','shown');await expect(page.locator('.m2-player')).toBeInViewport();
+ await expect.poll(async()=>(await page.locator('.hub-savebar').boundingBox())?.y??999).toBeLessThan(622);
+ await page.waitForTimeout(800);await page.screenshot({path:'test-results/settings-footer-back.png'});await page.getByRole('button',{name:'Hide player controls'}).click();await page.screenshot({path:'test-results/settings-footer-hid.png'});await expect(shell).toHaveAttribute('data-footer','hidden');
+});

@@ -186,12 +186,15 @@ export function MusicShell({
   // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
   // it was brings it back. It never hides while the volume pop-up is open, and comes back for a message.
   const footerHideSeconds=Number.isInteger(prefs.footerAutoHide)?prefs.footerAutoHide:10;
-  const autoHideFooter=wall&&page==='playing'&&startupReady&&!sleeping&&footerHideSeconds>0;
+  // 3.29.1 (owner, 13 December 2026): "Kunnen we de footer laten verdwijnen bij settings pagina om het scrollen te
+  // vermijden? Met dezelfde functionaliteit om terug te krijgen zoals bij now playing." Settings opens with the player
+  // bar hidden (its space goes to the page); the same pull brings it back and it slides away again after the same idle time.
+  const autoHideFooter=wall&&(page==='playing'&&footerHideSeconds>0||page==='settings')&&startupReady&&!sleeping;
   const [footerHidden,setFooterHidden]=useState(false),footerTimer=useRef(null);
   // Restarting the idle time on a touch must not re-render the shell: a render in the middle of a volume drag
   // would disturb the slider, so only the timer is reset while the bar is already visible.
   const armFooter=useCallback(()=>{
-   clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current)return;
+   clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current||footerHideSeconds<=0)return;
    const arm=()=>{footerTimer.current=setTimeout(()=>{if(fingers.current>0||document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
   },[autoHideFooter,footerHideSeconds]);
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
@@ -214,6 +217,7 @@ export function MusicShell({
    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
    return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
+  useEffect(()=>{if(autoHideFooter&&page==='settings')hideFooter();},[autoHideFooter,page,hideFooter]);
   // 3.28.13 (owner): messages go to the notification tray (the bell drops in over a collapsed menu) instead of pulling
   // the player bar back. Losing the connection still shows the bar, because its status line explains it.
   useEffect(()=>{if(offline)showFooter();},[offline]);
