@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.12-settings.1",
-  label: "GUI 3.29.0 · SETTINGS",
+  id: "2026.12.13-settings.2",
+  label: "GUI 3.29.1 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Settings sliders leave vertical swipes to scrolling. Clearer audio, display and connection pages keep navigation and Save in fixed places; guided room setup includes microphone calibration. Visual effects now uses a colourful retro road behind Now Playing, with smoother motion and the saved meter timing."
+  notes: "When TuneBox controls a playing room without playing along, Now Playing and Rooms now offer Play along: after one confirmation TuneBox joins that room and plays with it. The playing room keeps its queue and volume."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

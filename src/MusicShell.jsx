@@ -10,6 +10,7 @@ import {tr,translateFormat} from "../shared/i18n.js";
 import {listeningReasons} from "../shared/listening.js";
 import { panelProfile } from "../shared/display.js";
 import { WallControls, SleepSurface } from "./WallExperience.jsx";
+import {PlayAlong} from './PlayAlong.jsx';
 import {StartupJoin} from './StartupJoin.jsx';
 import {AudioVisualizer} from "./AudioVisualizer.jsx";
 import {GlobalUpdateProgress,useDeviceUpdates} from "./DeviceUpdates.jsx";
@@ -864,7 +865,7 @@ export function MusicShell({
               <TrackText text={shown.album} kind="album"/>
               {/* 3.28.13 (owner: "Focus op muziek"): with nothing playing, Now Playing offers a way straight into music. */}
               {snapshot.mode==='music-assistant'&&shown?.id==='none'&&!spotifyActive&&!bluetoothActive&&<MusicStart onPick={c=>{if(c==='search'){go('search');return;}const view={Playlists:{kind:'playlists'},Radio:{kind:'radios'},Favorieten:{kind:'tracks',favorite:true},Albums:{kind:'albums'}}[c];setLiveViews(v=>({...v,library:view}));setCategory(c);go('library');}}/>}
-              {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')}/>}
+              {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')} controlToken={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>}
               {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
             </div>
             <aside>
@@ -1046,8 +1047,10 @@ function useBluetoothArtwork(track){
 }
 
 /** 3.28.11: selecting a group only controls it; say when this TuneBox is not playing along, and why. */
-function ListeningNote({listening,onRooms}){
- return <p className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span><button onClick={onRooms}>{tr('Rooms')}</button></p>;
+// 3.29.1: a compatible room gets a real "Play along" button instead of only a pointer to Rooms.
+function ListeningNote({listening,onRooms,controlToken,onSnapshot,onUnlock}){
+ const canJoin=listening.reason==='not-joined';
+ return <div className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(canJoin?'Tap Play along to hear it here too.':listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span>{canJoin?<PlayAlong controlToken={controlToken} onSnapshot={onSnapshot} onRooms={onRooms} onUnlock={onUnlock}/>:<button onClick={onRooms}>{tr('Rooms')}</button>}</div>;
 }
 /** 3.28.13: quick ways into the music when nothing is playing. */
 function MusicStart({onPick}){

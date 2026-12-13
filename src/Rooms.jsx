@@ -4,6 +4,7 @@ import {tr} from '../shared/i18n.js';
 import {groupCandidate, roomLeader, roomOutputs} from '../shared/multiroom.js';
 import {Icon} from './Icon.jsx';
 import {Modal} from './Modal.jsx';
+import {PlayAlong} from './PlayAlong.jsx';
 import './rooms.css';
 
 const Spinner = () => <span className="rooms-spinner" aria-hidden="true"/>;
@@ -88,7 +89,7 @@ export function Rooms({offline, controlToken, onSnapshot, onSetup}) {
   const listening=listeningState(data);
   return <section className="multiroom" aria-label={tr('Multiroom')} aria-busy={loading}>
     <div className="rooms-toolbar">
-      <div><span className="rooms-eyebrow">{tr('LISTENING IN')}</span><h2>{selected?.name||tr('Choose a room')}</h2>{listening&&<p className="listening-note rooms-listening" role="status"><b>{tr('TuneBox is not playing along.')}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</p>}</div>
+      <div><span className="rooms-eyebrow">{tr('LISTENING IN')}</span><h2>{selected?.name||tr('Choose a room')}</h2>{listening&&<div className="listening-note rooms-listening" role="status"><span><b>{tr('TuneBox is not playing along.')}</b> {tr(listening.reason==='not-joined'?'Tap Play along to hear it here too.':listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span>{listening.reason==='not-joined'&&<PlayAlong controlToken={controlToken} onSnapshot={onSnapshot} onJoined={()=>refresh(true)}/>}</div>}</div>
       <div className="rooms-toolbar-actions">
         {data?.connected&&<><button onClick={editGroup} disabled={!writable||changing||data.locked||!leader?.available||!leader.canGroup}><Icon name="network"/>{tr('Group rooms')}</button><button onClick={moveMusic} disabled={!writable||changing||data.locked||!leader?.available||!data.canTransfer||!targets.length}><Icon name="rooms"/>{tr('Move music')}</button></>}
         <button aria-label={tr('Refresh rooms')} disabled={offline||changing||loading} onClick={()=>refresh(true)}>{loading?<Spinner/>:<Icon name="update"/>}<span>{tr(loading?'Refreshing…':'Refresh')}</span></button>

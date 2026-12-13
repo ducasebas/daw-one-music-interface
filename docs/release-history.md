@@ -2,11 +2,15 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.29.0 SETTINGS — approved
+## GUI 3.29.1 SETTINGS — local candidate (not approved)
+
+Candidate `2026.12.13-settings.2`, cache 118, based on installed 3.29.0. Reported by the owner on 13 December 2026: a room was playing and TuneBox showed the note that it must join the room to play along, but the button was missing and joining did not work; TuneBox could control the Rivo's music but stayed silent itself. Now Playing and Rooms offer Play along for a compatible room, using the existing confirmed `join` action and its checks. Light path. Publication not yet approved. [Scope](update-3-29-1.md).
+
+## GUI 3.29.0 SETTINGS — published
 
 Candidate `2026.12.12-settings.1`, cache 117, based on main 3.28.13 (`1d2674a`). Includes deliberate slider gestures, 29 clearer settings pages, fixed navigation/save rows and guided room/microphone calibration; an original retro road behind ordinary Now Playing (no separate full-screen mode), measured beat timing and bounded drawing; and the input-lock repair for overlapping preparation/shutdown overlays. Existing local volume, sound readback, automatic-sound make-up, disabled/suspended PCM policy, complete installer and accepted 3.28.3 host/progress baselines are preserved. The complete package takes the light path with no host changes. [Settings scope](settings-pages.md) · [Settings validation](settings-pages-validation.md) · [Retro scope](retro-party-effects.md) · [Retro validation](retro-party-effects-validation.md).
 
-Approval, 13 December 2026: after the completed local changes, validation results and preview were presented, the owner wrote "Push alles". This authorizes this complete 3.29.0 review branch, required GitHub CI and fixes within scope, merge and signed preview publication after all configured checks pass. It does not authorize live hardware experiments or enabling PCM capture, PD negotiation or a louder volume automatically. Physical Pi acceptance remains separate. Local source before the approval record: `bb9102cbd0842131dae07518a182f5b560878bc7` (including settings commit `79b3be6`). Review/main CI and publication are pending.
+Approval, 13 December 2026: after the completed local changes, validation results and preview were presented, the owner wrote "Push alles". This authorizes this complete 3.29.0 review branch, required GitHub CI and fixes within scope, merge and signed preview publication after all configured checks pass. It does not authorize live hardware experiments or enabling PCM capture, PD negotiation or a louder volume automatically. Physical Pi acceptance remains separate. Local source before the approval record: `bb9102cbd0842131dae07518a182f5b560878bc7` (including settings commit `79b3be6`). PR #71, main `04b25c9`, Verify `49046892988`, Publish `49047407359`, published 13 December 2026. On 13 December 2026 the owner reported it installed ("Laatste update geïnstalleerd") and reported the missing Play along button addressed in 3.29.1.
 
 
 ## GUI 3.28.13 RECOVERY — published

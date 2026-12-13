@@ -2915,5 +2915,14 @@
   "Equalizer is off. Choose a sound preset to enable it when you save.": "Equalizer is off. Choose a sound preset to enable it when you save.",
   "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.",
   "Retro ride": "Retro ride",
-  "Calm animation · beats need the audio measurement": "Calm animation · beats need the audio measurement"
+  "Calm animation · beats need the audio measurement": "Calm animation · beats need the audio measurement",
+  "Play along": "Play along",
+  "PLAY ALONG": "PLAY ALONG",
+  "Listen to {room} here too?": "Listen to {room} here too?",
+  "Tap Play along to hear it here too.": "Tap Play along to hear it here too.",
+  "Checking rooms…": "Checking rooms…",
+  "TuneBox is in another group. Leave that group in Rooms first.": "TuneBox is in another group. Leave that group in Rooms first.",
+  "TuneBox is playing its own music. Stop it first, then play along.": "TuneBox is playing its own music. Stop it first, then play along.",
+  "Nothing is playing in {room}. Start the music there first.": "Nothing is playing in {room}. Start the music there first.",
+  "Playing along is not possible right now. Check Rooms.": "Playing along is not possible right now. Check Rooms."
 }
