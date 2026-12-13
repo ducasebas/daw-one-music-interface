@@ -68,7 +68,8 @@ test('all settings tiles and each topic fit all six skins, including the on-dema
    // Settings keeps Save/Cancel in a fixed row even when there are no edits.
    await expect(page.locator('.hub-savebar')).toBeInViewport();await expect(page.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
    await expect(page.locator('.m2-header').getByRole('button',{name:'Settings',exact:true})).toBeInViewport();await expect(page.locator('.m2-header>nav')).toBeHidden();
-   await expect(page.locator('.m2-player')).toBeInViewport();await expect(page.getByRole('button',{name:'Open Now Playing',exact:true})).toBeEnabled();
+   // 3.29.1 (owner): Settings hides the player bar; Now Playing stays one tap away beside the pull.
+   await expect(page.locator('main.music2')).toHaveAttribute('data-footer','hidden');await expect(page.getByRole('button',{name:'Show player controls',exact:true})).toBeInViewport();await expect(page.getByRole('button',{name:'Open Now Playing',exact:true})).toBeEnabled();
    expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(800);
   }
  }

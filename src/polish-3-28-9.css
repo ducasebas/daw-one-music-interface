@@ -88,3 +88,5 @@
 .music2 .music-start button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:104px;padding:12px 6px;border-radius:18px;border:2px solid var(--divider,#394349);background:color-mix(in srgb,var(--text,#f3f0e8) 5%,transparent);color:var(--text,#f3f0e8);font-size:18px;touch-action:manipulation}
 .music2 .music-start button .tb-icon{color:var(--accent,#c5a36b)}
 .music2 .music-start button:active{transform:scale(.96);border-color:var(--accent,#c5a36b)}
+/* 3.29.1: Play along button in the not-playing-along note. */
+.listening-note .play-along{display:inline-flex;align-items:center;gap:8px;font-weight:600}

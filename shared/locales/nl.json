@@ -2915,5 +2915,14 @@
   "Equalizer is off. Choose a sound preset to enable it when you save.": "De equalizer staat uit. Kies een klankprofiel om hem bij het opslaan aan te zetten.",
   "Changes apply to this TuneBox when you save. Raising frequency bands can lower the overall level to prevent distortion.": "Wijzigingen gelden voor deze TuneBox zodra je opslaat. Het verhogen van frequentiebanden kan het totale niveau verlagen om vervorming te voorkomen.",
   "Retro ride": "Retro ride",
-  "Calm animation · beats need the audio measurement": "Rustige animatie · voor de maat is audiometing nodig"
+  "Calm animation · beats need the audio measurement": "Rustige animatie · voor de maat is audiometing nodig",
+  "Play along": "Meespelen",
+  "PLAY ALONG": "MEESPELEN",
+  "Listen to {room} here too?": "{room} hier ook horen?",
+  "Tap Play along to hear it here too.": "Tik op Meespelen om het hier ook te horen.",
+  "Checking rooms…": "Ruimtes controleren…",
+  "TuneBox is in another group. Leave that group in Rooms first.": "TuneBox zit in een andere groep. Verlaat die groep eerst in Ruimtes.",
+  "TuneBox is playing its own music. Stop it first, then play along.": "TuneBox speelt eigen muziek. Stop die eerst en speel dan mee.",
+  "Nothing is playing in {room}. Start the music there first.": "Er speelt niets in {room}. Start daar eerst de muziek.",
+  "Playing along is not possible right now. Check Rooms.": "Meespelen lukt nu niet. Kijk in Ruimtes."
 }

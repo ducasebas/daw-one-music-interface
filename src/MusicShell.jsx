@@ -10,6 +10,7 @@ import {tr,translateFormat} from "../shared/i18n.js";
 import {listeningReasons} from "../shared/listening.js";
 import { panelProfile } from "../shared/display.js";
 import { WallControls, SleepSurface } from "./WallExperience.jsx";
+import {PlayAlong} from './PlayAlong.jsx';
 import {StartupJoin} from './StartupJoin.jsx';
 import {AudioVisualizer} from "./AudioVisualizer.jsx";
 import {GlobalUpdateProgress,useDeviceUpdates} from "./DeviceUpdates.jsx";
@@ -185,12 +186,15 @@ export function MusicShell({
   // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
   // it was brings it back. It never hides while the volume pop-up is open, and comes back for a message.
   const footerHideSeconds=Number.isInteger(prefs.footerAutoHide)?prefs.footerAutoHide:10;
-  const autoHideFooter=wall&&page==='playing'&&startupReady&&!sleeping&&footerHideSeconds>0;
+  // 3.29.1 (owner, 13 December 2026): "Kunnen we de footer laten verdwijnen bij settings pagina om het scrollen te
+  // vermijden? Met dezelfde functionaliteit om terug te krijgen zoals bij now playing." Settings opens with the player
+  // bar hidden (its space goes to the page); the same pull brings it back and it slides away again after the same idle time.
+  const autoHideFooter=wall&&(page==='playing'&&footerHideSeconds>0||page==='settings')&&startupReady&&!sleeping;
   const [footerHidden,setFooterHidden]=useState(false),footerTimer=useRef(null);
   // Restarting the idle time on a touch must not re-render the shell: a render in the middle of a volume drag
   // would disturb the slider, so only the timer is reset while the bar is already visible.
   const armFooter=useCallback(()=>{
-   clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current)return;
+   clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current||footerHideSeconds<=0)return;
    const arm=()=>{footerTimer.current=setTimeout(()=>{if(fingers.current>0||document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
   },[autoHideFooter,footerHideSeconds]);
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
@@ -213,6 +217,9 @@ export function MusicShell({
    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',reset);
    return()=>{removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);removeEventListener('blur',reset);};},[touchEnd]);
   useEffect(()=>{showFooter();return()=>clearTimeout(footerTimer.current);},[showFooter]);
+  // Settings opens without the bar; any other page (Now Playing included) opens with it, as before.
+  const lastFooterPage=useRef(page);
+  useEffect(()=>{if(autoHideFooter&&page==='settings')hideFooter();else if(lastFooterPage.current==='settings')showFooter();lastFooterPage.current=page;},[autoHideFooter,page,hideFooter,showFooter]);
   // 3.28.13 (owner): messages go to the notification tray (the bell drops in over a collapsed menu) instead of pulling
   // the player bar back. Losing the connection still shows the bar, because its status line explains it.
   useEffect(()=>{if(offline)showFooter();},[offline]);
@@ -864,7 +871,7 @@ export function MusicShell({
               <TrackText text={shown.album} kind="album"/>
               {/* 3.28.13 (owner: "Focus op muziek"): with nothing playing, Now Playing offers a way straight into music. */}
               {snapshot.mode==='music-assistant'&&shown?.id==='none'&&!spotifyActive&&!bluetoothActive&&<MusicStart onPick={c=>{if(c==='search'){go('search');return;}const view={Playlists:{kind:'playlists'},Radio:{kind:'radios'},Favorieten:{kind:'tracks',favorite:true},Albums:{kind:'albums'}}[c];setLiveViews(v=>({...v,library:view}));setCategory(c);go('library');}}/>}
-              {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')}/>}
+              {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')} controlToken={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>}
               {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
             </div>
             <aside>
@@ -911,7 +918,9 @@ export function MusicShell({
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
       {autoHideFooter&&!footerHidden&&<button className="m2-footer-hide m2-edge-pull" data-direction="down" aria-label={tr("Hide player controls")} onClick={hideFooter}><Icon name="chevron" size={30}/></button>}
       {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
-      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
+      {/* 3.29.1: with the player bar hidden on Settings, Now Playing stays one tap away next to the pull. */}
+      {autoHideFooter&&footerHidden&&page==='settings'&&<button className="m2-settings-return" aria-label={tr("Open Nu spelen")} onClick={()=>go("playing")}><Icon name="back" size={22}/><span>{tr('Now Playing')}</span></button>}
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} aria-hidden={autoHideFooter&&footerHidden||undefined} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"
@@ -1046,8 +1055,10 @@ function useBluetoothArtwork(track){
 }
 
 /** 3.28.11: selecting a group only controls it; say when this TuneBox is not playing along, and why. */
-function ListeningNote({listening,onRooms}){
- return <p className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span><button onClick={onRooms}>{tr('Rooms')}</button></p>;
+// 3.29.1: a compatible room gets a real "Play along" button instead of only a pointer to Rooms.
+function ListeningNote({listening,onRooms,controlToken,onSnapshot,onUnlock}){
+ const canJoin=listening.reason==='not-joined';
+ return <div className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(canJoin?'Tap Play along to hear it here too.':listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span>{canJoin?<PlayAlong controlToken={controlToken} onSnapshot={onSnapshot} onRooms={onRooms} onUnlock={onUnlock}/>:<button onClick={onRooms}>{tr('Rooms')}</button>}</div>;
 }
 /** 3.28.13: quick ways into the music when nothing is playing. */
 function MusicStart({onPick}){

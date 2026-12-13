@@ -1,0 +1,43 @@
+/* 3.29.1 (owner, 13 December 2026): "Maak tekst groter en de header en de footer ook een slag." One step larger on
+   the wall panel only; header and footer keep their heights (112 px / 178 px), so no content moves under them. */
+main.music2[data-panel="wall-16-10"] .m2-header nav button{font-size:20px!important;gap:4px;white-space:nowrap!important;padding-inline:10px!important}
+main.music2[data-panel="wall-16-10"] .m2-header nav button svg.tb-icon{width:46px!important;height:46px!important}
+main.music2[data-panel="wall-16-10"] .m2-header .m2-brand{font-size:27px!important}
+main.music2[data-panel="wall-16-10"] .m2-header .header-clock{font-size:31px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button:not(.m2-play) svg.tb-icon{width:42px!important;height:42px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-play{width:116px!important;height:116px!important;min-width:116px!important;min-height:116px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-play svg.tb-icon{width:52px!important;height:52px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-current svg.tb-icon{width:28px!important;height:28px!important}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-current strong{font-size:27px!important}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-current span,main.music2[data-panel="wall-16-10"] .m2-player .m2-current small{font-size:22px!important}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-player-status{font-size:23px}
+/* Now Playing text */
+main.music2[data-panel="wall-16-10"] .m2-track .track-title{font-size:42px!important}
+main.music2[data-panel="wall-16-10"] .m2-track .track-artist,main.music2[data-panel="wall-16-10"] .m2-track .track-album{font-size:26px!important}
+main.music2[data-panel="wall-16-10"] .m2-track .m2-times{font-size:22px!important}
+main.music2[data-panel="wall-16-10"] .m2-track .np-source-row{font-size:22px}
+/* Browsing and lists */
+main.music2[data-panel="wall-16-10"] .m2-filters button{font-size:20px!important}
+main.music2[data-panel="wall-16-10"] .m2-card strong{font-size:22px!important}
+main.music2[data-panel="wall-16-10"] .m2-card small{font-size:18px!important}
+main.music2[data-panel="wall-16-10"] .m2-list strong,main.music2[data-panel="wall-16-10"] .m2-queue-row strong{font-size:22px!important}
+main.music2[data-panel="wall-16-10"] .m2-list small,main.music2[data-panel="wall-16-10"] .m2-queue-row small{font-size:18px!important}
+/* Settings text */
+main.music2[data-panel="wall-16-10"] .settings-page-hint{font-size:22px}
+main.music2[data-panel="wall-16-10"] .hub-fields>label,main.music2[data-panel="wall-16-10"] .range-setting,main.music2[data-panel="wall-16-10"] .simple-sound-slider{font-size:23px}
+main.music2[data-panel="wall-16-10"] .hub-fields small,main.music2[data-panel="wall-16-10"] .simple-sound-slider small,main.music2[data-panel="wall-16-10"] .hub-hint,main.music2[data-panel="wall-16-10"] .calibration-note{font-size:20px}
+main.music2[data-panel="wall-16-10"] .hub-edit-guard>.hub-section>h3,main.music2[data-panel="wall-16-10"] .settings-page-heading h3{font-size:30px}
+
+/* Settings topic strip (owner: "visueel niet helemaal goed"): one line per topic, all centred, equal height, no
+   band behind the strip, a clear selected pill, and sideways scrolling only when the topics do not fit. */
+main.music2 .settings-hub-v2>.hub-section-links{background:transparent!important;box-shadow:none!important;gap:10px!important;padding:2px 0 6px!important;scroll-snap-type:x proximity;scrollbar-width:none}
+main.music2 .settings-hub-v2>.hub-section-links::-webkit-scrollbar{display:none}
+main.music2 .settings-hub-v2>.hub-section-links>button{flex:1 0 auto!important;min-width:max-content!important;white-space:nowrap!important;justify-content:center!important;text-align:center!important;min-height:60px!important;padding:0 22px!important;border-radius:30px!important;font-size:21px!important;line-height:1!important;box-shadow:none!important;transform:none!important;scroll-snap-align:start}
+main.music2 .settings-hub-v2>.hub-section-links>button[aria-pressed="true"],main.music2 .settings-hub-v2>.hub-section-links>button[aria-current]{background:color-mix(in srgb,var(--accent,#c5a36b) 22%,transparent)!important;border-color:var(--accent,#c5a36b)!important;color:var(--accent,#c5a36b)!important;font-weight:600}
+/* The larger clock widens the status group; keep page actions such as Restore defaults clear of it. */
+main.music2[data-panel="wall-16-10"].compact-header .settings-hub-v2>.hub-heading{padding-right:410px!important}
+/* Settings without the player bar: the page takes the bar's row; only a small pull stays at the bottom edge. */
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer=hidden]>.m2-player{position:absolute;left:24px;right:24px;bottom:0}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer=hidden]>.m2-content{grid-row-end:-1}
+main.music2[data-panel="wall-16-10"][data-page="settings"] .m2-footer-pull{height:40px;padding:0 0 4px;left:50%;right:auto;width:200px;transform:translateX(-50%)}
+main.music2 .m2-settings-return{position:absolute;bottom:4px;left:calc(50% + 116px);z-index:36;display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px!important;padding:0 16px;border-radius:20px;font-size:19px;color:var(--accent,#c5a36b);background:color-mix(in srgb,var(--surface,#1b1f22) 80%,transparent);border:1px solid var(--divider,#333)}

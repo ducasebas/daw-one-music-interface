@@ -13,7 +13,7 @@ for(const headerAutoHide of [false,true])test(`transparent spacious ${headerAuto
   const style=await header.evaluate(n=>{const s=getComputedStyle(n);return {height:n.getBoundingClientRect().height,background:s.backgroundColor,filter:s.backdropFilter};});expect(style.height).toBe(112);expect(style.background).toBe('rgba(0, 0, 0, 0)');expect(style.filter).toBe('none');
   const box=await header.boundingBox(),shell=await root.boundingBox();expect(box.x).toBeCloseTo(shell.x,0);expect(box.width).toBeCloseTo(shell.width,0);
   const buttons=header.locator(':scope>nav>button');await expect(buttons).toHaveCount(6);let previous=-Infinity;
-  for(const button of await buttons.all()){const b=await button.boundingBox();expect(b.height).toBeGreaterThanOrEqual(96);expect(b.x).toBeGreaterThanOrEqual(previous-1);expect(b.x+b.width).toBeLessThanOrEqual(box.x+box.width);previous=b.x+b.width;const icon=await button.locator('.tb-icon').boundingBox();expect(icon.width).toBe(42);}
+  for(const button of await buttons.all()){const b=await button.boundingBox();expect(b.height).toBeGreaterThanOrEqual(96);expect(b.x).toBeGreaterThanOrEqual(previous-1);expect(b.x+b.width).toBeLessThanOrEqual(box.x+box.width);previous=b.x+b.width;const icon=await button.locator('.tb-icon').boundingBox();expect(icon.width).toBe(46);}
   const nav=await header.locator(':scope>nav').boundingBox(),clock=await header.locator('.header-clock').boundingBox();expect(nav.x+nav.width).toBeLessThanOrEqual(clock.x+1);
   const end=await header.locator(':scope>button').last().boundingBox();expect(end.x+end.width).toBeLessThanOrEqual(box.x+box.width+1);
  }
