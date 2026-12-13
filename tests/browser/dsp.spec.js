@@ -10,7 +10,7 @@ async function fixture(page,on=0,labels=true){
  let controls=[{id:22,name:'Equalizer',min:0,max:1,value:off,type:'ENUMERATED',...(labels?{options:[{value:on,label:'On'},{value:off,label:'Off'}]}:{})},{id:5,name:'00020 Hz',min:-15,max:15,value:-2,type:'INTEGER'},{id:6,name:'Channel Left Gain',min:-110,max:0,value:-3,type:'INTEGER'},{id:7,name:'Channel Right Gain',min:-110,max:0,value:-3,type:'INTEGER'}];
  const status=()=>({supported:true,card:'LouderRaspberry',controls,faults:[]});
  await page.route('**/api/device',async route=>{const body=route.request().postDataJSON();if(body.command==='dsp')return route.fulfill({json:status()});if(body.command==='dsp-set'){calls.push(body.args.controls);controls=controls.map(c=>({...c,value:body.args.controls.find(x=>x.id===c.id)?.value??c.value}));return route.fulfill({json:{saved:true,...status()}});}return route.continue();});
- await page.goto(url);await chooseSettingsSection(page,'Audio',{open:true});await page.getByText('Advanced: all amplifier controls',{exact:true}).click();
+ await page.goto(url);await chooseSettingsSection(page,'Equalizer',{open:true});
  return {calls,off,on,controls:()=>controls};
 }
 for(const on of [0,1])test(`equalizer follows ALSA labels with On=${on}; presets preview, cancel and save correctly`,async({page})=>{

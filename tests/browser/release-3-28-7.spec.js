@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {release} from '../../shared/release.js';
 // 3.28.7 (owner, 7 December 2026): footer "i" with playback information, Visual effects on Now Playing, a see-through
 // volume pop-up by default, settings as sub-pages with a collapsible category drawer, and a calm track radio pop-up.
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
@@ -16,10 +17,11 @@ test('the footer i shows source, quality, output, volume, queue and software, re
  await page.getByRole('button',{name:'Playback information',exact:true}).click();
  const sheet=page.getByRole('dialog',{name:'Playback information'});await expect(sheet).toBeVisible();
  for(const label of ['Source','Source quality','Output','Automatic sound (DSP)','Volume','Software'])await expect(sheet.locator('dt',{hasText:label}).first()).toBeVisible();
- await expect(sheet).toContainText('Simulation');await expect(sheet).toContainText('GUI 3.28');
+ await expect(sheet).toContainText('Simulation');await expect(sheet).toContainText(release.label);
  await sheet.getByRole('button',{name:'Close',exact:true}).click();await expect(sheet).toHaveCount(0);
 });
 test('Visual effects runs a light show behind Now Playing, finds beats in the PCM measurement and stops when switched off',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});
  let n=0;await page.route('**/api/audio?watch=1*',r=>{n++;const kick=n%6===0;return r.fulfill({json:{enabled:true,configured:true,source:'squeezelite-pcm',simulated:false,status:'pcm',measurement:{channels:[{rmsDb:-12,peakDb:-6},{rmsDb:-12,peakDb:-6}],bandsDb:Array.from({length:32},(_,i)=>i<9?(kick?-8:-38):-40),silent:false,capturedAt:Date.now(),sourceUpdatedAt:Date.now()}}});});
  await setup(page);
  const fx=page.getByRole('button',{name:'Visual effects',exact:true});await fx.click();await expect(fx).toHaveAttribute('aria-pressed','true');
@@ -32,6 +34,7 @@ test('Visual effects runs a light show behind Now Playing, finds beats in the PC
  await fx.click();await expect(layer).toHaveCount(0);
 });
 test('without a PCM measurement Visual effects says beats need the audio measurement',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await page.route('**/api/audio?watch=1*',r=>r.fulfill({json:{enabled:false,configured:false,status:'not-configured',measurement:null}}));
  await setup(page,{nowPlayingEffects:true});
  await expect(page.locator('.visual-effects')).toBeVisible();await expect(page.locator('.visual-effects-label')).toContainText('beats need the audio measurement');

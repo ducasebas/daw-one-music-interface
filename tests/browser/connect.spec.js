@@ -45,8 +45,12 @@ test('calibration upload accepts a real microphone text format and stays device-
  const file=page.getByLabel('Microphone calibration file',{exact:true});await file.setInputFiles({name:'700-1234_90deg.txt',mimeType:'text/plain',buffer:Buffer.from('"Sens Factor =-0.7dB, SERNO: 7001234"\n20 0\n1000 1\n20000 -1\n')});
  await expect(page.getByRole('button',{name:'Remove calibration curve',exact:true})).toBeVisible();await page.getByRole('button',{name:'Save room profile',exact:true}).click();
  expect((await(await page.request.get('/api/measurement/profile')).json()).calibration).toEqual([[20,0],[1000,1],[20000,-1]]);
- await page.goto(url);await chooseSettingsSection(page,'Room measurement',{open:true});await page.getByRole('button',{name:'Microphone',exact:true}).click();await expect(page.getByLabel('Microphone calibration file',{exact:true})).toBeDisabled();
- await expect(page.getByText('Open TuneBox on your computer to upload the calibration file. The curve is saved on TuneBox and appears here.',{exact:true})).toBeVisible();
+ await page.goto(url);await chooseSettingsSection(page,'Room measurement',{open:true});await page.getByRole('button',{name:'Microphone',exact:true}).click();
+ const calibration=page.getByRole('region',{name:'Microphone calibration',exact:true});await expect(calibration.locator('input[type=file]')).toHaveCount(0);
+ await expect(calibration).toContainText('Open the TuneBox web interface on a computer to upload the file, then reload it here.');
+ await calibration.getByRole('button',{name:'Reload calibration file',exact:true}).click();
+ await expect(calibration.getByRole('status')).toHaveText('Calibration curve loaded. Use the file for this microphone serial number and orientation.');
+ expect((await(await page.request.get('/api/measurement/profile')).json()).calibration).toEqual([[20,0],[1000,1],[20000,-1]]);
 });
 test('Bluetooth pairing is an owned code confirmation and never unmutes automatically',async({page})=>{
  const sessionId='f'.repeat(8)+'-ffff-ffff-ffff-'+ 'f'.repeat(12),state=await live(page,{bluetooth:{supported:true,active:true,sessionId,phase:'active',available:true,volume:0,limit:40,devices:[{name:'My phone',connected:true}],pairing:{nonce:'a'.repeat(32),code:'123456',name:'My phone'}}}),writes=[];

@@ -7,6 +7,8 @@ test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function emit(page,state){await page.evaluate(v=>window.tbState.onmessage({data:JSON.stringify(v)}),state);}
 async function fixture(page,{connected=true,muteLevel=2}={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
+ // Do not inherit a preceding journey's fixed header or effects preference.
+ await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
  const prefs=await(await page.request.get('/api/preferences')).json();
  await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:prefs.revision,patch:{setupCompleted:true,language:'en',prefs:{...prefs.prefs,startupAnimation:'off',visualizer:'off',muteVolume:muteLevel,volumePopupMs:6000}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
@@ -79,7 +81,7 @@ test('mute shows a smooth descent to 2%; unmute restores the old level and a fre
 test('Playback exposes a persistent mute-level slider with 2% defaults and a 0% silence option',async({page})=>{
  const token=(await(await page.request.get('/api/updates')).json()).controlToken;
  await page.request.post('/api/reset',{headers:{'X-TuneBox-Control':token},data:{kind:'preferences',confirmed:true}});
- await page.goto(url);await chooseSettingsSection(page,'Playback',{open:true});const level=page.getByRole('slider',{name:'Muted volume',exact:true});
+ await page.goto(url);await chooseSettingsSection(page,'Volume',{open:true});const level=page.getByRole('slider',{name:'Muted volume',exact:true});
  await expect(level).toHaveValue('2');await level.fill('7');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();
  expect((await(await page.request.get('/api/preferences')).json()).prefs.muteVolume).toBe(7);
  await level.fill('0');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();expect((await(await page.request.get('/api/preferences')).json()).prefs.muteVolume).toBe(0);

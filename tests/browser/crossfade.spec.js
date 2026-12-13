@@ -28,7 +28,7 @@ test('the global Music Assistant crossfade is offered with its type and length, 
  // Smart: Music Assistant picks the length, so no slider.
  const type=page.getByLabel('Crossfade type',{exact:true});await expect(type).toHaveValue('smart_crossfade');
  await expect(page.getByLabel('Crossfade length',{exact:true})).toHaveCount(0);await expect(page.locator('.crossfade-setting')).toContainText('chooses the length per transition');
- await type.selectOption('standard_crossfade');expect(posts.at(-1)).toMatchObject({enabled:true,mode:'standard_crossfade'});
+ await type.selectOption('standard_crossfade');await expect.poll(()=>posts.at(-1)).toMatchObject({enabled:true,mode:'standard_crossfade'});
  const length=page.getByLabel('Crossfade length',{exact:true});await expect(length).toBeVisible();await expect(length).toHaveAttribute('max','15');
  await box.click();await expect(box).not.toBeChecked();expect(posts.at(-1)).toEqual({enabled:false,seconds:1});await expect(page.getByRole('status').filter({hasText:'Crossfade off'})).toBeVisible();
 });

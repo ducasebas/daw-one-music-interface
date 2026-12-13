@@ -2,6 +2,12 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.0 SETTINGS — approved
+
+Candidate `2026.12.12-settings.1`, cache 117, based on main 3.28.13 (`1d2674a`). Includes deliberate slider gestures, 29 clearer settings pages, fixed navigation/save rows and guided room/microphone calibration; an original retro road behind ordinary Now Playing (no separate full-screen mode), measured beat timing and bounded drawing; and the input-lock repair for overlapping preparation/shutdown overlays. Existing local volume, sound readback, automatic-sound make-up, disabled/suspended PCM policy, complete installer and accepted 3.28.3 host/progress baselines are preserved. The complete package takes the light path with no host changes. [Settings scope](settings-pages.md) · [Settings validation](settings-pages-validation.md) · [Retro scope](retro-party-effects.md) · [Retro validation](retro-party-effects-validation.md).
+
+Approval, 13 December 2026: after the completed local changes, validation results and preview were presented, the owner wrote "Push alles". This authorizes this complete 3.29.0 review branch, required GitHub CI and fixes within scope, merge and signed preview publication after all configured checks pass. It does not authorize live hardware experiments or enabling PCM capture, PD negotiation or a louder volume automatically. Physical Pi acceptance remains separate. Local source before the approval record: `bb9102cbd0842131dae07518a182f5b560878bc7` (including settings commit `79b3be6`). Review/main CI and publication are pending.
+
 
 ## GUI 3.28.13 RECOVERY — approved
 

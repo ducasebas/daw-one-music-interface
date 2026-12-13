@@ -1,3 +1,4 @@
+import {SettingRange} from './SettingRange.jsx';
 import {tr} from "../shared/i18n.js";
 import { useTemperatureDisplay } from "./useTemperatureDisplay.js";
 import React, { useState, useEffect } from "react";
@@ -169,9 +170,9 @@ export function BootPanel({ snapshot, onSnapshot, offline = false }) {
               </select>
             </label>
             <label>{tr("Startvolume ")}{tr(draft.volume)}%
-              <input
+              <SettingRange
                 aria-label={tr("Radio startvolume")}
-                type="range"
+
                 min="0"
                 max="40"
                 disabled={live || offline}

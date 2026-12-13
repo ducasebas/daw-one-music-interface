@@ -3,10 +3,11 @@ import {createPortal} from 'react-dom';
 import {tr} from '../shared/i18n.js';
 import {preparationSteps,preparationTiming} from '../shared/device-preparation.js';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
+import {holdAppInput} from './app-inert.js';
 export function DevicePreparation({state}){
   const updates=useDeviceUpdates(),[dismissed,setDismissed]=useState(null),root=useRef(null);
   const active=state?.phase==='working'||state?.phase==='queued'&&state.action==='reboot'&&dismissed!==state.id;
-  useEffect(()=>{if(!active)return;const app=document.getElementById('root'),before=app?.inert;if(app)app.inert=true;root.current?.focus();return()=>{if(app)app.inert=before;};},[active,state?.id]);
+  useEffect(()=>{if(!active)return;const release=holdAppInput(document.getElementById('root'));root.current?.focus();return release;},[active,state?.id]);
   useEffect(()=>{
     if(!active||state.step!=='dimming'||!updates?.info?.controlToken||document.hidden)return;
     let cancelled=false;const timer=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{

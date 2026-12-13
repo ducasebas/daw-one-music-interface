@@ -5,8 +5,7 @@ test.use({viewport:{width:1280,height:800}});
 const shot=async(page,name)=>{if(process.env.TUNEBOX_SHOTS)await page.screenshot({path:process.env.TUNEBOX_SHOTS+'/'+name+'.png'});};
 async function openBluetooth(page,state){
  await page.route('**/api/bluetooth',route=>route.fulfill({json:state}));
- await page.goto(url);await chooseSettingsSection(page,'Connections',{open:true});
- await page.locator('.hub-section[data-section="connections"] .hub-tabs').getByRole('button',{name:'Bluetooth',exact:true}).click();
+ await page.goto(url);await chooseSettingsSection(page,'Bluetooth',{open:true});
 }
 test('Bluetooth explains the setup steps until a device is connected',async({page})=>{
  await openBluetooth(page,{supported:true,active:false,phase:'off',devices:[]});

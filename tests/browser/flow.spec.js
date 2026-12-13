@@ -22,9 +22,10 @@ test('floating widgets, larger track text and default clock fit the wall without
  await page.screenshot({path:'test-results/flow-now-playing.png'});
 });
 test('display choices save and restore without resetting speaker gain or playback volume',async({page})=>{
- await configure(page);await page.goto(url);await chooseSettingsSection(page,'Display',{open:true});
+ await configure(page);await page.goto(url);await chooseSettingsSection(page,'Now Playing',{open:true});
  await page.getByRole('combobox',{name:'Graphics',exact:true}).selectOption('smooth');
  await page.getByLabel('Clock in the header',{exact:true}).uncheck();
+ await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved=true]')).toBeVisible();await chooseSettingsSection(page,'Visualizer');
  await page.getByRole('slider',{name:'Visualizer sensitivity',exact:true}).fill('6');
  await page.getByRole('combobox',{name:'Meter response',exact:true}).selectOption('quick');
  await page.getByRole('button',{name:'Save',exact:true}).click();

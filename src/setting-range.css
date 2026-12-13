@@ -1,0 +1,6 @@
+/* Vertical panning belongs to the page. Horizontal adjustment belongs to the slider. */
+.setting-range-control{display:block!important;position:relative;width:100%;min-width:0;line-height:0;touch-action:pan-y}
+input.setting-range{display:block;touch-action:pan-y!important;pointer-events:none;user-select:none;-webkit-user-select:none;box-sizing:border-box;width:100%;margin:0}
+.setting-range-gesture{position:absolute;inset:0;z-index:1;touch-action:pan-y!important;cursor:ew-resize}
+input.setting-range:disabled{cursor:default}
+input.setting-range:focus-visible{outline:3px solid var(--accent,#c8a56c);outline-offset:3px;border-radius:12px}
