@@ -144,6 +144,14 @@ test('five deliberate music searches persist, can be reused and can be cleared w
  await keyboard.getByRole('button',{name:'Search for ambient',exact:true}).click();await expect(keyboard.getByLabel('Keyboard entry',{exact:true})).toHaveValue('ambient');await expect.poll(()=>f.queries.at(-1)?.q).toBe('ambient');await expect(keyboard).toBeVisible();
  await keyboard.getByLabel('Keyboard entry',{exact:true}).fill('');await keyboard.getByRole('button',{name:'Clear recent searches',exact:true}).click();await expect(keyboard.getByRole('group',{name:'Recent searches',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>localStorage.getItem('tunebox.search-history.v1'))).toBeNull();
 });
+test('3.29.2: fast typing redraws only the keyboard and asks once for the word that was typed',async({page})=>{
+ const f=await fixture(page);await nav(page,'Search').click();const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true});await expect(keyboard).toBeVisible();
+ const before=f.queries.length;for(const k of 'miles')await keyboard.locator('.tk-panel button.tk-key').filter({hasText:new RegExp('^'+k+'$')}).first().dispatchEvent('pointerdown',{button:0,pointerId:1,isPrimary:true});
+ await expect(keyboard.getByLabel('Keyboard entry',{exact:true})).toHaveValue('miles');
+ await expect.poll(()=>f.queries.slice(before).filter(q=>q.q).map(q=>q.q)).toEqual(['miles']);
+ const first=keyboard.getByRole('region',{name:'Music suggestions',exact:true}).getByRole('button').first();await expect(first).toBeEnabled();
+ await page.keyboard.press('Escape');await expect(page.getByRole('textbox',{name:'Search music',exact:true})).toHaveValue('miles');
+});
 test('stale suggestions cannot play while the new query waits and every single volume tap is one percent',async({page})=>{
  const f=await fixture(page);await nav(page,'Search').click();const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true}),input=keyboard.getByLabel('Keyboard entry',{exact:true});await input.fill('first');const first=keyboard.getByRole('region',{name:'Music suggestions',exact:true}).getByRole('button').first();await expect(first).toBeEnabled();
  let finish;const gate=new Promise(r=>finish=r);f.library=async p=>{await gate;return {items:f.items.map(item=>({...item,name:'New result '+item.id})),hasMore:false,limit:12};};

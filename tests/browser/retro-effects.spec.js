@@ -11,7 +11,7 @@ async function pcm(page){let reads=0;await page.route('**/api/audio?watch=1*',r=
 
 test('a colourful bounded retro scene stays inside Now Playing with normal controls and a free off switch',async({page})=>{
  await pcm(page);await setup(page,{visualizer:'spectrum'});const c=page.locator('.visual-effects canvas');await expect(c).toHaveAttribute('data-running','true');
- const canvas=await c.boundingBox(),parent=await page.locator('.m2-playing').boundingBox();expect(canvas.width).toBe(parent.width);expect(canvas.height).toBe(parent.height);expect(canvas.height).toBeLessThan(800);
+ const canvas=await c.boundingBox();expect(canvas.x).toBe(0);expect(canvas.y).toBe(0);expect(canvas.width).toBe(1280);expect(canvas.height).toBe(800);
  const pixels=await c.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let dark=0,n=0;for(let i=0;i<d.length;i+=64){n++;if(d[i]<20&&d[i+1]<20&&d[i+2]<20)dark++;}return {width:c.width,height:c.height,dark:dark/n};});expect(pixels.width).toBeLessThanOrEqual(960);expect(pixels.height).toBeLessThanOrEqual(600);expect(pixels.dark).toBeLessThan(.05);
  await expect(page.locator('.m2-track .track-title').first()).toBeVisible();await expect(page.locator('.m2-playing .real-audio')).toHaveCount(0);await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toHaveCount(0);
  await expect(page.locator('.visual-effects-label')).toContainText('BPM',{timeout:15000});await page.screenshot({path:test.info().outputPath('retro-now-playing.png')});

@@ -1,0 +1,56 @@
+/* 3.29.2 (owner, 15 December 2026): "Header en footer nog groter en dikkere lijnen, en swipen over de hele breedte
+   beschikbaar maken." Wall panel only: header 112 -> 124 px, player bar 178 -> 196 px, thicker icon strokes and
+   dividers, and every bar pull spans the full width. */
+main.music2[data-panel="wall-16-10"]{--bar-head:124px;--bar-foot:196px;--footer-hide-bottom:204px}
+main.music2[data-panel="wall-16-10"]:not(.compact-header):not([data-header-layout="overlay"]){grid-template-rows:var(--bar-head) 48px minmax(0,1fr) var(--bar-foot)!important}
+main.music2[data-panel="wall-16-10"].clean-browse:not(.compact-header):not([data-header-layout="overlay"]),main.music2[data-panel="wall-16-10"].immersive-settings:not(.compact-header):not([data-header-layout="overlay"]){grid-template-rows:var(--bar-head) minmax(0,1fr) var(--bar-foot)!important}
+main.music2[data-panel="wall-16-10"].compact-header{grid-template-rows:0 minmax(0,1fr) var(--bar-foot)!important}
+main.music2[data-panel="wall-16-10"][data-header-layout=overlay]{grid-template-rows:0 48px minmax(0,1fr) var(--bar-foot)!important}
+main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header{height:var(--bar-head)!important;min-height:var(--bar-head)!important;border-bottom:2px solid var(--divider)}
+main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull,main.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:var(--bar-head)}
+
+/* Thicker lines: icons in both bars and the divider above the player bar. */
+main.music2[data-panel="wall-16-10"]>.m2-header,main.music2[data-panel="wall-16-10"] .m2-player{--icon-stroke:2.4}
+main.music2[data-panel="wall-16-10"] .m2-player{height:var(--bar-foot)!important;border-top:3px solid var(--divider)!important}
+main.music2[data-panel="wall-16-10"] .m2-header nav button svg.tb-icon{width:50px!important;height:50px!important}
+main.music2[data-panel="wall-16-10"] .m2-header nav button{font-weight:500}
+
+/* Player bar: larger controls in the taller bar. */
+main.music2[data-panel="wall-16-10"] .m2-player button:not(.m2-play) svg.tb-icon{width:48px!important;height:48px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-play{width:128px!important;height:128px!important;min-width:128px!important;min-height:128px!important;border-width:3px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-play svg.tb-icon{width:58px!important;height:58px!important}
+main.music2[data-panel="wall-16-10"] .m2-player button.m2-current svg.tb-icon{width:30px!important;height:30px!important}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-current strong{font-size:29px!important}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-current span,main.music2[data-panel="wall-16-10"] .m2-player .m2-current small{font-size:23px!important}
+
+/* Full-width swipe: the top catch is taller, and on Settings the bottom pull spans the width as a low strip. */
+main.music2[data-panel="wall-16-10"] .m2-header-catch{height:96px}
+main.music2[data-panel="wall-16-10"] .m2-footer-pull{height:var(--bar-foot)}
+main.music2[data-panel="wall-16-10"][data-page="settings"] .m2-footer-pull{left:0!important;right:0!important;width:auto!important;transform:none!important;height:52px!important;padding:0 0 6px!important}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer=hidden] .settings-hub-v2{padding-bottom:52px}
+main.music2[data-panel="wall-16-10"] .m2-settings-return{left:24px!important;bottom:6px!important;z-index:37}
+
+/* Search: keystrokes no longer dim or shuffle the suggestions; the "Searching" note floats instead of adding a row. */
+.tk .keyboard-suggestions{position:relative}
+.tk .keyboard-suggestions>.keyboard-updating{position:absolute;right:6px;bottom:6px;z-index:2;margin:0;padding:6px 14px;border-radius:999px;font-size:16px;background:var(--panel,#171b1d);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;animation:tk-updating-in .2s ease-out .25s both}
+.tk .keyboard-suggestions>button{transition:opacity .12s ease-out}
+.tk .keyboard-suggestions>button:disabled{opacity:.55;transition:opacity .2s ease-in .3s}
+@keyframes tk-updating-in{from{opacity:0}to{opacity:1}}
+
+/* The larger play button needs a slightly wider transport column; the bar never widens the page. */
+main.music2[data-panel="wall-16-10"]>.m2-player{min-width:0;max-width:100%}
+main.music2[data-panel="wall-16-10"]:not([data-page="playing"]) .m2-player:not(:has(>.m2-mute)){grid-template-columns:minmax(200px,1fr) 300px auto}
+main.music2[data-panel="wall-16-10"]:not([data-page="playing"]) .m2-player[data-wall-volume]>.m2-transport{flex-basis:300px}
+
+/* Keyboard (owner: "Toetsenbord letters groter"): larger letters on every key. */
+.tk .tk-keys .keyboard-row .tk-key{font-size:34px}
+.tk .tk-keys .keyboard-row .tk-key.tk-fn,.tk .tk-keys .keyboard-row .tk-key.tk-done{font-size:25px}
+.tk .tk-keys .keyboard-row .tk-key.keyboard-space{font-size:22px}
+.tk .tk-keys.numeric-keys .keyboard-row .tk-key{font-size:38px}
+.tk .tk-key[data-preview]::before{font-size:40px}
+
+/* Now Playing appeared twice on the Settings overview (owner: "Now playing staat dubbel en te kleine tekst"): the
+   heading link stays there; the bottom button only shows on settings pages. Both read larger. */
+main.music2[data-panel="wall-16-10"]:has(.settings-hub-v2.settings-overview) .m2-settings-return{display:none}
+main.music2[data-panel="wall-16-10"] .m2-settings-return{font-size:22px;height:46px;min-height:46px!important;padding:0 18px}
+main.music2[data-panel="wall-16-10"] .settings-hub-v2 .hub-back{font-size:22px}

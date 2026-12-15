@@ -6,6 +6,8 @@ import {searchHistoryKey,readSearchHistory,rememberSearch} from './search-histor
 import { Artwork } from "./Artwork.jsx";
 import { Icon } from "./Icon.jsx";
 import {KeyboardField} from "./TouchKeyboard.jsx";
+// 3.29.2: the touch keyboard already waits for a typing pause, so the request follows almost at once.
+const searchTypingMs=260,searchTouchSettleMs=40;
 import {Modal} from "./Modal.jsx";
 import {panelProfile} from "../shared/display.js";
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
@@ -130,7 +132,7 @@ export function LiveLibrary({
           if (id === generation.current) setLoading(false);
         }
       },
-      searching ? searchDebounceMs : 0,
+      searching ? (touch ? searchTouchSettleMs : searchDebounceMs) : 0,
     );
     return () => {
       // A newer keystroke cancels the pending timer and any request still in flight.
@@ -237,7 +239,7 @@ export function LiveLibrary({
             ← {parent.name}
           </button>
         ) : view === "search" ? (
-          touch ? <div className="live-search-field"><KeyboardField key={keyboardCycle} label="Search music" value={q} onChange={value=>change({q:value,offset:0})} maxLength={120} autoOpen suggestions={term?result.items:[]} suggestionsLoading={!!term&&(loading||result.context!==context)} suggestionsMinimum={searchMinimum} recentSearches={recent} onCommit={saveRecent} onClearHistory={clearRecent} onSuggestion={item=>["artist","album","playlist"].includes(item.type)?open(item):play(item,"replace")}/><button onClick={()=>{change({q:'',offset:0});setKeyboardCycle(v=>v+1);}}>{tr('New search')}</button></div> : <label className="live-search-input">
+          touch ? <div className="live-search-field"><KeyboardField key={keyboardCycle} label="Search music" value={q} onChange={value=>change({q:value,offset:0})} commitDelay={searchTypingMs} maxLength={120} autoOpen suggestions={term?result.items:[]} suggestionsLoading={!!term&&(loading||result.context!==context)} suggestionsMinimum={searchMinimum} recentSearches={recent} onCommit={saveRecent} onClearHistory={clearRecent} onSuggestion={item=>["artist","album","playlist"].includes(item.type)?open(item):play(item,"replace")}/><button onClick={()=>{change({q:'',offset:0});setKeyboardCycle(v=>v+1);}}>{tr('New search')}</button></div> : <label className="live-search-input">
             <Icon name="search" />
             <input
               aria-label={tr("Zoek echte muziek")}
