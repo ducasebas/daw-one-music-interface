@@ -6,3 +6,7 @@
 .music2[data-retro-effects] .m2-track{color:#fff;text-shadow:0 2px 6px #191037;background:linear-gradient(90deg,#281c48e6,#281c4894 70%,#281c4800);border-radius:18px;padding:14px 20px}
 .music2[data-retro-effects] .m2-track :is(.track-artist,.track-album){color:#f2eaf9}
 @media(max-height:550px){.music2[data-retro-effects] .visual-effects>.visual-effects-label{font-size:16px}}
+/* 3.29.4 (owner, 15 December 2026: "Nu is dat paarse kader weer niet uitgelijnd met de album art"): in the clean look the
+   panel shares the cover's row, so its top and bottom line up with the album art; the effect buttons sit underneath. */
+.music2[data-retro-effects][data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets))>:is(.real-artwork,.m2-cover){grid-row:1;align-self:start}
+.music2[data-retro-effects][data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets))>.m2-track{align-self:stretch;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}

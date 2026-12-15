@@ -23,7 +23,7 @@ import { BuildBadge } from "./BuildBadge.jsx";
 import { TouchVolume, useVolumeRequests } from "./TouchVolume.jsx";
 import {createBrowseMemory} from './browse-memory.js';
 import {controlVolumeLimit,muteFadeMs} from '../shared/volume.js';
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { saveSetupPreferences } from "./setup-api.js";
 const headerHideMs = 6000;
 const restArmMs = 500;
@@ -85,6 +85,7 @@ function Cover({ index = 0, small = false }) {
   );
 }
 import {useFooterFlip} from './footer-flip.js';
+import {useLayoutFlip} from './layout-flip.js';
 import {edgeDrag,startsOnControl} from './edge-drag.js';
 import {FooterInfo} from './FooterInfo.jsx';
 import {postNotice,clearNotice} from './notice-bus.js';
@@ -200,6 +201,14 @@ export function MusicShell({
   const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
   },[armFooter]);
   const hideFooter=useCallback(()=>{clearTimeout(footerTimer.current);setFooterHidden(true);},[]);
+  // 3.29.4 (owner: "de pijl op header en footer bewegen niet mee met in en uitklappen"): once the bar has slid, the shell
+  // carries data-footer-moved, so every arrow that appears glides from the other arrow's place (the first one after a
+  // start keeps its calm fade-in). It stays set: removing it would replay the fade-in on the arrow already in place. Set
+  // on the element directly: a re-render here could disturb a volume drag that starts right after the bar returns.
+  const footerWas=useRef(footerHidden);
+  useLayoutEffect(()=>{
+   if(footerWas.current===footerHidden)return;footerWas.current=footerHidden;const shell=document.querySelector('main.music2');if(shell)shell.dataset.footerMoved='';
+  },[footerHidden]);
   const headerBar=useCallback(()=>document.querySelector('.music2 > .m2-header'),[]);
   // 3.28.8 (owner, 8 December 2026): "Footer en header in beeld houden als er input touch is." Any touch on Now Playing
   // brings both bars back and restarts both idle times; while a finger is down nothing hides, the time starts again on
@@ -293,6 +302,9 @@ export function MusicShell({
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
   const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
   const visualizerOn=prefs.visualizer!=="off"&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
+  // 3.29.4: Now Playing elements glide to their new place when the visualizer, Retro ride or look changes.
+  const playingRef=useRef(null);
+  useLayoutFlip(playingRef,`${visualizerOn?prefs.visualizer:'off'}|${effectsOn}|${prefs.nowPlayingLook}`,page==='playing'&&prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
   async function toggleEffects(){const next=prefs.nowPlayingEffects!==true;update('nowPlayingEffects',next);if(wall&&!offline&&deviceUpdates?.info?.controlToken)await saveSetupPreferences(deviceUpdates.info.controlToken,{prefs:{nowPlayingEffects:next}}).catch(()=>setMessage('Visual effects preference could not be saved.'));}
@@ -717,7 +729,7 @@ export function MusicShell({
                     aria-label={tr("Wis zoekopdracht")}
                     onClick={() => setQuery("")}
                   >
-                    <Icon name="close" size={16} />
+                    <Icon name="close" size={wall?26:16} />
                   </button>
                 )}
               </label>}
@@ -811,7 +823,7 @@ export function MusicShell({
                     }
                     onClick={() => command({ type: "queue-remove", id: t.id })}
                   >
-                    <Icon name="close" size={16} />
+                    <Icon name="close" size={wall?26:16} />
                   </button>}
                 </div>
               ))}
@@ -851,7 +863,7 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={current?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&!muted} lowPower={prefs.lowPower} legacy={prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'} timing={prefs.timing} timeline={playback}/>}
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" ref={playingRef} data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={current?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&!muted} lowPower={prefs.lowPower} legacy={prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'} timing={prefs.timing} timeline={playback}/>}
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
