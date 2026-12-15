@@ -2,9 +2,19 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.5 SETTINGS — local candidate (not approved)
+
+Candidate `2026.12.15-settings.6`, cache 122, based on published 3.29.4 (main `1a48fe9`). On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm genoeg") and asked for a steady per-song tempo synced to the PCM stream, priority for header and footer controls, and arrows that form one whole with the bars. Changes:
+
+- one locked tempo per song, with the PCM stream only aligning the beat;
+- live updates as interruptible transitions, and an immediate bar slide;
+- tabs cut from the bar lines.
+
+Light path. Push and publication are not approved yet. [Scope](update-3-29-5.md).
+
 ## GUI 3.29.4 SETTINGS — published
 
-Candidate `2026.12.15-settings.5`, cache 121, based on installed 3.29.3 (main `443da8c`). On 15 December 2026 the owner reported 3.29.3 installed ("Ja werkt goed") and asked for animated mode changes on Now Playing, arrows that move with the bars, a check of a black bar under the full-screen Retro ride, and further visual points; then: "Nu is dat paarse kader weer niet uitgelijnd met de album art". The Retro ride panel now lines up with the cover; Now Playing elements glide on a mode change; both arrows move with their bars; the queue is more readable. The black bar was not reproduced with 3.29.2 or later. Light path. Approval, 15 December 2026: asked "May I push 3.29.4 and publish it once all checks are green? And should points 1–3 go in too?", the owner wrote "Ja pushen". This authorizes this 3.29.4 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass; the three further visual points were not approved and stay out. It does not authorize live hardware experiments; physical acceptance remains separate. The first review run found that the settings arriving just after a start also glided Now Playing (`flow.spec.js`); the first 1.5 s after a start now settles in place. All eleven review checks passed on `d96f06a`. PR #75, main `1a48fe9`, Verify `49638585369`, Publish `49639686994`, published 15 December 2026. Installation not yet confirmed. [Scope](update-3-29-4.md).
+Candidate `2026.12.15-settings.5`, cache 121, based on installed 3.29.3 (main `443da8c`). On 15 December 2026 the owner reported 3.29.3 installed ("Ja werkt goed") and asked for animated mode changes on Now Playing, arrows that move with the bars, a check of a black bar under the full-screen Retro ride, and further visual points; then: "Nu is dat paarse kader weer niet uitgelijnd met de album art". The Retro ride panel now lines up with the cover; Now Playing elements glide on a mode change; both arrows move with their bars; the queue is more readable. The black bar was not reproduced with 3.29.2 or later. Light path. Approval, 15 December 2026: asked "May I push 3.29.4 and publish it once all checks are green? And should points 1–3 go in too?", the owner wrote "Ja pushen". This authorizes this 3.29.4 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass; the three further visual points were not approved and stay out. It does not authorize live hardware experiments; physical acceptance remains separate. The first review run found that the settings arriving just after a start also glided Now Playing (`flow.spec.js`); the first 1.5 s after a start now settles in place. All eleven review checks passed on `d96f06a`. PR #75, main `1a48fe9`, Verify `49638585369`, Publish `49639686994`, published 15 December 2026. On 15 December 2026 the owner reported it working ("1 ja werkt / 2 ja kalm genoeg": the Retro ride without a black bar and calm enough glides); no health readback was supplied. [Scope](update-3-29-4.md).
 
 ## GUI 3.29.3 SETTINGS — published
 

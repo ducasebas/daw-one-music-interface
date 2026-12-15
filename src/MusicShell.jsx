@@ -85,6 +85,7 @@ function Cover({ index = 0, small = false }) {
   );
 }
 import {useFooterFlip} from './footer-flip.js';
+import {markBarsMoving} from './bar-priority.js';
 import {useLayoutFlip} from './layout-flip.js';
 import {edgeDrag,startsOnControl} from './edge-drag.js';
 import {FooterInfo} from './FooterInfo.jsx';
@@ -181,8 +182,12 @@ export function MusicShell({
   // While a finger is on the screen a bar never hides; the idle time starts again when it lifts.
   useEffect(()=>{const first=()=>{touchedSinceBoot.current=true;};addEventListener('pointerdown',first,{capture:true,once:true});return()=>removeEventListener('pointerdown',first,{capture:true});},[]);
   const hideHeaderLater=()=>{if(!touchedSinceBoot.current)return;headerTimer.current=setTimeout(()=>{if(fingers.current>0)return hideHeaderLater();setHeaderHidden(true);},headerHideMs);};
-  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(false);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
-  const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);setHeaderHidden(true);},[]);
+  // 3.29.5: the bars answer first. The shell attribute is set on the element right away so the CSS slide starts on the
+  // compositor before React re-renders the shell. The state follows as an interruptible transition and renders the same
+  // value (React compares with what it rendered last, so an urgent render in between does not undo the attribute).
+  const slideBar=(bar,state)=>{const shell=document.querySelector('main.music2');if(shell&&shell.dataset[bar]&&shell.dataset[bar]!==state){markBarsMoving();shell.dataset[bar]=state;}};
+  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);slideBar('header','shown');React.startTransition(()=>setHeaderHidden(false));if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
+  const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)slideBar('header','hidden');React.startTransition(()=>setHeaderHidden(true));},[autoHideHeader]);
   useEffect(()=>{showHeader();return()=>clearTimeout(headerTimer.current);},[showHeader]);
   // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
   // it was brings it back. It never hides while the volume pop-up is open, and comes back for a message.
@@ -198,9 +203,9 @@ export function MusicShell({
    clearTimeout(footerTimer.current);if(!autoHideFooter||!touchedSinceBoot.current||footerHideSeconds<=0)return;
    const arm=()=>{footerTimer.current=setTimeout(()=>{if(fingers.current>0||document.querySelector('.touch-volume-popup[data-open]'))return arm();setFooterHidden(true);},footerHideSeconds*1000);};arm();
   },[autoHideFooter,footerHideSeconds]);
-  const showFooter=useCallback(()=>{setFooterHidden(false);armFooter();
+  const showFooter=useCallback(()=>{slideBar('footer','shown');React.startTransition(()=>setFooterHidden(false));armFooter();
   },[armFooter]);
-  const hideFooter=useCallback(()=>{clearTimeout(footerTimer.current);setFooterHidden(true);},[]);
+  const hideFooter=useCallback(()=>{clearTimeout(footerTimer.current);if(autoHideFooter)slideBar('footer','hidden');React.startTransition(()=>setFooterHidden(true));},[autoHideFooter]);
   // 3.29.4 (owner: "de pijl op header en footer bewegen niet mee met in en uitklappen"): once the bar has slid, the shell
   // carries data-footer-moved, so every arrow that appears glides from the other arrow's place (the first one after a
   // start keeps its calm fade-in). It stays set: removing it would replay the fade-in on the arrow already in place. Set

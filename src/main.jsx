@@ -129,7 +129,9 @@ function App() {
     }
   }, [themePreferences]);
   useEffect(() => {
-    return connectState({onSnapshot:value=>{setSnapshot(value);setFirstSnapshot(true);},onOffline:setOffline});
+    // 3.29.5 (owner: "de header en footer bedienen moet prioriteit krijgen"): live state updates re-render the whole
+    // shell, so they run as an interruptible transition and a touch on the bars is handled first.
+    return connectState({onSnapshot:value=>{React.startTransition(()=>{setSnapshot(value);setFirstSnapshot(true);});},onOffline:setOffline});
   }, []);
   useEffect(() => {
     let lastSent = -Infinity;
@@ -614,3 +616,4 @@ import './now-playing-clean.css';
 import './scale-3-29-1.css';
 import './scale-3-29-2.css';
 import './polish-3-29-4.css';
+import './polish-3-29-5.css';

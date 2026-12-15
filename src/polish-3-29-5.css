@@ -1,0 +1,30 @@
+/* 3.29.5 (owner, 15 December 2026: "de pijlen zijn niet mooi, geen geheel met de balken"). On the wall panel the
+   pulls are no longer loose pills or bare chevrons: each is a tab cut from the bar's own line. The header tab hangs from
+   the header line (and from the top edge once the header is away); the player-bar tab stands on the player bar's line
+   (and on the bottom edge once the bar is away). Same divider colour and thickness, same surface, and they travel with
+   the bar on the same 700 ms curve. */
+main.music2[data-panel="wall-16-10"]{--tab-w:168px;--tab-h:40px;--tab-surface:color-mix(in srgb,var(--background,#111) 94%,transparent);--tab-rest:color-mix(in srgb,var(--background,#111) 72%,transparent)}
+
+/* Header tab: no top border, rounded bottom corners. Shown, it covers the 2 px header line so the line runs into it. */
+main.music2[data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull,
+main.music2[data-panel="wall-16-10"][data-header=hidden] button.m2-header-pull.m2-edge-pull{width:var(--tab-w)!important;height:var(--tab-h)!important;border:2px solid var(--divider)!important;border-top:0!important;border-radius:0 0 20px 20px!important;background:var(--tab-surface)!important;box-shadow:none!important;filter:none!important;opacity:1!important;color:var(--text-secondary,var(--text))}
+main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull,
+main.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:calc(var(--bar-head) - 2px)!important}
+main.music2[data-panel="wall-16-10"][data-header=hidden] button.m2-header-pull.m2-edge-pull{top:0!important;background:var(--tab-rest)!important;color:color-mix(in srgb,var(--text) 70%,transparent)}
+
+/* Player-bar tab: no bottom border, rounded top corners, standing on the 3 px line above the player bar. */
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull{width:var(--tab-w)!important;height:var(--tab-h)!important;border:3px solid var(--divider)!important;border-bottom:0!important;border-radius:20px 20px 0 0!important;background:var(--tab-surface)!important;box-shadow:none!important;filter:none!important;opacity:1!important;color:var(--text-secondary,var(--text))}
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull{bottom:calc(var(--bar-foot) - 3px)!important}
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull{background:var(--tab-rest)!important;color:color-mix(in srgb,var(--text) 70%,transparent)}
+main.music2[data-panel="wall-16-10"] .m2-footer-pull,
+main.music2[data-panel="wall-16-10"][data-page="settings"] .m2-footer-pull{padding:0!important}
+main.music2[data-panel="wall-16-10"] .m2-edge-pull .tb-icon{width:30px;height:30px}
+main.music2[data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull:active,
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull:active,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull:active>.m2-edge-pull{color:var(--accent)!important;border-color:var(--accent)!important}
+
+/* The player bar leaves just past the screen edge (it went 48 px further), so its line and the tab arrive together. */
+main.music2[data-panel="wall-16-10"][data-footer=hidden]>.m2-player{transform:translateY(calc(100% + 6px))}
+main.music2[data-animations="on"][data-panel="wall-16-10"],
+main.music2[data-animations="on"][data-panel="wall-16-10"][data-page="settings"]{--pull-travel:calc(var(--bar-foot) - 3px)}
