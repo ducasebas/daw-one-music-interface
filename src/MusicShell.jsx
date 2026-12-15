@@ -91,6 +91,8 @@ import {edgeDrag,startsOnControl} from './edge-drag.js';
 import {FooterInfo} from './FooterInfo.jsx';
 import {postNotice,clearNotice} from './notice-bus.js';
 import {VisualEffects} from './VisualEffects.jsx';
+import {useBeatSource} from './beat-source.js';
+import {PulseRing,CountLights,BeatGlow,LightOrgan,useCoverColours} from './BeatLooks.jsx';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
@@ -308,8 +310,15 @@ export function MusicShell({
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
   const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
   const visualizerOn=prefs.visualizer!=="off"&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
+  // 3.29.6: beat looks on the locked tempo (pulse ring, count lights, breathing light, light organ); never with the Retro
+  // ride (it has its own beat) or a video, and only while Now Playing is on screen and awake.
+  const organOn=visualizerOn&&prefs.visualizer==='organ';
+  // A spectrum or meter visualizer already shows the music and holds the one live audio feed, so the looks wait for it.
+  const beatLooksOn=page==='playing'&&!bluetoothActive&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none'&&prefs.artwork!=='video'&&device.displayAwake!==false&&!sleeping&&(organOn||!visualizerOn&&(prefs.beatPulse||prefs.beatCount||prefs.beatGlow));
+  const beat=useBeatSource({active:beatLooksOn&&startupReady&&!offline,playing:playback.playing===true&&playback.muted!==true,timing:prefs.timing,timeline:playback,lowPower:prefs.lowPower});
   // 3.29.4: Now Playing elements glide to their new place when the visualizer, Retro ride or look changes.
   const playingRef=useRef(null);
+  useCoverColours(playingRef,beatLooksOn&&!simulated?shown.artwork:null);
   useLayoutFlip(playingRef,`${visualizerOn?prefs.visualizer:'off'}|${effectsOn}|${prefs.nowPlayingLook}`,page==='playing'&&prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
@@ -400,8 +409,8 @@ export function MusicShell({
   async function toggleVisualizer(){
     if(visualizerWorking.current)return;visualizerWorking.current=true;setVisualizerPending(true);
     try{
-    // 3.29.2 (owner): off → spectrum → meters. The spectrum shows as light bars when Graphics is Smooth.
-    const next=prefs.visualizer==='off'?'spectrum':['light','spectrum'].includes(prefs.visualizer)?'meters':'off';
+    // 3.29.2 (owner): off → spectrum → meters (3.29.6: → light organ). The spectrum shows as light bars when Graphics is Smooth.
+    const next=prefs.visualizer==='off'?'spectrum':['light','spectrum'].includes(prefs.visualizer)?'meters':prefs.visualizer==='meters'?'organ':'off';
     update('artwork','cover');
     if(next!=='off'&&!offline){
       try{
@@ -869,12 +878,13 @@ export function MusicShell({
             />
           </div>
         ) : (
-          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" ref={playingRef} data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{effectsOn&&!video&&<VisualEffects genres={current?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&!muted} lowPower={prefs.lowPower} legacy={prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'} timing={prefs.timing} timeline={playback}/>}
+          bluetoothActive?<BluetoothPlaying track={playback.queue[0]} device={phone} onSettings={()=>{setSettingsPage(13);go('settings');}}/>:<div className="m2-playing" ref={playingRef} data-visualizer={!video&&visualizerOn} data-effects={effectsOn&&!video||undefined}>{beatLooksOn&&prefs.beatGlow&&!visualizerOn&&<BeatGlow source={beat.source}/>}{effectsOn&&!video&&<VisualEffects genres={current?.genres} active={startupReady&&device.displayAwake!==false&&!sleeping&&!installBusy&&!offline} playing={playback.playing&&!muted} lowPower={prefs.lowPower} legacy={prefs.presentationProfile==='pi3'} reduced={prefs.animations==='off'} timing={prefs.timing} timeline={playback}/>}
             {simulated ? (
               <Cover index={playback.index} />
             ) : (
               <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} back={snapshot.mode==='music-assistant'&&shown.id!=='none'?<AlbumBack track={shown} open={coverFlipped}/>:null} flipped={coverFlipped} onFlip={setCoverFlipped}/>
             )}
+            {beatLooksOn&&prefs.beatPulse&&!visualizerOn&&<PulseRing source={beat.source}/>}
             <div className="m2-track">
               {/* 3.28.4: source and radio as one quiet line above the title (owner, 7 December 2026: cleaner and better aligned). */}
               <div className="np-source-row">
@@ -891,6 +901,7 @@ export function MusicShell({
               {snapshot.mode==='music-assistant'&&shown?.id==='none'&&!spotifyActive&&!bluetoothActive&&<MusicStart onPick={c=>{if(c==='search'){go('search');return;}const view={Playlists:{kind:'playlists'},Radio:{kind:'radios'},Favorieten:{kind:'tracks',favorite:true},Albums:{kind:'albums'}}[c];setLiveViews(v=>({...v,library:view}));setCategory(c);go('library');}}/>}
               {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')} controlToken={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>}
               {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
+              {beatLooksOn&&prefs.beatCount&&!visualizerOn&&beat.measuring&&shown?.id!=='none'&&<CountLights source={beat.source} bpm={beat.bpm} measuring={beat.measuring}/>}
             </div>
             <aside>
               <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
@@ -903,11 +914,13 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="organ"?"Light organ":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
                 </div>
+              ) : organOn ? (
+                <LightOrgan source={beat.source} bpm={beat.bpm} measuring={beat.measuring}/>
               ) : visualizerOn ? (
                 <AudioVisualizer sensitivity={prefs.visualizerSensitivity} response={prefs.visualizerResponse} lowPower={prefs.lowPower} timing={prefs.timing} timeline={playback} mode={prefs.visualizer} bands={prefs.visualizerBands} offline={offline} awake={startupReady&&device.displayAwake!==false&&!sleeping} paused={!playback.playing||playback.muted===true}/>
               ) : wall ? null : (

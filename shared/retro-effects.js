@@ -42,13 +42,13 @@ export class RetroSignal{
   if(stamp===this.lastStamp){
    // Between measurements the locked grid keeps its own time, so a beat lands on the right frame instead of the next measurement.
    const clock=Number.isFinite(stamp)&&this.sampledAt!==null?stamp+(now-this.sampledAt):null,beat=clock!==null&&this.tempo.beatAt(clock);
-   return {...this.current,live:this.live,beat,strength:beat?this.gridStrength():0};
+   return {...this.current,live:this.live,beat,strength:beat?this.gridStrength():0,index:beat?this.tempo.lastBeat:null};
   }
   this.lastStamp=stamp;this.sampledAt=now;this.live=true;
   const at=Number.isFinite(stamp)?stamp:now,value=this.detector.feed(m.silent?null:m.bandsDb,at);
   if(value.beat){this.tempo.onset(at);this.lastStrength=value.strength;}
-  if(this.tempo.locked){const beat=this.tempo.beatAt(at);this.current={...value,beat,strength:beat?this.gridStrength():0,bpm:this.shownBpm()};}
-  else this.current={...value,bpm:null};
+  if(this.tempo.locked){const beat=this.tempo.beatAt(at);this.current={...value,beat,strength:beat?this.gridStrength():0,bpm:this.shownBpm(),index:beat?this.tempo.lastBeat:null};}
+  else this.current={...value,bpm:null,index:null};
   return {...this.current,live:true};
  }
  gridStrength(){return Math.max(.45,Math.min(1,this.lastStrength??.6));}

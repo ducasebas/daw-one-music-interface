@@ -2,6 +2,15 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.6 SETTINGS — approved
+
+Candidate `2026.12.15-settings.7`, cache 123, based on published 3.29.5 (main `aab9057`). When approving 3.29.5 the owner asked for a visualizer now that the tempo holds ("kunnen we nog een visualizer bedenken nu we het tempo goed hebben?"). Four beat looks were proposed: a pulse ring around the cover, count lights, a breathing light and a light organ. Changes:
+
+- one beat source with bar and phrase counting on the locked tempo;
+- the four looks, coloured from the cover, with three switches under Settings → Visualizer and Light organ as a fourth visualizer.
+
+Light path. Approval, 15 December 2026: the owner wrote "Allevier en daarna pushen". This authorizes all four looks, this 3.29.6 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass. It does not authorize live hardware experiments; physical acceptance remains separate. [Scope](update-3-29-6.md).
+
 ## GUI 3.29.5 SETTINGS — published
 
 Candidate `2026.12.15-settings.6`, cache 122, based on published 3.29.4 (main `1a48fe9`). On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm genoeg") and asked for a steady per-song tempo synced to the PCM stream, priority for header and footer controls, and arrows that form one whole with the bars. Changes:
