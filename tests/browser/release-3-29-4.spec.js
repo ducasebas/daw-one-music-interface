@@ -21,7 +21,7 @@ test('the header arrow rides along with the header instead of jumping',async({pa
  await open(page,{nowPlayingLook:'clean'});
  const start=await top(page,'.m2-header-pull');await page.getByRole('button',{name:'Hide menu',exact:true}).click();await page.waitForTimeout(150);
  const mid=await top(page,'.m2-header-pull');await page.waitForTimeout(900);const end=await top(page,'.m2-header-pull');
- expect(start).toBe(106);expect(end).toBe(12);expect(mid).toBeLessThan(start-5);expect(mid).toBeGreaterThan(end+5);
+ expect(start).toBe(122);expect(end).toBe(0);expect(mid).toBeLessThan(start-5);expect(mid).toBeGreaterThan(end+5);
 });
 test('the player-bar arrow glides between its two places without a jump at the end',async({page})=>{
  await open(page,{nowPlayingLook:'clean',footerAutoHide:30});
@@ -43,7 +43,7 @@ test.describe('reduced motion',()=>{test.use({reducedMotion:'reduce'});
  test('nothing glides with reduced motion',async({page})=>{
   await open(page,{nowPlayingLook:'clean',visualizer:'off'});await page.getByRole('button',{name:'Switch visualizer',exact:true}).click();
   expect(await page.locator('.m2-playing>.m2-cover').evaluate(e=>e.getAnimations().length)).toBe(0);
-  const start=await top(page,'.m2-header-pull');await page.getByRole('button',{name:'Hide menu',exact:true}).click();await page.waitForTimeout(80);expect(await top(page,'.m2-header-pull')).toBe(12);expect(start).toBe(106);
+  const start=await top(page,'.m2-header-pull');await page.getByRole('button',{name:'Hide menu',exact:true}).click();await page.waitForTimeout(80);expect(await top(page,'.m2-header-pull')).toBe(0);expect(start).toBe(122);
  });
 });
 test('queue numbers, times and the remove cross are readable on the wall panel',async({page})=>{

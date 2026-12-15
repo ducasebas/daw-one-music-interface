@@ -37,7 +37,7 @@ test('the larger header leaves every visualizer control clear of widgets in both
 test('collapsing the larger header keeps visualizer and widgets stationary and touch targets available',async({page})=>{
  await configure(page,{headerAutoHide:true,visualizer:'spectrum'});await page.goto(url);const root=page.locator('.music2');await expect(root).toHaveAttribute('data-header','shown');
  const widgets=await page.locator('.np-widgets').boundingBox(),plot=await page.locator('.m2-playing aside').boundingBox();
- const hide=page.getByRole('button',{name:'Hide menu',exact:true}),pull=await hide.boundingBox();expect(pull.y).toBe(106);expect(pull.width).toBeGreaterThanOrEqual(160);expect(pull.height).toBeGreaterThanOrEqual(36);await hide.click();await expect(root).toHaveAttribute('data-header','hidden');
+ const hide=page.getByRole('button',{name:'Hide menu',exact:true}),pull=await hide.boundingBox();expect(pull.y).toBe(122);expect(pull.width).toBeGreaterThanOrEqual(160);expect(pull.height).toBeGreaterThanOrEqual(32);await hide.click();await expect(root).toHaveAttribute('data-header','hidden');
  const nextWidgets=await page.locator('.np-widgets').boundingBox(),nextPlot=await page.locator('.m2-playing aside').boundingBox();expect(nextWidgets.y).toBeCloseTo(widgets.y,0);expect(nextPlot.y).toBeCloseTo(plot.y,0);expect(nextPlot.height).toBeCloseTo(plot.height,0);
  await page.getByRole('button',{name:'Show menu',exact:true}).click();await expect(root).toHaveAttribute('data-header','shown');await expect(page.locator('.header-clock')).toBeVisible();
  await page.screenshot({path:'test-results/flow-header-expanded.png'});

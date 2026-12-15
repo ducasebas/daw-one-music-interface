@@ -66,6 +66,7 @@ test('dragging the bar down hides it; a short drag that stays below the threshol
 test('the menu bar is dragged down from the top edge and dragged up by its pull',async({page})=>{
  await setup(page,{headerAutoHide:true,footerAutoHide:0});
  await page.locator('.m2-header-pull').click();await expect(shell(page)).toHaveAttribute('data-header','hidden');
+ await expect(page.locator('.m2-header-pull')).toHaveAttribute('aria-expanded','false');// the slide starts first; the pull follows a frame later
  await drag(page,300,8,140);await expect(shell(page)).toHaveAttribute('data-header','shown');
  const pull=await page.locator('.m2-header-pull').boundingBox();
  await drag(page,pull.x+pull.width/2,pull.y+pull.height/2,pull.y-80);await expect(shell(page)).toHaveAttribute('data-header','hidden');
@@ -77,9 +78,11 @@ test('3.28.9: after a start the menu bar and player bar stay until the first tou
  await expect(shell(page)).toHaveAttribute('data-footer','shown');await expect(shell(page)).toHaveAttribute('data-header','shown');
  await firstTouch(page);
  await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:9000});await expect(shell(page)).toHaveAttribute('data-header','hidden',{timeout:9000});
- // Collapsed, both pulls are faint see-through chevrons, not pills.
- for(const pull of [page.locator('.m2-footer-pull>.m2-edge-pull'),page.getByRole('button',{name:'Show menu',exact:true})]){
-  const look=await pull.evaluate(e=>{const c=getComputedStyle(e);return {bg:c.backgroundColor,border:c.borderTopColor,opacity:Number(c.opacity)};});
-  expect(look.bg).toBe('rgba(0, 0, 0, 0)');expect(look.border).toBe('rgba(0, 0, 0, 0)');expect(look.opacity).toBeLessThan(.7);
+ // Collapsed, both pulls are quiet see-through tabs on the screen edge (3.29.5: tabs cut from the bar lines), not pills.
+ const edge=page.viewportSize().height;await page.waitForTimeout(900);// let both slides finish
+ for(const [pull,side] of [[page.locator('.m2-footer-pull>.m2-edge-pull'),'bottom'],[page.getByRole('button',{name:'Show menu',exact:true}),'top']]){
+  const look=await pull.evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {bg:c.backgroundColor,radius:c.borderRadius,top:r.top,bottom:r.bottom};});
+  expect(look.bg).toMatch(/\/ 0\.7\d*\)$/);expect(look.radius).not.toContain('999');
+  if(side==='top')expect(look.top).toBe(0);else expect(Math.round(look.bottom)).toBe(edge);
  }
 });
