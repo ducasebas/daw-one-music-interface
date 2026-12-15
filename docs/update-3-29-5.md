@@ -21,7 +21,8 @@ On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm g
 
   Music Assistant does not supply a song tempo, so no network lookup is used.
 - **Bars answer first.**
-  - Live state updates (the stream of playback snapshots) now render as an interruptible React transition, so a touch is handled before a shell re-render. These updates used to cost a 50–90 ms task every half second or so (measured at 4× CPU slowdown).
+  - Routine live state updates (progress, meters, status) now render as an interruptible React transition, so a touch is handled before a shell re-render. These updates used to cost a 50–90 ms task every half second or so (measured at 4× CPU slowdown).
+  - A change of track, play state, queue position or mode still renders at once (`snapshotKey` in `src/main.jsx`), so the video and artwork switch without delay. The first full run showed that a deferred track change left the linked video out after going back a track (`sync.spec.js:61`, `youtube.spec.js:93`).
   - A tap on a bar pull sets the shell's header/footer attribute on the element at once, so the 700 ms slide starts on the compositor. The React state follows as a transition.
   - The Retro ride skips its canvas paints while a bar slides (760 ms).
 
@@ -46,4 +47,5 @@ On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm g
   - the tabs line up with the bar lines, have the same colour and thickness, and sit at the screen edges when the bars are away;
   - a tap sets the hidden state synchronously, before the shell re-renders.
 - Updated `release-3-29-4.spec.js` and `flow-header.spec.js` for the header tab on the header line (122 px, 0 px when away).
+- Full Chromium run: 431 passed, 4 failed. Two were older tests that still expected the loose pulls (`footer-autohide.spec.js:74`, `release-3-28-12.spec.js:17`) and were updated for the tabs. The other two were the deferred track change above, now fixed; the four affected files pass (39 tests), and the two video tests pass 3 of 3 repeats.
 - Physical feel on the Pi 3 panel is for the owner to confirm.

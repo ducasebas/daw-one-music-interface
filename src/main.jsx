@@ -15,6 +15,9 @@ import {
 } from "../shared/profile.js";
 import { BuildBadge } from "./BuildBadge.jsx";
 import React, { useState, useEffect } from "react";
+/** What makes a live update urgent: the mode, the play state, the queue position and length, and the current item. */
+export function snapshotKey(value){const p=value?.playback||{};let item=null;try{item=JSON.stringify(p.queue?.[p.index]??null);}catch{}
+  return JSON.stringify([value?.mode,value?.onboardingRequired,p.playing,p.index,p.queue?.length,item,value?.navigation]);}
 import {useLanguage} from './LanguageSettings.jsx';
 import { createRoot } from "react-dom/client";
 import { initialDevice, transition } from "../shared/device.js";
@@ -131,7 +134,11 @@ function App() {
   useEffect(() => {
     // 3.29.5 (owner: "de header en footer bedienen moet prioriteit krijgen"): live state updates re-render the whole
     // shell, so they run as an interruptible transition and a touch on the bars is handled first.
-    return connectState({onSnapshot:value=>{React.startTransition(()=>{setSnapshot(value);setFirstSnapshot(true);});},onOffline:setOffline});
+    // A change of track, play state, queue or mode stays urgent so everything that follows the track (video, artwork)
+    // switches at once; only routine updates (progress, meters, status) wait behind a touch.
+    let shown='';
+    return connectState({onSnapshot:value=>{const key=snapshotKey(value),apply=()=>{setSnapshot(value);setFirstSnapshot(true);};
+      if(key===shown)React.startTransition(apply);else{shown=key;apply();}},onOffline:setOffline});
   }, []);
   useEffect(() => {
     let lastSent = -Infinity;
