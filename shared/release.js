@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.15-settings.4",
-  label: "GUI 3.29.3 · SETTINGS",
+  id: "2026.12.15-settings.5",
+  label: "GUI 3.29.4 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Now Playing lines up again under the taller header, and the menu pull no longer covers the source chip."
+  notes: "Now Playing elements glide to their new place when the mode changes, the bar arrows move with the bars, the Retro ride panel lines up with the album art, and a more readable queue."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

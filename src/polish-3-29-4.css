@@ -1,0 +1,22 @@
+/* 3.29.4 (owner, 15 December 2026: "de pijl op header en footer bewegen niet mee met in en uitklappen. Maak er meer een
+   geheel van"). The header arrow rides along with the header (same 700 ms curve as the bar) instead of jumping to its
+   new place; the player-bar arrow that appears glides in from where the other arrow was, turning as it goes. */
+main.music2[data-animations="on"][data-panel="wall-16-10"]{--bar-slide:700ms cubic-bezier(.33,.9,.3,1);--pull-travel:calc(var(--footer-hide-bottom,186px) + 18px - 44px)}
+main.music2[data-animations="on"][data-panel="wall-16-10"][data-page="settings"]{--pull-travel:calc(var(--footer-hide-bottom,186px) + 18px - 28px)}
+main.music2[data-animations="on"][data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull{transition:top var(--bar-slide),height var(--bar-slide),background-color .45s ease,border-color .45s ease,box-shadow .45s ease,opacity .45s ease,filter .45s ease}
+main.music2[data-animations="on"][data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull .m2-header-pull-icon{transition:transform var(--bar-slide)}
+main.music2[data-animations="on"][data-footer-moved][data-footer="hidden"] .m2-footer-pull>.m2-edge-pull{animation:tb-pull-follow var(--bar-slide) backwards}
+main.music2[data-animations="on"][data-footer-moved][data-footer="hidden"] .m2-footer-pull>.m2-edge-pull .tb-icon{animation:tb-chevron-turn var(--bar-slide) backwards}
+main.music2[data-animations="on"][data-footer-moved][data-footer="shown"] button.m2-footer-hide.m2-edge-pull{animation:tb-hide-follow var(--bar-slide) backwards}
+main.music2[data-animations="on"][data-footer-moved][data-footer="shown"] button.m2-footer-hide.m2-edge-pull .tb-icon{animation:tb-chevron-turn-back var(--bar-slide) backwards}
+@keyframes tb-pull-follow{from{transform:translateY(calc(-1 * var(--pull-travel)))}}
+@keyframes tb-hide-follow{from{transform:translateX(-50%) translateY(var(--pull-travel))}}
+@keyframes tb-chevron-turn{from{transform:none}}
+@keyframes tb-chevron-turn-back{from{transform:rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){main.music2 button.m2-header-pull.m2-edge-pull,main.music2 button.m2-header-pull.m2-edge-pull .m2-header-pull-icon{transition:none!important}main.music2 .m2-footer-pull>.m2-edge-pull,main.music2 .m2-footer-pull>.m2-edge-pull .tb-icon,main.music2 button.m2-footer-hide.m2-edge-pull,main.music2 button.m2-footer-hide.m2-edge-pull .tb-icon{animation:none!important}}
+/* 3.29.4 visual audit: on the wall panel the queue's numbers and durations were 11 px, its source note 9 px and the
+   remove cross 16 px in a small target. Numbers and times now read at 18 px and the cross is a 56 px touch target. */
+main.music2[data-panel="wall-16-10"] .m2-queue>.m2-section-label{font-size:18px;line-height:1.4}
+main.music2[data-panel="wall-16-10"] .m2-queue>.m2-section-label>span{font-size:16px}
+main.music2[data-panel="wall-16-10"] .m2-queue-row>span{font-size:18px;min-width:36px;font-variant-numeric:tabular-nums}
+main.music2[data-panel="wall-16-10"] .m2-queue-row>button:last-child{width:56px!important;min-width:56px!important;height:56px!important;min-height:56px!important;padding:0!important;display:inline-grid;place-items:center}
