@@ -16,9 +16,9 @@ const shell=page=>page.locator('.music2');
 const touch=async page=>{await shell(page).dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await shell(page).dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true});};
 test('collapsed menu keeps a faint mark, drops a bell for attention, and a footer tap never brings the menu back',async({page})=>{
  await setup(page,{footerAutoHide:4});
- // A pull above the visible player bar slides it away.
+ // A pull above the visible player bar slides it away (3.29.5: a tab standing on the bar's 3 px line).
  const hide=page.getByRole('button',{name:'Hide player controls',exact:true});await expect(hide).toBeVisible();
- const pill=await hide.boundingBox(),bar=await page.locator('.m2-player').boundingBox();expect(pill.y+pill.height).toBeLessThanOrEqual(bar.y);
+ const pill=await hide.boundingBox(),bar=await page.locator('.m2-player').boundingBox();expect(pill.y+pill.height).toBeLessThanOrEqual(bar.y+3);expect(pill.y).toBeLessThan(bar.y);
  await touch(page);await expect(shell(page)).toHaveAttribute('data-header','hidden',{timeout:15000});
  const ghost=page.locator('.m2-brand-ghost');await expect(ghost).toBeVisible();await expect(ghost).toHaveText(/TuneBox/);
  const g=await ghost.boundingBox();expect(g.x).toBeLessThan(40);expect(g.y).toBeLessThan(40);
