@@ -47,3 +47,17 @@ test('the visualizer button cycles spectrum and meters; Smooth graphics shows th
  await expect(page.locator('.m2-playing .audio-light-bars span')).toHaveCount(12);await expect(page.locator('.m2-playing .audio-spectrum')).toHaveCount(0);
  await viz.click();await expect(page.locator('.audio-light-bars')).toHaveCount(0);await viz.click();
 });
+async function prefs(page,patch){const token=(await(await page.request.get('/api/updates')).json()).controlToken;const p=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':token},data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,...patch}}}});}
+for(const look of ['clean','widgets'])test(`Now Playing (${look}) keeps the same gap below the taller header and no pull covers its content`,async({page})=>{
+ // Owner, 15 December 2026: "uitlijning van now playing is niet helemaal correct".
+ await page.goto(url);await prefs(page,{nowPlayingLook:look,widgets:['clock','upnext','source'],startupAnimation:'off'});
+ await page.goto(url);await page.locator('.startup-screen').waitFor({state:'hidden'});await page.waitForTimeout(800);
+ await page.screenshot({path:`test-results/now-playing-align-${look}.png`});
+ const m=await page.evaluate(()=>{const r=s=>{const e=document.querySelector(s);return e?e.getBoundingClientRect():null;};
+  const pulls=[...document.querySelectorAll('[class*="pull"]')].map(e=>e.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);
+  const content=[...document.querySelectorAll('.m2-playing .m2-track, .m2-playing .m2-cover, .m2-playing [class*="source"], .m2-playing .source-chip')].map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
+  return {head:r('.m2-header').bottom,playing:r('.m2-playing').top,pulls:pulls.map(b=>[b.left,b.top,b.right,b.bottom]),content:content.map(b=>[b.left,b.top,b.right,b.bottom])};});
+ expect(m.playing-m.head).toBeGreaterThanOrEqual(20);expect(m.playing-m.head).toBeLessThanOrEqual(24);
+ for(const p of m.pulls)for(const c of m.content){const overlap=p[0]<c[2]-1&&c[0]<p[2]-1&&p[1]<c[3]-1&&c[1]<p[3]-1;expect(overlap,JSON.stringify({p,c})).toBe(false);}
+ await prefs(page,{nowPlayingLook:'widgets'});
+});

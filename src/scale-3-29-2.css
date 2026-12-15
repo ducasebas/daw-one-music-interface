@@ -54,3 +54,11 @@ main.music2[data-panel="wall-16-10"]:not([data-page="playing"]) .m2-player[data-
 main.music2[data-panel="wall-16-10"]:has(.settings-hub-v2.settings-overview) .m2-settings-return{display:none}
 main.music2[data-panel="wall-16-10"] .m2-settings-return{font-size:22px;height:46px;min-height:46px!important;padding:0 18px}
 main.music2[data-panel="wall-16-10"] .settings-hub-v2 .hub-back{font-size:22px}
+
+/* 3.29.2 fix (owner: "uitlijning van now playing is niet helemaal correct"): the overlay layout kept its fixed 134 px
+   top (112 px header + 22 px), so Now Playing slid 12 px under the taller header and the menu pull covered the source
+   chip. The gap below the header is now the same 22 px again. */
+main.music2[data-panel="wall-16-10"][data-header-layout="overlay"]>.m2-content{padding-top:calc(var(--bar-head) + 22px)}
+/* The open-header pull now sits on the header's bottom line instead of below it, so it never covers the source chip of
+   the widgets look (it reached 18 px into the 22 px gap and over the chip's corner). */
+main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull,main.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:calc(var(--bar-head) - 18px)}

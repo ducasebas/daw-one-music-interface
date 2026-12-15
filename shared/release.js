@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.15-settings.3",
-  label: "GUI 3.29.2 · SETTINGS",
+  id: "2026.12.15-settings.4",
+  label: "GUI 3.29.3 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Larger header, player bar and keyboard letters, a full-width swipe on Settings, smoother search, light visualizer bars with Smooth graphics, a full-screen Retro ride, and volume make-up for a manual Warm or Soft sound."
+  notes: "Now Playing lines up again under the taller header, and the menu pull no longer covers the source chip."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
