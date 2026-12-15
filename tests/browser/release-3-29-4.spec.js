@@ -33,6 +33,7 @@ test('the player-bar arrow glides between its two places without a jump at the e
 });
 test('switching the visualizer glides the cover and text to their new place',async({page})=>{
  await open(page,{nowPlayingLook:'clean',visualizer:'off'});
+ await page.waitForTimeout(1200);// the layout that settles right after a start does not glide
  const before=await page.locator('.m2-playing>.m2-cover').boundingBox();await page.getByRole('button',{name:'Switch visualizer',exact:true}).click();await page.waitForTimeout(60);
  const mid=await page.locator('.m2-playing>.m2-cover').boundingBox();await page.waitForTimeout(800);const after=await page.locator('.m2-playing>.m2-cover').boundingBox();
  expect(after.width).toBeLessThan(before.width-20);expect(mid.width).toBeGreaterThan(after.width+3);

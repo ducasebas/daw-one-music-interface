@@ -15,7 +15,7 @@ export const nowPlayingParts={
  visualizer:{selector:':is(.audio-spectrum,.audio-meters,.audio-light-bars)'},
  widgets:{selector:':scope>.np-widgets',scale:false},
 };
-export const layoutFlipMs=520,layoutFlipEase='cubic-bezier(.33,.9,.3,1)';
+export const settleMs=1500,layoutFlipMs=520,layoutFlipEase='cubic-bezier(.33,.9,.3,1)';
 function measure(root,parts){
  const rects=new Map();
  for(const [name,{selector}] of Object.entries(parts)){const el=root.querySelector(selector);if(el){const r=el.getBoundingClientRect();if(r.width&&r.height)rects.set(name,r);}}
@@ -32,9 +32,11 @@ export function layoutKeyframes(before,after,scale=false){
  return [{transform:`translate(${dx}px,${dy}px)${size}`,opacity:fade?.4:1},{transform:'none',opacity:1}];
 }
 export function useLayoutFlip(ref,layout,enabled,parts=nowPlayingParts){
- const last=useRef(layout),before=useRef(null);
- // Render phase, before React changes the DOM: remember where everything is now.
- if(last.current!==layout){before.current=enabled&&ref.current?measure(ref.current,parts):null;last.current=layout;}
+ const last=useRef(layout),before=useRef(null),born=useRef(null);
+ if(born.current===null)born.current=performance.now();
+ // Render phase, before React changes the DOM: remember where everything is now. The settings that arrive just after a
+ // start also change the mode; that first layout settles in place instead of gliding.
+ if(last.current!==layout){before.current=enabled&&ref.current&&performance.now()-born.current>settleMs?measure(ref.current,parts):null;last.current=layout;}
  useLayoutEffect(()=>{
   const old=before.current;before.current=null;const root=ref.current;
   if(!old||!root||typeof root.animate!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
