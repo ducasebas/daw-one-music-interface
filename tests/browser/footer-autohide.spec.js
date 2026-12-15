@@ -66,6 +66,7 @@ test('dragging the bar down hides it; a short drag that stays below the threshol
 test('the menu bar is dragged down from the top edge and dragged up by its pull',async({page})=>{
  await setup(page,{headerAutoHide:true,footerAutoHide:0});
  await page.locator('.m2-header-pull').click();await expect(shell(page)).toHaveAttribute('data-header','hidden');
+ await expect(page.locator('.m2-header-pull')).toHaveAttribute('aria-expanded','false');// the slide starts first; the pull follows a frame later
  await drag(page,300,8,140);await expect(shell(page)).toHaveAttribute('data-header','shown');
  const pull=await page.locator('.m2-header-pull').boundingBox();
  await drag(page,pull.x+pull.width/2,pull.y+pull.height/2,pull.y-80);await expect(shell(page)).toHaveAttribute('data-header','hidden');

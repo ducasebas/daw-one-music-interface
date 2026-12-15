@@ -18,6 +18,9 @@ import React, { useState, useEffect } from "react";
 /** What makes a live update urgent: the mode, the play state, the queue position and length, and the current item. */
 export function snapshotKey(value){const p=value?.playback||{};let item=null;try{item=JSON.stringify(p.queue?.[p.index]??null);}catch{}
   return JSON.stringify([value?.mode,value?.onboardingRequired,p.playing,p.index,p.queue?.length,item,value?.navigation]);}
+/** A seek is urgent too: the position differs more than 1.5 s from where the previous update said it would be. */
+export function positionJumped(before,after){const a=before?.playback,b=after?.playback;if(!a||!b||!Number.isFinite(a.position)||!Number.isFinite(b.position))return false;
+  const elapsed=a.playing&&Number.isFinite(a.observedAt)&&Number.isFinite(b.observedAt)?(b.observedAt-a.observedAt)/1000:0;return Math.abs(b.position-(a.position+elapsed))>1.5;}
 import {useLanguage} from './LanguageSettings.jsx';
 import { createRoot } from "react-dom/client";
 import { initialDevice, transition } from "../shared/device.js";
@@ -136,9 +139,10 @@ function App() {
     // shell, so they run as an interruptible transition and a touch on the bars is handled first.
     // A change of track, play state, queue or mode stays urgent so everything that follows the track (video, artwork)
     // switches at once; only routine updates (progress, meters, status) wait behind a touch.
-    let shown='';
+    let shown='',previous=null;
     return connectState({onSnapshot:value=>{const key=snapshotKey(value),apply=()=>{setSnapshot(value);setFirstSnapshot(true);};
-      if(key===shown)React.startTransition(apply);else{shown=key;apply();}},onOffline:setOffline});
+      const routine=key===shown&&!positionJumped(previous,value);shown=key;previous=value;
+      if(routine)React.startTransition(apply);else apply();},onOffline:setOffline});
   }, []);
   useEffect(() => {
     let lastSent = -Infinity;

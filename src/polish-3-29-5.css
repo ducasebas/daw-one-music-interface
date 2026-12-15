@@ -10,6 +10,9 @@ main.music2[data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull,
 main.music2[data-panel="wall-16-10"][data-header=hidden] button.m2-header-pull.m2-edge-pull{width:var(--tab-w)!important;height:var(--tab-h)!important;border:2px solid var(--divider)!important;border-top:0!important;border-radius:0 0 20px 20px!important;background:var(--tab-surface)!important;box-shadow:none!important;filter:none!important;opacity:1!important;color:var(--text-secondary,var(--text))}
 main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull,
 main.music2[data-panel="wall-16-10"][data-header-layout="overlay"][data-header="shown"] .m2-header-pull{top:calc(var(--bar-head) - 2px)!important}
+/* Open, the header tab is shorter (122–154 px) so it stays clear of Now Playing, which starts 22 px under the header line. */
+main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull{height:32px!important}
+main.music2[data-panel="wall-16-10"][data-header=shown] button.m2-header-pull.m2-edge-pull .tb-icon{width:26px;height:26px}
 main.music2[data-panel="wall-16-10"][data-header=hidden] button.m2-header-pull.m2-edge-pull{top:0!important;background:var(--tab-rest)!important;color:color-mix(in srgb,var(--text) 70%,transparent)}
 
 /* Player-bar tab: no bottom border, rounded top corners, standing on the 3 px line above the player bar. */

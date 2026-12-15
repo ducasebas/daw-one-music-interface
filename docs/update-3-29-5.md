@@ -22,13 +22,13 @@ On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm g
   Music Assistant does not supply a song tempo, so no network lookup is used.
 - **Bars answer first.**
   - Routine live state updates (progress, meters, status) now render as an interruptible React transition, so a touch is handled before a shell re-render. These updates used to cost a 50–90 ms task every half second or so (measured at 4× CPU slowdown).
-  - A change of track, play state, queue position or mode still renders at once (`snapshotKey` in `src/main.jsx`), so the video and artwork switch without delay. The first full run showed that a deferred track change left the linked video out after going back a track (`sync.spec.js:61`, `youtube.spec.js:93`).
-  - A tap on a bar pull sets the shell's header/footer attribute on the element at once, so the 700 ms slide starts on the compositor. The React state follows as a transition.
+  - A change of track, play state, queue position or mode, or a seek (position more than 1.5 s from where it should be), still renders at once (`snapshotKey` and `positionJumped` in `src/main.jsx`), so the video and artwork switch without delay. The first full run showed that a deferred track change left the linked video out after going back a track (`sync.spec.js:61`, `youtube.spec.js:93`).
+  - A tap on a bar pull sets the shell's header/footer attribute on the element at once, so the 700 ms slide starts on the compositor. The React state follows right after that frame is painted. The first review run showed that a transition here could lag on a busy machine, so the pull and the top-edge catch were still in the old state when the next drag started (`footer-autohide.spec.js:66`).
   - The Retro ride skips its canvas paints while a bar slides (760 ms).
 
   At 4× CPU slowdown in Chromium, a tap on a bar pull went from 75–123 ms of work with a long task to 7–47 ms with no long task.
 - **Tabs that belong to the bars.** The pulls are now tabs cut from the bar lines, with the same divider colour and thickness and the same surface.
-  - The header tab hangs from the header line (2 px). Once the header is away, it hangs from the top edge of the screen.
+  - The header tab hangs from the header line (2 px), 32 px deep while the header is open so it stays clear of Now Playing (`release-3-29-2.spec.js:51`). Once the header is away, it hangs from the top edge of the screen, 40 px deep.
   - The player-bar tab stands on the player bar's line (3 px). Once the bar is away, it stands on the bottom edge.
   - Both travel on the bar's 700 ms curve.
   - The player bar now leaves 6 px past the screen edge instead of 48 px, so its line and the tab move together.
