@@ -97,3 +97,9 @@ export function settings(input = {}) {
       : 0,
   };
 }
+
+/** 3.29.2 (owner): the light bars follow the Smooth graphics setting; a stored 'light' choice is the spectrum view. */
+export function shownVisualizer(mode,lowPower=false){
+  if(mode==='light'||mode==='spectrum')return lowPower?'light':'spectrum';
+  return mode||'off';
+}

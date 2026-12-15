@@ -52,7 +52,8 @@ test('widgets are chosen in Display (max 4), show real values, say Not available
  await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();
  await expect(widgets.locator('.np-widget')).toHaveCount(4);
  const power=widgets.locator('[data-widget=power]');await expect(power).toHaveAttribute('data-available','false');await expect(power).toContainText('Not available');
- for(const tile of await widgets.locator('.np-widget').all()){const b=await tile.boundingBox();expect(b.height).toBeGreaterThanOrEqual(80);expect(b.y+b.height).toBeLessThanOrEqual(640);}
+ // 3.29.2: the taller player bar starts at 604 px; tiles keep their 80 px (sub-pixel layout) and end above it.
+ const footerTop=(await page.locator('.m2-player').boundingBox()).y;for(const tile of await widgets.locator('.np-widget').all()){const b=await tile.boundingBox();expect(b.height).toBeGreaterThanOrEqual(79.5);expect(b.y+b.height).toBeLessThanOrEqual(footerTop);}
  await page.screenshot({path:'test-results/lively-widgets.png'});
  await widgets.locator('[data-widget=upnext]').click();await expect(page.locator('.music2')).toHaveAttribute('data-page','queue');
 });
@@ -82,7 +83,7 @@ test('Inter is the interface font everywhere, Manrope Heavy is one tap away, and
  const wizard=page.getByRole('dialog',{name:'Music Assistant setup',exact:true});expect(await family('.first-start h2')).toBe('Inter Variable');
  await wizard.getByLabel('Music Assistant server address',{exact:true}).click();
  const keyboard=page.getByRole('dialog',{name:'Touch keyboard',exact:true});await expect(keyboard).toBeVisible();
- expect(await keyboard.locator('.keyboard-keys button').first().evaluate(e=>[getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g,''),parseFloat(getComputedStyle(e).fontSize)])).toEqual(['Inter Variable',26]);
+ expect(await keyboard.locator('.keyboard-keys button').first().evaluate(e=>[getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g,''),parseFloat(getComputedStyle(e).fontSize)])).toEqual(['Inter Variable',34]);
  await keyboard.getByRole('button',{name:'Done typing',exact:true}).click();await wizard.getByRole('button',{name:'Finish later',exact:true}).click();
  await chooseSettingsSection(page,'Appearance');const fonts=page.getByRole('radiogroup',{name:'Interface font',exact:true});
  await expect(fonts.getByRole('radio',{name:/^Inter/})).toHaveAttribute('aria-checked','true');

@@ -382,8 +382,8 @@ export function MusicShell({
   async function toggleVisualizer(){
     if(visualizerWorking.current)return;visualizerWorking.current=true;setVisualizerPending(true);
     try{
-    // 3.28.4: the light bars come first (owner: lighter, simply moving bars).
-    const next=prefs.visualizer==='off'?'light':prefs.visualizer==='light'?'spectrum':prefs.visualizer==='spectrum'?'meters':'off';
+    // 3.29.2 (owner): off → spectrum → meters. The spectrum shows as light bars when Graphics is Smooth.
+    const next=prefs.visualizer==='off'?'spectrum':['light','spectrum'].includes(prefs.visualizer)?'meters':'off';
     update('artwork','cover');
     if(next!=='off'&&!offline){
       try{
@@ -703,7 +703,7 @@ export function MusicShell({
         ) : page === "search" ? (
           <div className="m2-search">
             <div className="m2-search-results">
-              {wall?<div className="live-search-field"><KeyboardField key={searchCycle} label="Search music" value={query} onChange={setQuery} autoOpen maxLength={120}/><button onClick={()=>{setQuery('');setSearchCycle(v=>v+1);}}>{tr('New search')}</button></div>:<label className="m2-searchbox">
+              {wall?<div className="live-search-field"><KeyboardField key={searchCycle} label="Search music" value={query} onChange={setQuery} commitDelay={260} autoOpen maxLength={120}/><button onClick={()=>{setQuery('');setSearchCycle(v=>v+1);}}>{tr('New search')}</button></div>:<label className="m2-searchbox">
                 <Icon name="search" />
                 <input
                   aria-label={tr("Zoek muziek")}

@@ -66,7 +66,7 @@ import {BootRooms} from './boot-rooms.js';
 import {RoomSelection} from './room-selection.js';
 import {crossfadeState,crossfadeValues} from '../shared/crossfade.js';
 import {savedVolumeLimit} from '../shared/volume.js';
-import {voicingLevelDrop} from '../shared/dsp-loudness.js';
+import {voicingLevelDrop,curveLevelDrop} from '../shared/dsp-loudness.js';
 import {listeningState} from '../shared/listening.js';
 import {physicalButtonAction} from '../shared/button-settings.js';
 import {updateElapsed} from './update-timing.js';
@@ -354,6 +354,11 @@ void outputVolume.refresh();
 // 3.28.9: automatic sound only cuts bands, so make up its estimated level drop on the local amplifier (owner's choice,
 // capped at the saved ceiling). One small status-file read every 3 s; nothing is written while an install is running.
 let compensating=false;
+// 3.29.2: a manual sound (Warm, Soft, bass/treble) also only cuts; its drop comes from the EQ the amplifier reported
+// after the last change (one read at startup, then the readback that every DSP change returns; no polling).
+let manualSoundDrop=0;
+const learnManualSound=value=>{if(Array.isArray(value?.controls)&&value.supported!==false)manualSoundDrop=curveLevelDrop(value.controls);};
+setTimeout(()=>{if(!installDim.active)manage({command:'dsp'}).then(learnManualSound).catch(()=>{});},5000).unref?.();
 setInterval(async()=>{
  if(compensating)return;
  compensating=true;
@@ -361,7 +366,7 @@ setInterval(async()=>{
   // 3.28.10: never move the amplifier during a room or sync measurement; the sweep needs one fixed level.
   if(preparation?.busy||installDim.active||roomMeasurementRunning()||synchronizationRunning())return;
   const dsp=publicAutomaticDsp(),on=dsp.settings?.enabled===true&&typeof dsp.activeProfile==='string'&&!dsp.error&&!dsp.recoveryRequired;
-  const db=on?voicingLevelDrop(dsp.activeProfile,dsp.settings.strength)??0:0;
+  const db=on?voicingLevelDrop(dsp.activeProfile,dsp.settings.strength)??0:manualSoundDrop;
   if(await outputVolume.compensate(db,{limit:savedVolumeLimit(preferences.get(),music?.config.volumeLimit??40),muteLevel:preferences.get().prefs.muteVolume}))broadcast();
  }catch{}finally{compensating=false;}
 },3000).unref?.();
@@ -489,7 +494,7 @@ app.post("/api/device",async(q,r)=>{
    else value=await manage(q.body);spotify.refresh();syncSourceMusic();if(q.body.command==='hotspot-start'){
    if(!value.simulated&&!phoneServer){phoneServer=createServer((request,response)=>{request.provisioning=true;app(request,response);});await new Promise((resolve,reject)=>{phoneServer.once('error',reject);phoneServer.listen(3003,'10.42.0.1',resolve);});}
    value.pairingToken=security.createPair();value.setupUrl=(value.url||'http://10.42.0.1:3003/?setup=phone')+'#pair='+value.pairingToken;
-  }musicRecovery.update();if(['bluetooth-start','bluetooth-stop','dsp-auto-config'].includes(q.body.command)){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);automaticSound.schedule();}if(['wifi','hotspot-stop'].includes(q.body.command)){networkCache=null;if(phoneServer){phoneServer.close();phoneServer=null;}}
+  }musicRecovery.update();if(['dsp-set','dsp-initialize'].includes(q.body.command))learnManualSound(value);if(['bluetooth-start','bluetooth-stop','dsp-auto-config'].includes(q.body.command)){localAudio.refresh(publicAutomaticDsp().settings?.enabled===true);automaticSound.schedule();}if(['wifi','hotspot-stop'].includes(q.body.command)){networkCache=null;if(phoneServer){phoneServer.close();phoneServer=null;}}
   r.set('Cache-Control','no-store').json(value);
   debug.record('device',q.body.command||'unknown',{accepted:true});
  }catch(error){debug.record('device','rejected');if(q.body.command==='hotspot-start'&&phoneServer){phoneServer.close();phoneServer=null;await manage({command:'hotspot-stop',args:{}}).catch(()=>{});}r.status(409).json({error:String(error.message).slice(0,180),...(error.code==='update-group-confirmation'?{code:error.code,rooms:error.rooms,roomsRevision:error.roomsRevision}:{})});}

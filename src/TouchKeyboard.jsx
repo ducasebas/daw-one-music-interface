@@ -106,11 +106,20 @@ export function TouchKeyboard({label,value,onChange,onClose,type='text',numeric=
   </div>
  </Modal>;
 }
-export function KeyboardField({label,value,onChange,type='text',numeric=false,keyboard=true,autoOpen=false,suggestions,suggestionsLoading,suggestionsMinimum,onSuggestion,recentSearches,onCommit,onClearHistory,...rest}) {
+export function KeyboardField({label,value,onChange:report,type='text',numeric=false,keyboard=true,autoOpen=false,commitDelay=0,suggestions,suggestionsLoading,suggestionsMinimum,onSuggestion,recentSearches,onCommit:commit,onClearHistory,...rest}) {
  const [open,setOpen]=useState(false),field=useRef(null);
+ // 3.29.2: with commitDelay, keystrokes only redraw the keyboard; the page hears the text once typing pauses.
+ const [draft,setDraft]=useState(value??''),sent=useRef(value??''),timer=useRef(0),latestReport=useRef(report),latestDraft=useRef(draft);
+ latestReport.current=report;latestDraft.current=draft;
+ useEffect(()=>{const v=value??'';if(v!==sent.current){sent.current=v;clearTimeout(timer.current);timer.current=0;setDraft(v);}},[value]);
+ useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const flush=useCallback((v=latestDraft.current)=>{clearTimeout(timer.current);timer.current=0;if(v!==sent.current){sent.current=v;latestReport.current(v);}},[]);
+ const onChange=useCallback(v=>{if(!commitDelay)return latestReport.current(v);latestDraft.current=v;setDraft(v);clearTimeout(timer.current);if(v==='')return flush('');timer.current=setTimeout(()=>flush(v),commitDelay);},[commitDelay,flush]);
+ const onCommit=useCallback(v=>{if(commitDelay)flush(v);commit?.(v);},[commitDelay,flush,commit]);
+ if(commitDelay)value=draft;
  const phone=new URLSearchParams(location.search).get('setup')==='phone';
  useEffect(()=>{if(autoOpen&&keyboard&&!phone)setOpen(true);},[autoOpen,keyboard,phone]);
  const secret=type==='password';
- const closeKeyboard=useCallback(()=>{setOpen(false);field.current?.blur();},[]);
- return <><label className="touch-field">{tr(label)}<input {...rest} ref={field} type={secret?'text':type} data-private={secret||undefined} style={secret?{WebkitTextSecurity:'disc'}:undefined} autoComplete="off" autoCorrect="off" spellCheck={false} value={value??''} aria-label={tr(label)} inputMode={keyboard&&!phone?'none':numeric?'numeric':undefined} onFocus={()=>{if(keyboard&&!phone)setOpen(true);}} onClick={()=>{if(keyboard&&!phone)setOpen(true);}} onChange={e=>onChange(e.target.value)}/></label>{open&&<TouchKeyboard label={label} type={type} numeric={numeric} value={value} onChange={onChange} suggestions={suggestions} suggestionsLoading={suggestionsLoading} suggestionsMinimum={suggestionsMinimum} onSuggestion={onSuggestion} recentSearches={recentSearches} onCommit={onCommit} onClearHistory={onClearHistory} maxLength={rest.maxLength} onClose={closeKeyboard}/>}</>;
+ const closeKeyboard=useCallback(()=>{if(commitDelay)flush();setOpen(false);field.current?.blur();},[commitDelay,flush]);
+ return <><label className="touch-field">{tr(label)}<input {...rest} ref={field} type={secret?'text':type} data-private={secret||undefined} style={secret?{WebkitTextSecurity:'disc'}:undefined} autoComplete="off" autoCorrect="off" spellCheck={false} value={value??''} aria-label={tr(label)} inputMode={keyboard&&!phone?'none':numeric?'numeric':undefined} onFocus={()=>{if(keyboard&&!phone)setOpen(true);}} onClick={()=>{if(keyboard&&!phone)setOpen(true);}} onChange={e=>onChange(e.target.value)}/></label>{open&&<TouchKeyboard label={label} type={type} numeric={numeric} value={value} onChange={onChange} suggestions={suggestions} suggestionsLoading={suggestionsLoading} suggestionsMinimum={suggestionsMinimum} onSuggestion={onSuggestion} recentSearches={recentSearches} onCommit={commit||commitDelay?onCommit:undefined} onClearHistory={onClearHistory} maxLength={rest.maxLength} onClose={closeKeyboard}/>}</>;
 }

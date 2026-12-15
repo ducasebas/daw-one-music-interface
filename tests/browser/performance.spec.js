@@ -51,7 +51,7 @@ test('paused local meters release analysis while another room cannot pause local
   if(new URL(route.request().url()).searchParams.has('watch'))watches++;
   return route.fulfill({json:{enabled:true,configured:true,matchesSelected,status:'idle',measurement:null}});
  });
- await page.request.post('/api/scenario',{data:{name:'Playback'}});await page.request.post('/api/event',{data:{type:'pause'}});await page.goto(url);
+ await page.request.post('/api/scenario',{data:{name:'Playback'}});await page.request.post('/api/event',{data:{type:'pause'}});await page.goto(url+'&profile=pi3');
  await expect(page.getByRole('status',{name:'Startup animation',exact:true})).toHaveCount(0,{timeout:10000});
  await page.getByRole('button',{name:'Switch visualizer',exact:true}).click();await expect(page.locator('.audio-light-bars')).toBeVisible();
  await page.waitForTimeout(400);const pausedWatches=watches;await page.waitForTimeout(4300);expect(watches).toBe(pausedWatches);

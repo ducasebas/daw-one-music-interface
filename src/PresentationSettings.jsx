@@ -2,7 +2,7 @@ import {SettingRange} from './SettingRange.jsx';
 import React from 'react';
 import {tr} from '../shared/i18n.js';
 export function GraphicsSetting({value='auto',onChange}){
- return <label className="graphics-setting">{tr('Graphics')}<select aria-label={tr('Graphics')} value={value} onChange={e=>onChange(e.target.value)}><option value="auto">{tr('Recommended for this device')}</option><option value="smooth">{tr('Smooth · fewer effects')}</option><option value="full">{tr('Full effects')}</option></select><small>{tr('Smooth uses a still background and simpler transitions. Music quality stays the same.')}</small></label>;
+ return <label className="graphics-setting">{tr('Graphics')}<select aria-label={tr('Graphics')} value={value} onChange={e=>onChange(e.target.value)}><option value="auto">{tr('Recommended for this device')}</option><option value="smooth">{tr('Smooth · fewer effects')}</option><option value="full">{tr('Full effects')}</option></select><small>{tr('Smooth uses a still background, simpler transitions and the light visualizer bars. Music quality stays the same.')}</small></label>;
 }
 export function RangeSetting({label,value,min,max,step=1,unit='',onChange}){
  return <label className="range-setting"><span>{tr(label)}<output>{value}{unit}</output></span><SettingRange aria-label={tr(label)} min={min} max={max} step={step} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>;

@@ -2474,7 +2474,6 @@
   "Recommended for this device": "Aanbevolen voor dit apparaat",
   "Smooth · fewer effects": "Vloeiend · minder effecten",
   "Full effects": "Alle effecten",
-  "Smooth uses a still background and simpler transitions. Music quality stays the same.": "Vloeiend gebruikt een stilstaande achtergrond en eenvoudigere overgangen. De muziekkwaliteit blijft gelijk.",
   "Clock in the header": "Klok in de menubalk",
   "Visualizer appearance": "Weergave van de visualizer",
   "Visualizer sensitivity": "Gevoeligheid van de visualizer",
@@ -2924,5 +2923,7 @@
   "TuneBox is in another group. Leave that group in Rooms first.": "TuneBox zit in een andere groep. Verlaat die groep eerst in Ruimtes.",
   "TuneBox is playing its own music. Stop it first, then play along.": "TuneBox speelt eigen muziek. Stop die eerst en speel dan mee.",
   "Nothing is playing in {room}. Start the music there first.": "Er speelt niets in {room}. Start daar eerst de muziek.",
-  "Playing along is not possible right now. Check Rooms.": "Meespelen lukt nu niet. Kijk in Ruimtes."
+  "Playing along is not possible right now. Check Rooms.": "Meespelen lukt nu niet. Kijk in Ruimtes.",
+  "Smooth uses a still background, simpler transitions and the light visualizer bars. Music quality stays the same.": "Vloeiend gebruikt een stilstaande achtergrond, eenvoudigere overgangen en de lichte visualizerbalken. De muziekkwaliteit blijft gelijk.",
+  "Larger header, player bar and keyboard letters, a full-width swipe on Settings, smoother search, light visualizer bars with Smooth graphics, a full-screen Retro ride, and volume make-up for a manual Warm or Soft sound.": "Grotere header, spelerbalk en toetsenbordletters, over de hele breedte vegen bij Instellingen, vloeiender zoeken, lichte visualizerbalken bij Vloeiende weergave, een schermvullende Retro ride en volumecompensatie bij handmatige Warme of Zachte klank."
 }
