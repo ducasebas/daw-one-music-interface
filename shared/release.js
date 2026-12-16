@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.15-settings.7",
-  label: "GUI 3.29.6 · SETTINGS",
+  id: "2026.12.16-settings.8",
+  label: "GUI 3.29.7 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Beat effects on the steady tempo: a pulse ring around the cover, count lights under the progress bar and a breathing light in the cover colours, plus a light organ as a new visualizer."
+  notes: "The beat effects now hear whether a song counts in three or four, and only light up beat one when they really hear it. The light organ is gone."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

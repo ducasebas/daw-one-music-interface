@@ -92,7 +92,7 @@ import {FooterInfo} from './FooterInfo.jsx';
 import {postNotice,clearNotice} from './notice-bus.js';
 import {VisualEffects} from './VisualEffects.jsx';
 import {useBeatSource} from './beat-source.js';
-import {PulseRing,CountLights,BeatGlow,LightOrgan,useCoverColours} from './BeatLooks.jsx';
+import {PulseRing,CountLights,BeatGlow,useCoverColours} from './BeatLooks.jsx';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
@@ -309,12 +309,12 @@ export function MusicShell({
   // 3.20: the video switch is an icon like the visualizer and share buttons; its state stays in the label.
   // 3.21.0 hotfix: with PCM measurement suspended there is nothing to visualise, so the visualizer stays off.
   const effectsOn=wall&&prefs.nowPlayingEffects===true&&source!=='none';
-  const visualizerOn=prefs.visualizer!=="off"&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
-  // 3.29.6: beat looks on the locked tempo (pulse ring, count lights, breathing light, light organ); never with the Retro
+  const visualizerOn=!["off","organ"].includes(prefs.visualizer)&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none';
+  // 3.29.6: beat looks on the locked tempo (pulse ring, count lights, breathing light); never with the Retro
   // ride (it has its own beat) or a video, and only while Now Playing is on screen and awake.
-  const organOn=visualizerOn&&prefs.visualizer==='organ';
+  // 3.29.7: the light organ was removed at the owner's request ("is heel lelijk"); a stored 'organ' choice reads as off.
   // A spectrum or meter visualizer already shows the music and holds the one live audio feed, so the looks wait for it.
-  const beatLooksOn=page==='playing'&&!bluetoothActive&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none'&&prefs.artwork!=='video'&&device.displayAwake!==false&&!sleeping&&(organOn||!visualizerOn&&(prefs.beatPulse||prefs.beatCount||prefs.beatGlow));
+  const beatLooksOn=page==='playing'&&!bluetoothActive&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none'&&prefs.artwork!=='video'&&device.displayAwake!==false&&!sleeping&&!visualizerOn&&(prefs.beatPulse||prefs.beatCount||prefs.beatGlow);
   const beat=useBeatSource({active:beatLooksOn&&startupReady&&!offline,playing:playback.playing===true&&playback.muted!==true,timing:prefs.timing,timeline:playback,lowPower:prefs.lowPower});
   // 3.29.4: Now Playing elements glide to their new place when the visualizer, Retro ride or look changes.
   const playingRef=useRef(null);
@@ -409,8 +409,8 @@ export function MusicShell({
   async function toggleVisualizer(){
     if(visualizerWorking.current)return;visualizerWorking.current=true;setVisualizerPending(true);
     try{
-    // 3.29.2 (owner): off → spectrum → meters (3.29.6: → light organ). The spectrum shows as light bars when Graphics is Smooth.
-    const next=prefs.visualizer==='off'?'spectrum':['light','spectrum'].includes(prefs.visualizer)?'meters':prefs.visualizer==='meters'?'organ':'off';
+    // 3.29.2 (owner): off → spectrum → meters → off. The spectrum shows as light bars when Graphics is Smooth.
+    const next=['off','organ'].includes(prefs.visualizer)?'spectrum':['light','spectrum'].includes(prefs.visualizer)?'meters':'off';
     update('artwork','cover');
     if(next!=='off'&&!offline){
       try{
@@ -914,13 +914,11 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={prefs.visualizer!=="off"} title={tr(visualizerPending?"Opening visualizer…":prefs.visualizer==="off"?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="organ"?"Light organ":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={visualizerOn} title={tr(visualizerPending?"Opening visualizer…":!visualizerOn?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>
                 </div>
-              ) : organOn ? (
-                <LightOrgan source={beat.source} bpm={beat.bpm} measuring={beat.measuring}/>
               ) : visualizerOn ? (
                 <AudioVisualizer sensitivity={prefs.visualizerSensitivity} response={prefs.visualizerResponse} lowPower={prefs.lowPower} timing={prefs.timing} timeline={playback} mode={prefs.visualizer} bands={prefs.visualizerBands} offline={offline} awake={startupReady&&device.displayAwake!==false&&!sleeping} paused={!playback.playing||playback.muted===true}/>
               ) : wall ? null : (

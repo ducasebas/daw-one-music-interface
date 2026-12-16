@@ -5,11 +5,12 @@ import './beat-looks.css';
 
 /**
  * 3.29.6 (owner, 15 December 2026: "kunnen we nog een visualizer bedenken nu we het tempo goed hebben?" → "Allevier").
- * Four looks on the locked tempo of 3.29.5, all driven by one beat source (beat-source.js):
+ * Looks on the locked tempo of 3.29.5, all driven by one beat source (beat-source.js):
  * - PulseRing: a thin ring leaves the cover on every beat; bigger and brighter on beat one of the bar.
- * - CountLights: four lamps count 1-2-3-4 under the progress bar, with the tempo beside them.
+ * - CountLights: lamps count the measured bar (1-2-3 or 1-2-3-4) on the time row, with the tempo beside them.
  * - BeatGlow: the background breathes softly on the beat in the cover's colours; every eight bars the colour turns.
- * - LightOrgan: a row of retro lamps, bass, middle and treble from the PCM stream, flashing on the beat.
+ * 3.29.7 (owner: "light organ mag weg, is heel lelijk"): the light organ was removed. Beat one is only emphasised when
+ * the bar was actually heard (beat-bar.js); otherwise every beat looks the same.
  * Only transform and opacity change per beat (compositor work); reduced motion keeps everything still.
  */
 const reducedMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
@@ -51,7 +52,9 @@ export function CountLights({source,bpm,measuring}){
   return source.subscribe(value=>{
    if(value.idle){delete el.dataset.count;return;}
    if(!value.beat||!value.bar)return;
-   const count=value.bar.count,lamp=lamps[count-1];el.dataset.count=String(count);
+   // 3.29.7: the bar length is measured (3 or 4); without a clear beat one no lamp claims to be "1".
+   if(!value.bar.count){delete el.dataset.count;delete el.dataset.meter;return;}
+   const count=value.bar.count,lamp=lamps[count-1];el.dataset.count=String(count);el.dataset.meter=String(value.bar.meter);
    if(lamp&&!reducedMotion())lamp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:Math.max(220,(value.period||500)*.9),easing:'ease-out'});
   });
  },[source]);
@@ -76,28 +79,4 @@ export function BeatGlow({source}){
   });
  },[source]);
  return <div className="beat-glow" ref={ref} aria-hidden="true"><i data-colour="lead"/><i data-colour="second"/></div>;
-}
-
-const LAMPS=12;
-export function LightOrgan({source,bpm,measuring}){
- const ref=useRef(null);
- useEffect(()=>{
-  const el=ref.current;if(!el)return;const lamps=[...el.querySelectorAll('.organ-lamps>i')],shown=new Array(LAMPS).fill(-1);let flash=0;
-  const set=(i,v)=>{const q=Math.round(v*20)/20;if(shown[i]!==q){shown[i]=q;lamps[i].style.opacity=String(.14+q*.86);}};
-  return source.subscribe(value=>{
-   if(value.idle){lamps.forEach((_,i)=>set(i,0));return;}
-   const still=reducedMotion();
-   if(value.beat&&value.bar&&!still){flash=value.bar.downbeat?1:.55;if(value.bar.downbeat)el.animate([{transform:'scale(1.02)'},{transform:'scale(1)'}],{duration:Math.max(220,(value.period||500)*.6),easing:'ease-out'});}
-   const groups=[value.bass||0,value.mid||0,value.high||0];
-   for(let i=0;i<LAMPS;i++){const g=Math.floor(i/4),step=i%4,level=groups[g];
-    // Each colour group fills from its middle lamps outwards with the level; the beat lifts the bass group.
-    const order=[1,2,0,3].indexOf(step),lit=Math.max(0,Math.min(1,(level-order*.18)*2.2));
-    set(i,still?level*.6:Math.max(lit,g===0?flash:flash*.4));}
-   flash*=.72;
-  });
- },[source]);
- return <div className="light-organ" ref={ref} role="img" aria-label={tr('Light organ')}>
-  <div className="organ-lamps">{Array.from({length:LAMPS},(_,i)=><i key={i} data-group={['bass','mid','high'][Math.floor(i/4)]}/>)}</div>
-  <small className="organ-label">{tr('Light organ')}{bpm?` · ${bpm} BPM`:measuring?<em>{' · '+tr('measuring tempo…')}</em>:<em>{' · '+tr('Beats need the audio measurement')}</em>}</small>
- </div>;
 }

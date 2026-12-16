@@ -2927,12 +2927,10 @@
   "Smooth uses a still background, simpler transitions and the light visualizer bars. Music quality stays the same.": "Vloeiend gebruikt een stilstaande achtergrond, eenvoudigere overgangen en de lichte visualizerbalken. De muziekkwaliteit blijft gelijk.",
   "Larger header, player bar and keyboard letters, a full-width swipe on Settings, smoother search, light visualizer bars with Smooth graphics, a full-screen Retro ride, and volume make-up for a manual Warm or Soft sound.": "Grotere header, spelerbalk en toetsenbordletters, over de hele breedte vegen bij Instellingen, vloeiender zoeken, lichte visualizerbalken bij Vloeiende weergave, een schermvullende Retro ride en volumecompensatie bij handmatige Warme of Zachte klank.",
   "measuring tempo…": "tempo meten…",
-  "Light organ": "Lichtorgel",
   "Beat effects": "Beat-effecten",
   "Follow the steady tempo of the song. They need the audio analysis.": "Volgen het vaste tempo van het nummer. Ze hebben de audioanalyse nodig.",
   "Pulse ring around the cover": "Pulsring rond de hoes",
   "Count lights under the progress bar": "Tel-lampjes onder de voortgangsbalk",
   "Breathing light in the cover colours": "Ademend licht in de kleuren van de hoes",
-  "Beats need the audio measurement": "tel heeft de audiometing nodig",
-  "Beat effects on the steady tempo: a pulse ring around the cover, count lights under the progress bar and a breathing light in the cover colours, plus a light organ as a new visualizer.": "Beat-effecten op het vaste tempo: een pulsring rond de hoes, tel-lampjes onder de voortgangsbalk en ademend licht in de kleuren van de hoes, en een lichtorgel als nieuwe visualizer."
+  "The beat effects now hear whether a song counts in three or four, and only light up beat one when they really hear it. The light organ is gone.": "De beat-effecten horen nu of een nummer in drie of vier telt, en laten tel één alleen oplichten als ze die echt horen. Het lichtorgel is weg."
 }
