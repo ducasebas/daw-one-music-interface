@@ -1,0 +1,50 @@
+/* 3.29.6 beat looks (owner, 15 December 2026: "Allevier"). Colours come from the cover (--beat-lead/--beat-second, set by
+   useCoverColours) with the skin accent as fallback. Per beat only transform and opacity animate. */
+.music2 .m2-playing{--beat-a:var(--beat-lead,var(--accent));--beat-b:var(--beat-second,color-mix(in srgb,var(--accent) 60%,#7dd3fc))}
+
+/* Every look draws with <i>; a shared rule elsewhere turns a bare <i> into a small accent dot, so reset it here. */
+.music2 :is(.beat-rings,.beat-glow,.beat-count,.light-organ) i{width:auto;height:auto;background:none;box-shadow:none;border-radius:0}
+
+/* 1. Pulse ring: three reusable rings over the cover box (placed by script), scaling out from its edge. */
+.music2 .beat-rings{position:absolute;z-index:1;pointer-events:none}
+.music2 .beat-rings>i{position:absolute;inset:0;border:3px solid var(--beat-a);border-radius:var(--radius,10px);opacity:0;will-change:transform,opacity}
+.music2 .beat-rings>i[data-down=true]{border-width:5px;box-shadow:0 0 22px color-mix(in srgb,var(--beat-a) 55%,transparent)}
+
+/* 2. Count lights: four lamps that count the bar, beat one a little larger, with the tempo beside them. The lamp on
+   the current count takes the cover colour and glows; the others stay a quiet ring. */
+/* It takes no room of its own: it sits centred on the time row under the progress bar, between the two times. */
+.music2 .m2-track:has(>.beat-count){position:relative}
+.music2 .beat-count{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;margin:0;min-height:32px;pointer-events:none;white-space:nowrap}
+.music2 .beat-count>span{display:flex;align-items:center;gap:14px}
+.music2 .beat-count i{display:block;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--text) 32%,transparent);background:transparent;transition:background-color .4s ease,border-color .4s ease,box-shadow .4s ease}
+.music2 .beat-count i:first-child{width:26px;height:26px}
+.music2 .beat-count[data-count="1"] i:nth-child(1),.music2 .beat-count[data-count="2"] i:nth-child(2),
+.music2 .beat-count[data-count="3"] i:nth-child(3),.music2 .beat-count[data-count="4"] i:nth-child(4){background:var(--beat-b);border-color:var(--beat-b);box-shadow:0 0 14px color-mix(in srgb,var(--beat-b) 70%,transparent);transition-duration:.05s}
+.music2 .beat-count[data-count="1"] i:nth-child(1){background:var(--beat-a);border-color:var(--beat-a);box-shadow:0 0 18px color-mix(in srgb,var(--beat-a) 75%,transparent)}
+.music2 .beat-count small{font-size:20px;font-weight:600;color:var(--text-secondary,var(--text));font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.music2 .beat-count:not([data-live]) i{opacity:.5}
+
+/* 3. Breathing light: two soft colour fields behind Now Playing, centred on the cover; the second takes over every
+   eight bars. Opacity only. */
+.music2 .beat-glow{position:absolute;z-index:-1;pointer-events:none;overflow:hidden}
+.music2 .beat-glow>i{position:absolute;inset:0;opacity:0;will-change:opacity;transition:opacity .8s ease}
+.music2 .beat-glow>i[data-colour=lead]{background:radial-gradient(ellipse 46% 70% at 16% 50%,color-mix(in srgb,var(--beat-a) 70%,transparent),transparent 70%)}
+.music2 .beat-glow>i[data-colour=second]{background:radial-gradient(ellipse 46% 70% at 16% 50%,color-mix(in srgb,var(--beat-b) 70%,transparent),transparent 70%)}
+
+/* 4. Light organ: twelve round lamps in three rows of four (treble on top, middle, bass below) in the visualizer place. */
+.music2 .light-organ{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;min-height:240px;transform-origin:center}
+.music2 .organ-lamps{display:grid;grid-template-columns:repeat(4,58px);grid-auto-rows:58px;gap:16px}
+.music2 .organ-lamps>i{position:relative;display:block;width:58px;height:58px;border-radius:50%;opacity:.14;will-change:opacity;
+ background:radial-gradient(circle at 35% 30%,#fff9 0 10%,var(--lamp) 38%,color-mix(in srgb,var(--lamp) 45%,#000) 100%);
+ box-shadow:0 0 20px color-mix(in srgb,var(--lamp) 65%,transparent),inset 0 -4px 8px #0006}
+.music2 .organ-lamps>i[data-group=high]{grid-row:1}
+.music2 .organ-lamps>i[data-group=mid]{grid-row:2}
+.music2 .organ-lamps>i[data-group=bass]{grid-row:3}
+.music2 .organ-lamps>i[data-group=bass]{--lamp:var(--beat-a)}
+.music2 .organ-lamps>i[data-group=mid]{--lamp:var(--beat-b)}
+.music2 .organ-lamps>i[data-group=high]{--lamp:color-mix(in srgb,var(--beat-b) 35%,#f8fafc)}
+.music2 .organ-label{font-size:18px;color:var(--text-secondary,var(--text))}
+.music2 .organ-label em{font-style:normal;opacity:.75}
+
+@media (prefers-reduced-motion:reduce){.music2 .beat-count i,.music2 .beat-glow>i{transition:none}}
+.music2[data-performance="pi3"] .beat-rings>i[data-down=true]{box-shadow:none}

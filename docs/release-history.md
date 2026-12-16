@@ -2,7 +2,16 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.29.5 SETTINGS — approved
+## GUI 3.29.6 SETTINGS — approved
+
+Candidate `2026.12.15-settings.7`, cache 123, based on published 3.29.5 (main `aab9057`). When approving 3.29.5 the owner asked for a visualizer now that the tempo holds ("kunnen we nog een visualizer bedenken nu we het tempo goed hebben?"). Four beat looks were proposed: a pulse ring around the cover, count lights, a breathing light and a light organ. Changes:
+
+- one beat source with bar and phrase counting on the locked tempo;
+- the four looks, coloured from the cover, with three switches under Settings → Visualizer and Light organ as a fourth visualizer.
+
+Light path. Approval, 15 December 2026: the owner wrote "Allevier en daarna pushen". This authorizes all four looks, this 3.29.6 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass. It does not authorize live hardware experiments; physical acceptance remains separate. [Scope](update-3-29-6.md).
+
+## GUI 3.29.5 SETTINGS — published
 
 Candidate `2026.12.15-settings.6`, cache 122, based on published 3.29.4 (main `1a48fe9`). On 15 December 2026 the owner reported 3.29.4 working ("1 ja werkt / 2 ja kalm genoeg") and asked for a steady per-song tempo synced to the PCM stream, priority for header and footer controls, and arrows that form one whole with the bars. Changes:
 
@@ -10,7 +19,7 @@ Candidate `2026.12.15-settings.6`, cache 122, based on published 3.29.4 (main `1
 - live updates as interruptible transitions, and an immediate bar slide;
 - tabs cut from the bar lines.
 
-Light path. Approval, 15 December 2026: asked "Mag ik 3.29.5 pushen en publiceren zodra alle controles groen zijn?", the owner wrote "Ja kunnen we nog een visualizer bedenken nu we het tempo goed hebben?". This authorizes this 3.29.5 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass. The new visualizer idea is not part of 3.29.5. It does not authorize live hardware experiments; physical acceptance remains separate. [Scope](update-3-29-5.md).
+Light path. Approval, 15 December 2026: asked "Mag ik 3.29.5 pushen en publiceren zodra alle controles groen zijn?", the owner wrote "Ja kunnen we nog een visualizer bedenken nu we het tempo goed hebben?". This authorizes this 3.29.5 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass. The new visualizer idea is not part of 3.29.5. It does not authorize live hardware experiments; physical acceptance remains separate. The first review run found two problems, both fixed within scope: the deferred bar state lagged behind a drag on a busy runner (`footer-autohide.spec.js:66`), and the open header tab touched Now Playing in the widgets look (`release-3-29-2.spec.js:51`). Seeks were also made urgent. All eleven review checks passed on `ee76430`. PR #76, main `aab9057`, Verify `49666524502`, Publish `49667568105`, published 15 December 2026. Installation not yet confirmed. [Scope](update-3-29-5.md).
 
 ## GUI 3.29.4 SETTINGS — published
 

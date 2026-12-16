@@ -4,14 +4,11 @@ import {useAudioMeasurement} from './AudioVisualizer.jsx';
 import {effectStyle,effectStyles} from '../shared/visual-effects.js';
 import {FrameCadence,RetroSignal,retroBudget} from '../shared/retro-effects.js';
 import {barsBusy} from './bar-priority.js';
-import {tempoMemory} from '../shared/tempo-lock.js';
+import {rememberedTempo} from './beat-source.js';
 import {playbackDiscontinuity,visualizerDelay} from '../shared/presentation-timing.js';
 import {createRetroScene} from './retro-scene.js';
 import './retro-effects.css';
 
-/** Remembered tempo per track, kept in this browser only (a convenience: without it the tempo is measured again). */
-let memory=null;
-const rememberedTempo=()=>{if(!memory){let storage=null;try{storage=window.localStorage;}catch{}memory=tempoMemory(storage);}return memory;};
 /** One bounded canvas outside React's playback clock. Real PCM only; missing
  * capture never becomes a fictional beat or an automatic measurement opt-in. */
 export function VisualEffects({genres,active=true,playing=true,lowPower=false,legacy=false,reduced=false,timing,timeline}){
