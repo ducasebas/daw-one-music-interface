@@ -183,7 +183,6 @@ test("settings whitelist, clamp and safe defaults", () => {
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
       backdrop: "art",
       beatPulse: true,
-      beatCount: true,
       beatGlow: true,
       widgets: ["clock", "upnext", "source"],
       restWidgets: ["temperature", "light", "sunset"],

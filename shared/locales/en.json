@@ -2926,11 +2926,9 @@
   "Playing along is not possible right now. Check Rooms.": "Playing along is not possible right now. Check Rooms.",
   "Smooth uses a still background, simpler transitions and the light visualizer bars. Music quality stays the same.": "Smooth uses a still background, simpler transitions and the light visualizer bars. Music quality stays the same.",
   "Larger header, player bar and keyboard letters, a full-width swipe on Settings, smoother search, light visualizer bars with Smooth graphics, a full-screen Retro ride, and volume make-up for a manual Warm or Soft sound.": "Larger header, player bar and keyboard letters, a full-width swipe on Settings, smoother search, light visualizer bars with Smooth graphics, a full-screen Retro ride, and volume make-up for a manual Warm or Soft sound.",
-  "measuring tempo…": "measuring tempo…",
   "Beat effects": "Beat effects",
   "Follow the steady tempo of the song. They need the audio analysis.": "Follow the steady tempo of the song. They need the audio analysis.",
   "Pulse ring around the cover": "Pulse ring around the cover",
-  "Count lights under the progress bar": "Count lights under the progress bar",
   "Breathing light in the cover colours": "Breathing light in the cover colours",
-  "The beat effects now hear whether a song counts in three or four, and only light up beat one when they really hear it. The light organ is gone.": "The beat effects now hear whether a song counts in three or four, and only light up beat one when they really hear it. The light organ is gone."
+  "A calmer Now Playing: the count lights and the tempo note are gone, so only the ring around the cover and the soft glow move with the beat.": "A calmer Now Playing: the count lights and the tempo note are gone, so only the ring around the cover and the soft glow move with the beat."
 }

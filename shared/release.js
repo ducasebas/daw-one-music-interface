@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.16-settings.8",
-  label: "GUI 3.29.7 · SETTINGS",
+  id: "2026.12.16-settings.9",
+  label: "GUI 3.29.8 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "The beat effects now hear whether a song counts in three or four, and only light up beat one when they really hear it. The light organ is gone."
+  notes: "A calmer Now Playing: the count lights and the tempo note are gone, so only the ring around the cover and the soft glow move with the beat."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

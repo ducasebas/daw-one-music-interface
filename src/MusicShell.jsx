@@ -92,7 +92,7 @@ import {FooterInfo} from './FooterInfo.jsx';
 import {postNotice,clearNotice} from './notice-bus.js';
 import {VisualEffects} from './VisualEffects.jsx';
 import {useBeatSource} from './beat-source.js';
-import {PulseRing,CountLights,BeatGlow,useCoverColours} from './BeatLooks.jsx';
+import {PulseRing,BeatGlow,useCoverColours} from './BeatLooks.jsx';
 import {startSkipHold,observeSkip,skipHoldMs,settleMs,changeHold,trackKey} from '../shared/skip-hold.js';
 export function MusicShell({
   snapshot,
@@ -314,7 +314,7 @@ export function MusicShell({
   // ride (it has its own beat) or a video, and only while Now Playing is on screen and awake.
   // 3.29.7: the light organ was removed at the owner's request ("is heel lelijk"); a stored 'organ' choice reads as off.
   // A spectrum or meter visualizer already shows the music and holds the one live audio feed, so the looks wait for it.
-  const beatLooksOn=page==='playing'&&!bluetoothActive&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none'&&prefs.artwork!=='video'&&device.displayAwake!==false&&!sleeping&&!visualizerOn&&(prefs.beatPulse||prefs.beatCount||prefs.beatGlow);
+  const beatLooksOn=page==='playing'&&!bluetoothActive&&!effectsOn&&!snapshot.audioSuspended&&!spotifyActive&&source!=='none'&&prefs.artwork!=='video'&&device.displayAwake!==false&&!sleeping&&!visualizerOn&&(prefs.beatPulse||prefs.beatGlow);
   const beat=useBeatSource({active:beatLooksOn&&startupReady&&!offline,playing:playback.playing===true&&playback.muted!==true,timing:prefs.timing,timeline:playback,lowPower:prefs.lowPower});
   // 3.29.4: Now Playing elements glide to their new place when the visualizer, Retro ride or look changes.
   const playingRef=useRef(null);
@@ -901,7 +901,6 @@ export function MusicShell({
               {snapshot.mode==='music-assistant'&&shown?.id==='none'&&!spotifyActive&&!bluetoothActive&&<MusicStart onPick={c=>{if(c==='search'){go('search');return;}const view={Playlists:{kind:'playlists'},Radio:{kind:'radios'},Favorieten:{kind:'tracks',favorite:true},Albums:{kind:'albums'}}[c];setLiveViews(v=>({...v,library:view}));setCategory(c);go('library');}}/>}
               {snapshot.mode==='music-assistant'&&snapshot.listening&&!spotifyActive&&!bluetoothActive&&<ListeningNote listening={snapshot.listening} onRooms={()=>go('rooms')} controlToken={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>}
               {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
-              {beatLooksOn&&prefs.beatCount&&!visualizerOn&&beat.measuring&&shown?.id!=='none'&&<CountLights source={beat.source} bpm={beat.bpm} measuring={beat.measuring}/>}
             </div>
             <aside>
               <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
