@@ -38,5 +38,5 @@ export function VisualEffects({genres,active=true,playing=true,lowPower=false,le
   return()=>{el.dataset.running='false';cancelAnimationFrame(raf);observer.disconnect();unsubscribe();signal.current.clear();document.removeEventListener('visibilitychange',visibility);};
  },[active,playing,frames,lowPower,legacy,calm]);
  const live=active&&playing&&!calm&&['pcm','silence'].includes(audio?.status)&&audio?.enabled!==false;
- return <div className="visual-effects" data-style={style} data-live={live||undefined} aria-hidden="true"><canvas ref={canvas}/><span className="visual-effects-label">{tr('Retro ride')}{live&&bpm?` · ${bpm} BPM`:live&&playing?<em>{' · '+tr('measuring tempo…')}</em>:''}{playing&&!calm&&!live&&<em>{' · '+tr('Calm animation · beats need the audio measurement')}</em>}</span></div>;
+ return <div className="visual-effects" data-style={style} data-live={live||undefined} aria-hidden="true"><canvas ref={canvas}/><span className="visual-effects-label">{tr('Retro ride')}{live&&bpm?` · ${bpm} BPM`:''}{playing&&!calm&&!live&&<em>{' · '+tr('Calm animation · beats need the audio measurement')}</em>}</span></div>;
 }

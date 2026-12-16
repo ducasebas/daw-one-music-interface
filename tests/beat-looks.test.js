@@ -44,9 +44,9 @@ test('3.29.6: the cover palette takes two vivid, different colours and skips dul
  assert.equal(coverPalette(new Uint8ClampedArray(0)),null);
  const one=coverPalette(px([40,200,90]));assert.ok(one.second&&one.second!==one.lead);
 });
-test('3.29.7: beat looks are on by default and can be switched off; the removed light organ falls back to off',()=>{
- const base=normalizePreferences({});assert.equal(base.beatPulse,true);assert.equal(base.beatCount,true);assert.equal(base.beatGlow,true);
- const off=normalizePreferences({beatPulse:false,beatCount:false,beatGlow:false,visualizer:'organ'});
- assert.deepEqual([off.beatPulse,off.beatCount,off.beatGlow,off.visualizer],[false,false,false,'off']);
+test('3.29.8: ring and glow are on by default and can be switched off; no count lights; the removed light organ falls back to off',()=>{
+ const base=normalizePreferences({});assert.equal(base.beatPulse,true);assert.equal(base.beatGlow,true);assert.equal('beatCount' in base,false);
+ const off=normalizePreferences({beatPulse:false,beatGlow:false,visualizer:'organ'});
+ assert.deepEqual([off.beatPulse,off.beatGlow,off.visualizer],[false,false,'off']);
  assert.equal(normalizePreferences({visualizer:'disco'}).visualizer,'off');
 });

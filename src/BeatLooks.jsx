@@ -7,10 +7,10 @@ import './beat-looks.css';
  * 3.29.6 (owner, 15 December 2026: "kunnen we nog een visualizer bedenken nu we het tempo goed hebben?" → "Allevier").
  * Looks on the locked tempo of 3.29.5, all driven by one beat source (beat-source.js):
  * - PulseRing: a thin ring leaves the cover on every beat; bigger and brighter on beat one of the bar.
- * - CountLights: lamps count the measured bar (1-2-3 or 1-2-3-4) on the time row, with the tempo beside them.
  * - BeatGlow: the background breathes softly on the beat in the cover's colours; every eight bars the colour turns.
  * 3.29.7 (owner: "light organ mag weg, is heel lelijk"): the light organ was removed. Beat one is only emphasised when
  * the bar was actually heard (beat-bar.js); otherwise every beat looks the same.
+ * 3.29.8 (owner: "haal de measuring tempo melding en de 4 bolletjes weg"): the count lights and their tempo label were removed.
  * Only transform and opacity change per beat (compositor work); reduced motion keeps everything still.
  */
 const reducedMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
@@ -36,31 +36,16 @@ export function PulseRing({source}){
   const place=()=>{const cover=el.parentElement?.querySelector(':scope>.m2-cover,:scope>.real-artwork,:scope>.m2-artwork-wrap');if(!cover)return false;
    const box=[cover.offsetLeft,cover.offsetTop,cover.offsetWidth,cover.offsetHeight].join(' ');if(el.dataset.box!==box){el.dataset.box=box;Object.assign(el.style,{left:cover.offsetLeft+'px',top:cover.offsetTop+'px',width:cover.offsetWidth+'px',height:cover.offsetHeight+'px'});}return true;};
   return source.subscribe(value=>{
-   if(!value.beat||!value.bar||reducedMotion()||!place())return;
+   if(!value.beat||!value.bar)return;
+   // The measured bar length (3 or 4, empty while no beat one is heard) on the element, for checks and styling.
+   if(el.dataset.meter!==String(value.bar.meter||''))el.dataset.meter=String(value.bar.meter||'');
+   if(reducedMotion()||!place())return;
    const down=value.bar.downbeat,ring=rings[next++%rings.length],period=value.period||500;
    ring.dataset.down=down?'true':'false';
    ring.animate([{transform:'scale(1)',opacity:down?.95:.6},{transform:`scale(${down?1.14:1.08})`,opacity:0}],{duration:Math.min(1200,Math.max(420,period*(down?1.7:1.15))),easing:'cubic-bezier(.15,.7,.3,1)'});
   });
  },[source]);
  return <div className="beat-rings" ref={ref} aria-hidden="true"><i/><i/><i/></div>;
-}
-
-export function CountLights({source,bpm,measuring}){
- const ref=useRef(null);
- useEffect(()=>{
-  const el=ref.current;if(!el)return;const lamps=[...el.querySelectorAll('i')];
-  return source.subscribe(value=>{
-   if(value.idle){delete el.dataset.count;return;}
-   if(!value.beat||!value.bar)return;
-   // 3.29.7: the bar length is measured (3 or 4); without a clear beat one no lamp claims to be "1".
-   if(!value.bar.count){delete el.dataset.count;delete el.dataset.meter;return;}
-   const count=value.bar.count,lamp=lamps[count-1];el.dataset.count=String(count);el.dataset.meter=String(value.bar.meter);
-   if(lamp&&!reducedMotion())lamp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:Math.max(220,(value.period||500)*.9),easing:'ease-out'});
-  });
- },[source]);
- return <div className="beat-count" ref={ref} data-live={bpm?'true':undefined} aria-label={bpm?`${bpm} BPM`:tr('measuring tempo…')}>
-  <span aria-hidden="true"><i/><i/><i/><i/></span><small>{bpm?`${bpm} BPM`:measuring?tr('measuring tempo…'):''}</small>
- </div>;
 }
 
 export function BeatGlow({source}){
