@@ -11,7 +11,7 @@ let memory=null;
 export const rememberedTempo=()=>{if(!memory){let storage=null;try{storage=window.localStorage;}catch{}memory=tempoMemory(storage);}return memory;};
 
 /**
- * 3.29.6: one beat source for the beat looks (pulse ring, count lights, breathing light, light organ). One PCM
+ * 3.29.6: one beat source for the beat looks (pulse ring, count lights, breathing light; the light organ was removed in 3.29.7). One PCM
  * connection, one locked tempo per song (3.29.5), one bar counter and one drawing loop at most 30 frames a second, paused
  * while a bar slides. Each look subscribes and changes only transform, opacity or a CSS variable on its own nodes: no
  * React render per beat. Real PCM only: without the audio measurement the looks stay still (no invented beats).
@@ -33,14 +33,24 @@ export function useBeatSource({active,playing,timing,timeline,lowPower=false}){
   if(playbackDiscontinuity(point.current,next)){signal.current.setTrack(trackKey);signal.current.clear();counter.current.reset();}point.current=next;},[key,playing,timeline?.position,timeline?.observedAt]);
  useEffect(()=>{
   if(!active||!playing||!measured){hub.current.emit({live:false,beat:false,bass:0,mid:0,high:0,bpm:null,bar:null,idle:true});setState(s=>s.live||s.bpm?{live:false,bpm:null}:s);return;}
-  let raf=0,shown={live:false,bpm:null},blocked=frames.get()?.measurement?.capturedAt;const cadence=new FrameCadence(lowPower?20:30);
+    let raf=0,peak=0,pending=null,shown={live:false,bpm:null},blocked=frames.get()?.measurement?.capturedAt;const cadence=new FrameCadence(lowPower?20:30);
   signal.current.clear();
   const receive=value=>{const stamp=value?.measurement?.capturedAt;if(stamp!==undefined&&stamp===blocked)return;blocked=null;signal.current.setTrack(options.current.trackKey);signal.current.push(value,performance.now(),options.current.key);};
   const unsubscribe=frames.subscribe(receive);
   const frame=now=>{
    raf=requestAnimationFrame(frame);if(barsBusy(now)||!cadence.due(now))return;
    const value=signal.current.sample(now,options.current.timing),bpm=value.bpm||null;
-   const bar=value.beat&&Number.isFinite(value.index)?counter.current.beat(value.index,value.bass):null;
+   // 3.29.7: a beat is placed in the bar at once; its accent (the bass peak from half a beat before to half a beat
+   // after) is learned when that window closes, so a kick just beside the grid instant still counts.
+   // The bass level is on a dB scale (0..1 = −60..0 dB); back in power, beat one stands out as it does to the ear.
+   peak=Math.max(peak,Math.pow(10,((value.bass||0)*60-60)/10));
+   if(pending&&pending.epoch!==counter.current.epoch)pending=null;
+   if(pending&&now>=pending.due){counter.current.learn(pending.index,Math.max(pending.before,peak));pending=null;peak=0;}
+   let bar=null;
+   if(value.beat&&Number.isFinite(value.index)){
+    if(pending){counter.current.learn(pending.index,Math.max(pending.before,peak));peak=0;}
+    bar=counter.current.place(value.index);pending={index:value.index,epoch:counter.current.epoch,before:peak,due:now+(bpm?30000/bpm:250)};peak=0;
+   }
    hub.current.emit({...value,bpm,bar,period:bpm?60000/bpm:null});
    if(value.live!==shown.live||bpm!==shown.bpm){shown={live:!!value.live,bpm};setState(shown);}
   };

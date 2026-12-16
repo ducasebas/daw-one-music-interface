@@ -86,7 +86,7 @@ export function settings(input = {}) {
     graphicsMode: ['auto','smooth','full'].includes(input.graphicsMode)?input.graphicsMode:'auto',
     visualizerSensitivity: Number.isFinite(input.visualizerSensitivity)?Math.max(-12,Math.min(12,Math.round(input.visualizerSensitivity))):0,
     visualizerResponse: ['quick','natural','relaxed'].includes(input.visualizerResponse)?input.visualizerResponse:'natural',
-    visualizer: ["light","meters","spectrum","organ"].includes(input.visualizer)?input.visualizer:"off",
+    visualizer: ["light","meters","spectrum"].includes(input.visualizer)?input.visualizer:"off",
     beatPulse: input.beatPulse!==false,
     beatCount: input.beatCount!==false,
     beatGlow: input.beatGlow!==false,
