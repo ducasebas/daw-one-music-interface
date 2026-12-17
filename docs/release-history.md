@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.9 SETTINGS — approved for review
+
+Candidate `2026.12.17-settings.10`, cache 126, based on approved 3.29.8 (main `656d75a`). The owner asked on 17 December 2026 for swipes from the top and bottom third, tabs that move at the bar's speed, the settings gear staying in place on Search, an aligned line under "DAW TuneBox", and a check for GUI stutter while music plays. Light path. Approval, 17 December 2026: asked "Mag ik GUI 3.29.9 pushen en de PR openen?", the owner wrote "Ja push maar". This authorizes the 3.29.9 review branch, its pull request and required GitHub CI with fixes within scope. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-9.md).
+
 ## GUI 3.29.8 SETTINGS — approved
 
 Candidate `2026.12.16-settings.9`, cache 125, based on installed 3.29.7 (main `72d1393`). After reporting 3.29.7 installed and working, the owner asked: "haal de measuring tempo melding en de 4 bolletjes weg". Changes: the count lights with their tempo label and switch are removed, and the "measuring tempo" note is gone from Now Playing and the Retro ride label. Light path. Approval, 16 December 2026: asked "Mag ik 3.29.8 (tel-lampjes en de melding "tempo meten…" weg) pushen en publiceren zodra alle controles op GitHub groen zijn?", the owner wrote "ja push maar". This authorizes this 3.29.8 review branch, required GitHub CI and fixes within scope, merge and signed preview publication once all configured checks pass. It does not authorize live hardware experiments; physical acceptance remains separate. [Scope](update-3-29-8.md).
