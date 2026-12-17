@@ -5,7 +5,7 @@ test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
 async function token(page){return (await(await page.request.get('/api/updates')).json()).controlToken;}
 test.beforeEach(async({page})=>{
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':await token(page)},data:{revision:p.revision,patch:{setupCompleted:true,language:'en',prefs:{...p.prefs,startupAnimation:'off',visualizer:'off',headerAutoHide:true}}}});
+ await page.request.post('/api/preferences',{headers:{'X-TuneBox-Control':await token(page)},data:{revision:p.revision,patch:{setupCompleted:true,language:'en',prefs:{...p.prefs,startupAnimation:'off',visualizer:'off',headerAutoHide:true,headerHideSeconds:5}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
 });
 async function fakeStream(page){

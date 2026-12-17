@@ -25,7 +25,6 @@ import {createBrowseMemory} from './browse-memory.js';
 import {controlVolumeLimit,muteFadeMs} from '../shared/volume.js';
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { saveSetupPreferences } from "./setup-api.js";
-const headerHideMs = 6000;
 const restArmMs = 500;
 const wakeHoldMs = 650;
 import { flushSync } from "react-dom";
@@ -177,6 +176,7 @@ export function MusicShell({
   const headerOverride=(()=>{try{return localStorage.getItem('tunebox.headerAutoHide');}catch{return null;}})();
   const overlayHeader = wall && page === "playing" && prefs.headerAutoHide !== false && headerOverride !== "off";
   const autoHideHeader = overlayHeader && startupReady && !sleeping;
+  const headerHideMs=(Number.isInteger(prefs.headerHideSeconds)?prefs.headerHideSeconds:90)*1000;
   const [headerHidden,setHeaderHidden]=useState(false),[bellAttention,setBellAttention]=useState(false);
   const headerTimer=useRef(null),fingers=useRef(0),touchedSinceBoot=useRef(false);
   // 3.28.9 (owner, 8 December 2026): "Als de tb boot houd header en footer in zicht." After a start both bars stay until
@@ -189,12 +189,12 @@ export function MusicShell({
   // transition: a transition can lag far behind on a busy panel, leaving the pull and edge catch in the old state).
   const afterPaint=fn=>{let done=false;const run=()=>{if(!done){done=true;fn();}};requestAnimationFrame(()=>setTimeout(run,0));setTimeout(run,120);};
   const slideBar=(bar,state)=>{const shell=document.querySelector('main.music2');if(shell&&shell.dataset[bar]&&shell.dataset[bar]!==state){markBarsMoving();shell.dataset[bar]=state;}};
-  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);slideBar('header','shown');afterPaint(()=>setHeaderHidden(false));if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
+  const showHeader=useCallback(()=>{clearTimeout(headerTimer.current);slideBar('header','shown');afterPaint(()=>setHeaderHidden(false));if(autoHideHeader)hideHeaderLater();},[autoHideHeader,headerHideMs]);
   const hideHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)slideBar('header','hidden');afterPaint(()=>setHeaderHidden(true));},[autoHideHeader]);
   useEffect(()=>{showHeader();return()=>clearTimeout(headerTimer.current);},[showHeader]);
   // 3.28.6 (owner, 7 December 2026): the player bar on Now Playing can slide away too (default after 10 s); a tap where
   // it was brings it back. It never hides while the volume pop-up is open, and comes back for a message.
-  const footerHideSeconds=Number.isInteger(prefs.footerAutoHide)?prefs.footerAutoHide:10;
+  const footerHideSeconds=Number.isInteger(prefs.footerAutoHide)?prefs.footerAutoHide:0;
   // 3.29.1 (owner, 13 December 2026): "Kunnen we de footer laten verdwijnen bij settings pagina om het scrollen te
   // vermijden? Met dezelfde functionaliteit om terug te krijgen zoals bij now playing." Settings opens with the player
   // bar hidden (its space goes to the page); the same pull brings it back and it slides away again after the same idle time.
@@ -229,7 +229,7 @@ export function MusicShell({
   // 3.28.8 (owner, 8 December 2026): "Footer en header in beeld houden als er input touch is." Any touch on Now Playing
   // brings both bars back and restarts both idle times; while a finger is down nothing hides, the time starts again on
   // release. Touches on the pulls (and drags that start there) are left to their own gesture.
-  const armHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)hideHeaderLater();},[autoHideHeader]);
+  const armHeader=useCallback(()=>{clearTimeout(headerTimer.current);if(autoHideHeader)hideHeaderLater();},[autoHideHeader,headerHideMs]);
   const touchInput=useCallback(e=>{
    fingers.current=e.isPrimary===false?fingers.current+1:1;clearTimeout(headerTimer.current);clearTimeout(footerTimer.current);
    // 3.28.12 (owner, 9 December 2026): "als je in de footer bezig bent komt de header er vanzelf bij. dat moet alleen uit

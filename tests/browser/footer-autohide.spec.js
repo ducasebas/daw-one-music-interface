@@ -7,7 +7,7 @@ async function setup(page,prefs={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...prefs}}}});
+ await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerHideSeconds:5,...prefs}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
 }
@@ -40,9 +40,10 @@ test('the bar stays while the volume pop-up is open and on other pages',async({p
  await expect(shell(page)).not.toHaveAttribute('data-footer','hidden');
  await expect(page.locator('.m2-player .m2-play')).toBeVisible();
 });
-test('the setting offers Never and fixed times with 10 s as default',async({page})=>{
- await setup(page);
- const p=await(await page.request.get('/api/preferences')).json();expect(p.prefs.footerAutoHide).toBe(10);
+// 3.29.10 (owner, 17 December 2026: "Footer verbergt niet automatisch. Header wel, maar pas na 1:30 min").
+test('by default the player bar stays and the menu bar hides after 90 s',async({page})=>{
+ const t=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':t};await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
+ const p=await(await page.request.get('/api/preferences')).json();expect(p.prefs.footerAutoHide).toBe(0);expect(p.prefs.headerHideSeconds).toBe(90);
 });
 // 3.28.7 (owner): "Onderaan tikken brengt de footer niet terug, alleen op de pijl. Maak het ook sleepbaar boven en onder."
 async function drag(page,x,y1,y2){await page.mouse.move(x,y1);await page.mouse.down();for(let i=1;i<=8;i++)await page.mouse.move(x,y1+(y2-y1)*i/8);await page.mouse.up();}

@@ -51,3 +51,10 @@ main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>:is(.header
 main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button{min-width:80px!important;padding-inline:8px!important}
 
 @media (prefers-reduced-motion:reduce){main.music2 button.m2-header-pull.m2-edge-pull,main.music2 button.m2-footer-hide.m2-edge-pull,main.music2 .m2-footer-pull,main.music2 .m2-footer-pull>.m2-edge-pull,main.music2 .m2-edge-pull .tb-icon{transition:none!important}}
+
+/* 3.29.10 (owner, 17 December 2026: "pauzeren hem maar maken hem ook donker zodat het duidelijk is dat de animatie
+   pauzeert"). While a bar slides the Retro ride holds its frame (src/bar-priority.js); it now dims as well, so the
+   pause reads as deliberate. Opacity only, so the dimming itself costs the compositor nothing. */
+main.music2 .visual-effects>canvas{transition:opacity .22s ease}
+html[data-bars-moving] main.music2 .visual-effects>canvas{opacity:.45}
+@media (prefers-reduced-motion:reduce){main.music2 .visual-effects>canvas{transition:none}}
