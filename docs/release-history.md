@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.10 SETTINGS — approved for review
+
+Candidate `2026.12.17-settings.11`, cache 127, based on published 3.29.9 (main `41e17b9`). The owner asked on 17 December 2026 how swiping could be smoother, kept the slide pause on condition that the Retro ride dims, and asked for new bar defaults (player bar stays, menu bar hides after 90 s). Light path. Approval, 17 December 2026: the owner wrote "Ja" and "En daarna pushen" (push once the local test run is green). This authorizes the 3.29.10 review branch, its pull request and required GitHub CI with fixes within scope; merge and publication need their own approval. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-10.md).
+
 ## GUI 3.29.9 SETTINGS — published
 
 Candidate `2026.12.17-settings.10`, cache 126, based on approved 3.29.8 (main `656d75a`). The owner asked on 17 December 2026 for swipes from the top and bottom third, tabs that move at the bar's speed, the settings gear staying in place on Search, an aligned line under "DAW TuneBox", and a check for GUI stutter while music plays. Light path. Approval, 17 December 2026: asked "Mag ik GUI 3.29.9 pushen en de PR openen?", the owner wrote "Ja push maar". This authorized the 3.29.9 review branch, its pull request and required GitHub CI with fixes within scope. After all eleven PR #80 checks passed, asked "Mag ik PR 80 mergen en 3.29.9 als preview publiceren?", the owner chose "Ja, mergen en publiceren" on 17 December 2026. This authorizes the merge and signed preview publication once the main checks pass. PR #80 merged as main `41e17b9`; published 17 December 2026 (Verify `50090486193`, Publish `50091763217`). It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-9.md).
