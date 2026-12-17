@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Local candidate: GUI 3.29.9 SETTINGS** (`2026.12.17-settings.10`, cache 126), based on approved 3.29.8 (main `656d75a`). Swipes from the top and bottom third of Now Playing, bar tabs that move with their bar, a header that fits (brand line aligned, gear pinned right), and less main-thread work while music plays (seek bar writes only on visible movement, clock-only live updates skip the shell render). Light path. Push and PR approved by the owner on 17 December 2026 ("Ja push maar"). Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-9.md).
+- **Approved candidate: GUI 3.29.9 SETTINGS** (`2026.12.17-settings.10`, cache 126), based on approved 3.29.8 (main `656d75a`). Swipes from the top and bottom third of Now Playing, bar tabs that move with their bar, a header that fits (brand line aligned, gear pinned right), and less main-thread work while music plays (seek bar writes only on visible movement, clock-only live updates skip the shell render). Light path. Approved by the owner on 17 December 2026 ("Ja push maar"; merge and publication: "Ja, mergen en publiceren"). PR #80. Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-9.md).
 
 - **Approved candidate: GUI 3.29.8 SETTINGS** (`2026.12.16-settings.9`, cache 125), based on installed 3.29.7 (main `72d1393`). The count lights and the "measuring tempo" note are removed; the pulse ring and breathing light stay. Light path. Approved by the owner on 16 December 2026 ("ja push maar"). Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-8.md).
 
