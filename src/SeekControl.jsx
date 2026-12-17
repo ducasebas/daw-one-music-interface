@@ -28,18 +28,29 @@ export function seekValueAt(clientX,rect,duration,inset=0){
  * after release the chosen position stays on screen until playback reports it (or 3 s pass). */
 export function SeekControl({position,duration,disabled,onSeek,playheadRef}) {
  const [draft,setDraft]=useState(null),[dragging,setDragging]=useState(false),drag=useRef(null),held=useRef(null);
- const input=useRef(null),elapsed=useRef(null),livePosition=useRef(position);
+ const input=useRef(null),elapsed=useRef(null),livePosition=useRef(position),width=useRef(0),painted=useRef({});
+ // 3.29.9 (owner, 17 December 2026: "soms lijkt er iets van hapering te zitten in de gui terwijl de muziek smooth
+ // loopt"): the clock still ticks at 30 fps, but the bar is only written when it moves at least half a pixel and the
+ // label when its second changes. On an eight-minute song that is about three writes a second instead of thirty, so
+ // the panel no longer restyles and re-lays out the page thirty times a second while music plays.
+ useEffect(()=>{const node=input.current;if(!node||typeof ResizeObserver!=='function')return;const read=()=>{width.current=node.clientWidth;};read();
+  const watch=new ResizeObserver(read);watch.observe(node);return()=>watch.disconnect();},[]);
  const paint=useCallback(value=>{
   livePosition.current=value;
   const h=held.current;
   if(h&&Math.abs((value??0)-h.value)<=2&&!drag.current){clearTimeout(h.timer);held.current=null;setDraft(null);}
   const shown=drag.current?.value??held.current?.value??value;
-  const seconds=Math.max(0,shown||0),bounded=duration?Math.min(duration,seconds):0;
-  const percent=`${duration?Math.max(0,Math.min(100,100*bounded/duration)):0}%`,label=time(seconds);
+  const seconds=Math.max(0,shown||0);
+  // Half a pixel of bar, in seconds (a dragged or held value is shown exactly).
+  const step=duration&&width.current>0&&!drag.current&&!held.current?duration/(2*width.current):0;
+  const bounded=duration?Math.min(duration,step?Math.round(seconds/step)*step:seconds):0;
+  const percent=`${duration?Math.max(0,Math.min(100,100*bounded/duration)):0}%`,label=time(seconds),last=painted.current;
   if(input.current){
-   if(Number(input.current.value)!==bounded)input.current.value=String(bounded);
-   if(input.current.style.getPropertyValue('--seek-position')!==percent)input.current.style.setProperty('--seek-position',percent);
-   if(input.current.getAttribute('aria-valuetext')!==label)input.current.setAttribute('aria-valuetext',label);
+   if(last.input!==input.current){painted.current={input:input.current};}
+   const was=painted.current;
+   if(was.value!==bounded){was.value=bounded;if(Number(input.current.value)!==bounded)input.current.value=String(bounded);}
+   if(was.percent!==percent){was.percent=percent;input.current.style.setProperty('--seek-position',percent);}
+   if(was.label!==label){was.label=label;input.current.setAttribute('aria-valuetext',label);}
   }
   if(elapsed.current&&elapsed.current.textContent!==label)elapsed.current.textContent=label;
  },[duration]);

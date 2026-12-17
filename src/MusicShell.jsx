@@ -87,7 +87,7 @@ function Cover({ index = 0, small = false }) {
 import {useFooterFlip} from './footer-flip.js';
 import {markBarsMoving} from './bar-priority.js';
 import {useLayoutFlip} from './layout-flip.js';
-import {edgeDrag,startsOnControl} from './edge-drag.js';
+import {edgeDrag,startsOnControl,zoneSwipe,zoneEdge} from './edge-drag.js';
 import {FooterInfo} from './FooterInfo.jsx';
 import {postNotice,clearNotice} from './notice-bus.js';
 import {VisualEffects} from './VisualEffects.jsx';
@@ -218,6 +218,14 @@ export function MusicShell({
    if(footerWas.current===footerHidden)return;footerWas.current=footerHidden;const shell=document.querySelector('main.music2');if(shell)shell.dataset.footerMoved='';
   },[footerHidden]);
   const headerBar=useCallback(()=>document.querySelector('.music2 > .m2-header'),[]);
+  // 3.29.9 (owner: "ook gaan de pijlen niet met dezelfde snelheid mee met de header en footer"): while a bar follows a
+  // finger, its tab follows in the same frame. The header tab hangs from the header line and stops at the top edge;
+  // the player-bar tabs stand on the player bar's line and stop at the bottom edge. Released, the stylesheet takes over.
+  const followHeader=useCallback((offset,height)=>{const tab=document.querySelector('.music2 > .m2-header-pull');if(!tab)return;
+   if(offset===null){tab.style.transition='';tab.style.translate='';return;}tab.style.transition='none';tab.style.translate=`0 ${Math.max(0,height-2+offset)}px`;},[]);
+  const followFooter=useCallback((offset,height)=>{const hide=document.querySelector('.music2 > .m2-footer-hide'),pull=document.querySelector('.music2 > .m2-footer-pull>.m2-edge-pull');
+   for(const tab of [hide,pull]){if(!tab)continue;if(offset===null){tab.style.transition='';tab.style.translate='';continue;}
+    const y=Math.max(0,Math.min(height-3,offset));tab.style.transition='none';tab.style.translate=`0 ${tab===hide?y:y-(height-3)}px`;}},[]);
   // 3.28.8 (owner, 8 December 2026): "Footer en header in beeld houden als er input touch is." Any touch on Now Playing
   // brings both bars back and restarts both idle times; while a finger is down nothing hides, the time starts again on
   // release. Touches on the pulls (and drags that start there) are left to their own gesture.
@@ -228,6 +236,15 @@ export function MusicShell({
    // bewuste acties komen", and the same for flipping the album. A touch keeps visible bars from hiding, but a hidden
    // bar only returns through its own pull, a tap at its edge or a message.
   },[]);
+  // 3.29.9 (owner: "het swipen van header en footer is te precies, gebruik 1/3e van boven en beneden"): on Now Playing
+  // the top third of the screen swipes the menu bar and the bottom third the player bar. The shell attribute is read
+  // (not the React state) because it changes in the same frame as the slide.
+  const swipeZone=e=>{
+   if(page!=='playing'||e.pointerType==='mouse'&&e.button>0)return;
+   const edge=zoneEdge(e),shell=e.currentTarget;
+   if(edge==='top'&&autoHideHeader)zoneSwipe(e,{edge,shown:shell.dataset.header!=='hidden',bar:headerBar,onShow:showHeader,onHide:hideHeader,follow:followHeader});
+   else if(edge==='bottom'&&autoHideFooter)zoneSwipe(e,{edge,shown:shell.dataset.footer!=='hidden',bar:footerRef.current,onShow:showFooter,onHide:hideFooter,follow:followFooter});
+  };
   const touchEnd=useCallback(()=>{fingers.current=Math.max(0,fingers.current-1);if(fingers.current)return;armHeader();armFooter();},[armHeader,armFooter]);
   // The lift is heard on the window: a finger that leaves the shell (a dialog, the screen edge) still counts as lifted.
   useEffect(()=>{const up=()=>{if(fingers.current>0)touchEnd();},reset=()=>{if(fingers.current>0){fingers.current=1;touchEnd();}};
@@ -467,7 +484,7 @@ export function MusicShell({
       data-panel={wall ? "wall-16-10" : "legacy-wide"}
       onContextMenu={e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();}}
       onDragStart={e=>{if(e.target.tagName==='IMG')e.preventDefault();}}
-      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:autoHideHeader||autoHideFooter?touchInput:undefined}
+      onPointerDownCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();if(restArmed())startWakeHold();}:autoHideHeader||autoHideFooter?e=>{touchInput(e);swipeZone(e);}:undefined}
       onPointerUpCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();endWakeHold();}:undefined}
       onPointerCancelCapture={sleeping ? ()=>endWakeHold():undefined}
       onClickCapture={sleeping ? e=>{e.preventDefault();e.stopPropagation();}:undefined}
@@ -513,13 +530,13 @@ export function MusicShell({
         onComplete={setStartupReady}
       />
       <StartupJoin offer={snapshot.rejoinOffer||null} active={wall&&startupReady&&!sourceOpen&&!sourceJourney&&!offline&&!sleeping&&!spotifyActive&&!bluetoothActive&&(!snapshot.onboardingRequired||snapshot.preferences?.setupDeferred)&&snapshot.mode==='music-assistant'&&!['settings','rooms'].includes(page)&&!['installing','restarting','checking-health','rolling-back'].includes(deviceUpdates.info?.status)} controlToken={deviceUpdates.info?.controlToken} onSnapshot={setSnapshot} onRooms={()=>go('rooms')} onUnlock={()=>{setSettingsPage(21);go('settings');}}/>
-      {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'top',shown:false,bar:headerBar,onTap:showHeader,onShow:showHeader});}}/>}
+      {autoHideHeader&&headerHidden&&<div className="m2-header-catch" aria-hidden="true" onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'top',shown:false,bar:headerBar,onTap:showHeader,onShow:showHeader,follow:followHeader});}}/>}
       {/* 3.28.12 (owner): with the menu collapsed the faded TuneBox mark stays at the top left, and a notification that
           needs attention drops in once from the top as a bell; a tap opens the notifications. */}
       {autoHideHeader&&headerHidden&&<span className="m2-brand-ghost" aria-hidden="true">{tr("DAW ")}<b>{tr("TuneBox")}</b></span>}
       {autoHideHeader&&headerHidden&&bellAttention&&<button className="m2-attention-drop" aria-label={tr("Meldingen")} onClick={()=>dispatchEvent(new Event('tunebox:open-notifications'))}><Icon name="bell" size={26}/><i aria-hidden="true"/></button>}
-      {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>edgeDrag(e,{edge:'top',shown:!headerHidden,bar:headerBar,onTap:headerHidden?showHeader:hideHeader,onShow:showHeader,onHide:hideHeader})} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
-      <header className="m2-header" onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader});}:undefined}>
+      {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>{/* 3.29.9: the shell attribute flips in the slide's own frame; the React state follows a frame later. */const open=e.currentTarget.closest('main')?.dataset.header!=='hidden';edgeDrag(e,{edge:'top',shown:open,bar:headerBar,onTap:open?hideHeader:showHeader,onShow:showHeader,onHide:hideHeader,follow:followHeader});}} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
+      <header className="m2-header" onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader,follow:followHeader});}:undefined}>
         <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>
@@ -944,11 +961,12 @@ export function MusicShell({
       <BluetoothPairing state={snapshot.bluetooth}/>
       {snapshot.playerBlocked&&page!=='settings'&&!spotifyActive&&!bluetoothActive&&<div className="player-blocked" role="alert"><div><strong>{tr('Local player stopped: automatic power setup is blocked')}</strong><span>{tr('Last attempt')}: {tr(snapshot.playerBlocked.reason)}</span><span>{tr('Repair power setup, or turn off “Keep these settings after restart”, in Sensors.')}</span></div><button onClick={()=>{setSettingsPage(17);go('settings');}}>{tr('Open Sensors')}</button></div>}
       {page!=='settings'&&!spotifyActive&&!bluetoothActive&&<LocalControl showDialog={startupReady&&!sourceJourney&&!sourceOpen} snapshot={snapshot} token={deviceUpdates?.info?.controlToken} onSnapshot={setSnapshot} offline={offline}/>}
-      {autoHideFooter&&!footerHidden&&<button className="m2-footer-hide m2-edge-pull" data-direction="down" aria-label={tr("Hide player controls")} onClick={hideFooter}><Icon name="chevron" size={30}/></button>}
-      {autoHideFooter&&footerHidden&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
+      {/* 3.29.9: both player-bar tabs stay mounted and travel together with the bar; the stylesheet shows the right one. */}
+      {autoHideFooter&&<button className="m2-footer-hide m2-edge-pull" data-direction="down" aria-label={tr("Hide player controls")} inert={footerHidden} aria-hidden={footerHidden||undefined} onClick={hideFooter}><Icon name="chevron" size={30}/></button>}
+      {autoHideFooter&&<button className="m2-footer-pull" aria-label={tr("Show player controls")} inert={!footerHidden} aria-hidden={!footerHidden||undefined} onPointerDown={e=>{e.preventDefault();edgeDrag(e,{edge:'bottom',shown:false,bar:footerRef.current,onTap:showFooter,onShow:showFooter,follow:followFooter});}} onClick={e=>{if(e.detail===0)showFooter();}}><span className="m2-edge-pull" data-direction="up"><Icon name="chevron" size={30}/></span></button>}
       {/* 3.29.1: with the player bar hidden on Settings, Now Playing stays one tap away next to the pull. */}
       {autoHideFooter&&footerHidden&&page==='settings'&&<button className="m2-settings-return" aria-label={tr("Open Nu spelen")} onClick={()=>go("playing")}><Icon name="back" size={22}/><span>{tr('Now Playing')}</span></button>}
-      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} aria-hidden={autoHideFooter&&footerHidden||undefined} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter});}:undefined}>
+      <footer ref={footerRef} className="m2-player" data-wall-volume={wall||undefined} inert={autoHideFooter&&footerHidden} aria-hidden={autoHideFooter&&footerHidden||undefined} onPointerDown={autoHideFooter&&!footerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'bottom',shown:true,bar:footerRef.current,onHide:hideFooter,follow:followFooter});}:undefined}>
         {!(wall&&page==='playing')&&(
         <button
           className="m2-current"

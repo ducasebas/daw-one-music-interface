@@ -4,6 +4,8 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
+- **Approved candidate: GUI 3.29.9 SETTINGS** (`2026.12.17-settings.10`, cache 126), based on approved 3.29.8 (main `656d75a`). Swipes from the top and bottom third of Now Playing, bar tabs that move with their bar, a header that fits (brand line aligned, gear pinned right), and less main-thread work while music plays (seek bar writes only on visible movement, clock-only live updates skip the shell render). Light path. Approved by the owner on 17 December 2026 ("Ja push maar"; merge and publication: "Ja, mergen en publiceren"). PR #80. Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-9.md).
+
 - **Approved candidate: GUI 3.29.8 SETTINGS** (`2026.12.16-settings.9`, cache 125), based on installed 3.29.7 (main `72d1393`). The count lights and the "measuring tempo" note are removed; the pulse ring and breathing light stay. Light path. Approved by the owner on 16 December 2026 ("ja push maar"). Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-8.md).
 
 - **Installed preview: GUI 3.29.7 SETTINGS** (`2026.12.16-settings.8`, cache 124), based on installed 3.29.6 (main `e36928d`). The light organ is removed and the beat looks measure whether a bar has three or four beats (`shared/beat-bar.js`), claiming no beat one when none stands out. Light path. Approved by the owner on 16 December 2026 ("ja"). PR #78, main `72d1393`; published 16 December 2026 (Verify `49776084292`, Publish `49777120092`); on 16 December 2026 the owner reported it installed and working ("Geïnstalleerd, werkt"). Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-7.md).
