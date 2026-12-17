@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.16-settings.9",
-  label: "GUI 3.29.8 · SETTINGS",
+  id: "2026.12.17-settings.10",
+  label: "GUI 3.29.9 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "A calmer Now Playing: the count lights and the tempo note are gone, so only the ring around the cover and the soft glow move with the beat."
+  notes: "Swipe the menu bar and player bar from the top or bottom third of Now Playing; their tabs move with them. A steadier screen while music plays, and a tidier header."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

@@ -1,0 +1,53 @@
+/* 3.29.9 (owner, 17 December 2026: "ook gaan de pijlen niet met dezelfde snelheid mee met de header en footer").
+   The tabs now move like the bars themselves: with a compositor transform (`translate`) on the same 700 ms curve,
+   starting in the same frame as the bar (the shell attribute flips first), and they follow the finger during a swipe.
+   Before, the header tab animated `top` on the main thread and the player-bar tab only appeared after React had
+   re-rendered, so on a busy panel both trailed behind their bar. */
+
+/* Header tab: always at top 0, moved by translate; open it hangs from the header line. */
+main.music2[data-panel="wall-16-10"][data-header] button.m2-header-pull.m2-edge-pull{top:0!important;translate:0 0}
+main.music2[data-panel="wall-16-10"][data-header="shown"] button.m2-header-pull.m2-edge-pull{translate:0 calc(var(--bar-head) - 2px)}
+main.music2[data-animations="on"][data-panel="wall-16-10"] button.m2-header-pull.m2-edge-pull{transition:translate var(--bar-slide),height var(--bar-slide),background-color .45s ease,border-color .45s ease,color .45s ease}
+
+/* Player-bar tabs: both are always there and travel together; only the one that is leaving is visible during the
+   slide, and the other takes over in the same spot when the slide ends (visibility switches after 700 ms). */
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull,
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull .tb-icon,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull .tb-icon{animation:none!important}
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull{translate:0 0}
+main.music2[data-panel="wall-16-10"][data-footer="hidden"] button.m2-footer-hide.m2-edge-pull{translate:0 calc(var(--bar-foot) - 3px);visibility:hidden;pointer-events:none}
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull{translate:0 0}
+main.music2[data-panel="wall-16-10"][data-footer="shown"] .m2-footer-pull{visibility:hidden;pointer-events:none}
+main.music2[data-panel="wall-16-10"][data-footer="shown"] .m2-footer-pull>.m2-edge-pull{translate:0 calc(3px - var(--bar-foot))}
+main.music2[data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull .tb-icon,
+main.music2[data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull[data-direction] .tb-icon{transform:none}
+main.music2[data-panel="wall-16-10"][data-footer="hidden"] button.m2-footer-hide.m2-edge-pull .tb-icon,
+main.music2[data-panel="wall-16-10"][data-footer="hidden"] .m2-footer-pull>.m2-edge-pull[data-direction] .tb-icon{transform:rotate(180deg)}
+main.music2[data-animations="on"][data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull{transition:translate var(--bar-slide),visibility 0s linear 700ms}
+main.music2[data-animations="on"][data-panel="wall-16-10"] .m2-footer-pull{transition:visibility 0s linear 700ms}
+main.music2[data-animations="on"][data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull{transition:translate var(--bar-slide)}
+main.music2[data-animations="on"][data-panel="wall-16-10"] button.m2-footer-hide.m2-edge-pull .tb-icon,
+main.music2[data-animations="on"][data-panel="wall-16-10"] .m2-footer-pull>.m2-edge-pull .tb-icon{transition:transform var(--bar-slide)}
+
+/* "het swipen van header en footer is te precies, gebruik 1/3e van boven en beneden": on Now Playing a vertical swipe
+   in the top third moves the menu bar, in the bottom third the player bar (src/edge-drag.js, zoneSwipe). The browser
+   keeps horizontal panning; scrolling lists inside keep their own scrolling. */
+main.music2[data-panel="wall-16-10"][data-page="playing"]{touch-action:pan-x}
+
+/* "streep onder daw tunebox is niet uitgelijnd": the 27 px name was wider than its 158 px box, so the accent line
+   stopped about 30 px before the end of "TuneBox" and the name ran into the first menu button. The name is one
+   step smaller (24 px) so it fits the header, its box fits the name, and the line runs exactly under it. */
+main.music2[data-panel="wall-16-10"] .m2-header .m2-brand{min-width:0;max-width:none;width:max-content;font-size:24px!important}
+main.music2[data-panel="wall-16-10"] .m2-header .m2-brand:after{left:0;right:0}
+
+/* "bij search verdwijnt settings symbool naar rechts teveel": the settings gear is pinned to the right edge of the
+   header and never shrinks; the navigation gives way instead. */
+main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>button:last-child{flex:none;margin-left:auto}
+main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>:is(.header-clock,.m2-network,button,.wall-bell){flex-shrink:0}
+/* The header used to fill the panel to the pixel, so a wider clock time or label pushed the right-hand icons past the
+   edge. The menu buttons may now give a few pixels (80 px minimum, 8 px side padding) so the header always fits. */
+main.music2[data-panel="wall-16-10"]:not(.compact-header)>.m2-header>nav>button{min-width:80px!important;padding-inline:8px!important}
+
+@media (prefers-reduced-motion:reduce){main.music2 button.m2-header-pull.m2-edge-pull,main.music2 button.m2-footer-hide.m2-edge-pull,main.music2 .m2-footer-pull,main.music2 .m2-footer-pull>.m2-edge-pull,main.music2 .m2-edge-pull .tb-icon{transition:none!important}}

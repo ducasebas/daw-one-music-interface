@@ -40,6 +40,7 @@ import { displayMode, panelProfile } from "../shared/display.js";
 import { VolumeControl } from "./VolumeControl.jsx";
 import {controlVolumeLimit} from '../shared/volume.js';
 import {connectState} from './state-connection.js';
+import {createSnapshotFilter} from './snapshot-filter.js';
 import "../design/brand-tokens.css";
 import "./style.css";
 import { MusicShell } from "./MusicShell.jsx";
@@ -139,8 +140,8 @@ function App() {
     // shell, so they run as an interruptible transition and a touch on the bars is handled first.
     // A change of track, play state, queue or mode stays urgent so everything that follows the track (video, artwork)
     // switches at once; only routine updates (progress, meters, status) wait behind a touch.
-    let shown='',previous=null;
-    return connectState({onSnapshot:value=>{const key=snapshotKey(value),apply=()=>{setSnapshot(value);setFirstSnapshot(true);};
+    let shown='',previous=null;const changed=createSnapshotFilter();
+    return connectState({onSnapshot:value=>{if(!changed(value))return;const key=snapshotKey(value),apply=()=>{setSnapshot(value);setFirstSnapshot(true);};
       const routine=key===shown&&!positionJumped(previous,value);shown=key;previous=value;
       if(routine)React.startTransition(apply);else apply();},onOffline:setOffline});
   }, []);
@@ -628,3 +629,4 @@ import './scale-3-29-1.css';
 import './scale-3-29-2.css';
 import './polish-3-29-4.css';
 import './polish-3-29-5.css';
+import './polish-3-29-9.css';
