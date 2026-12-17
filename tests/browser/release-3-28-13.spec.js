@@ -7,7 +7,7 @@ async function prefs(page,extra){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...extra}}}});
+ await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerHideSeconds:5,...extra}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
 }
 async function live(page){
@@ -18,7 +18,7 @@ async function live(page){
 const shell=page=>page.locator('.music2');
 const touch=async page=>{await shell(page).dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await shell(page).dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true});};
 test('flipping the album in Music Assistant keeps the menu and player bar collapsed',async({page})=>{
- await prefs(page,{footerAutoHide:3});await live(page);await page.goto(url);
+ await prefs(page,{footerAutoHide:5});await live(page);await page.goto(url);
  const cover=page.locator('.artwork-flippable').first();await expect(cover).toBeVisible();
  await touch(page);await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:12000});await expect(shell(page)).toHaveAttribute('data-header','hidden',{timeout:12000});
  await cover.click();await expect(cover).toHaveAttribute('data-flipped','true');await page.waitForTimeout(800);
@@ -26,7 +26,7 @@ test('flipping the album in Music Assistant keeps the menu and player bar collap
  await cover.click();await page.waitForTimeout(500);await expect(shell(page)).toHaveAttribute('data-footer','hidden');await expect(shell(page)).toHaveAttribute('data-header','hidden');
 });
 test('a message lands in the notification tray instead of pulling the player bar back',async({page})=>{
- await prefs(page,{footerAutoHide:3});await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
+ await prefs(page,{footerAutoHide:5});await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
  await touch(page);await expect(shell(page)).toHaveAttribute('data-footer','hidden',{timeout:12000});
  await page.evaluate(()=>dispatchEvent(new CustomEvent('tunebox-notice',{detail:'Music Assistant command failed'})));await page.waitForTimeout(600);
  await expect(shell(page)).toHaveAttribute('data-footer','hidden');

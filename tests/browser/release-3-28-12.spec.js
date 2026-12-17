@@ -7,7 +7,7 @@ async function setup(page,prefs={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...prefs}}}});
+ await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerHideSeconds:5,...prefs}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  await page.request.post('/api/event',{headers,data:{type:'mute',value:false}});await page.request.post('/api/event',{headers,data:{type:'volume',value:32}});
  await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
@@ -15,7 +15,7 @@ async function setup(page,prefs={}){
 const shell=page=>page.locator('.music2');
 const touch=async page=>{await shell(page).dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await shell(page).dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true});};
 test('collapsed menu keeps a faint mark, drops a bell for attention, and a footer tap never brings the menu back',async({page})=>{
- await setup(page,{footerAutoHide:4});
+ await setup(page,{footerAutoHide:20});
  // A pull above the visible player bar slides it away (3.29.5: a tab standing on the bar's 3 px line).
  const hide=page.getByRole('button',{name:'Hide player controls',exact:true});await expect(hide).toBeVisible();
  const pill=await hide.boundingBox(),bar=await page.locator('.m2-player').boundingBox();expect(pill.y+pill.height).toBeLessThanOrEqual(bar.y+3);expect(pill.y).toBeLessThan(bar.y);

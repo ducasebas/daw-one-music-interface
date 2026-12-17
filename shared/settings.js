@@ -44,13 +44,17 @@ export const defaults = {
   // 3.28.5: how long the volume pop-up stays after the last touch.
   volumePopupMs: 2500,
   // 3.28.6: the Now Playing player bar slides away after this many idle seconds (0 = never).
-  footerAutoHide: 10,
+  // 3.29.10 (owner, 17 December 2026: "Footer verbergt niet automatisch. Header wel, maar pas na 1:30 min"): the player
+  // bar stays by default and the menu bar slides away after 90 s.
+  footerAutoHide: 0,
+  headerHideSeconds: 90,
   volumePopupGlass: true,
   nowPlayingEffects: false,
   button: buttonSettings(),
 };
 export const volumeDragLimits=Object.freeze([30,40,50,60,70,80,100]);
 export const footerAutoHideSeconds=Object.freeze([0,5,10,20,30,60]);
+export const headerHideChoices=Object.freeze([5,10,30,60,90,120,300]);
 export const volumePopupDurations=Object.freeze([1500,2500,4000,6000]);
 export function settings(input = {}) {
   input = input && typeof input === "object" ? input : {};
@@ -72,7 +76,10 @@ export function settings(input = {}) {
     muteVolume: Number.isInteger(input.muteVolume)&&input.muteVolume>=0&&input.muteVolume<=10?input.muteVolume:defaults.muteVolume,
     volumePopupGlass: input.volumePopupGlass !== false,
     nowPlayingEffects: input.nowPlayingEffects === true,
-    footerAutoHide: footerAutoHideSeconds.includes(input.footerAutoHide) ? input.footerAutoHide : defaults.footerAutoHide,
+    // The old default (10 s) is moved once to the new default; a time chosen after that is kept (barDefaults marks it).
+    footerAutoHide: input.barDefaults!==2&&input.footerAutoHide===10 ? defaults.footerAutoHide : footerAutoHideSeconds.includes(input.footerAutoHide) ? input.footerAutoHide : defaults.footerAutoHide,
+    headerHideSeconds: headerHideChoices.includes(input.headerHideSeconds) ? input.headerHideSeconds : defaults.headerHideSeconds,
+    barDefaults: 2,
     volumePopupMs: volumePopupDurations.includes(input.volumePopupMs) ? input.volumePopupMs : defaults.volumePopupMs,
     button: buttonSettings(input.button),
     widgets: widgetSelection(input.widgets),

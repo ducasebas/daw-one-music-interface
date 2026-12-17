@@ -5,7 +5,7 @@ async function prefs(page,patch){const token=(await(await page.request.get('/api
 test.use({viewport:{width:1280,height:800}});
 test.afterEach(async({page})=>prefs(page,{visualizer:'off',widgetPlacement:'bottom',widgets:['clock','upnext','source'],restWidgets:['temperature','light','sunset'],headerAutoHide:true}));
 test('3.16: the Now Playing header slides away when idle and the tab brings it back',async({page})=>{
- await prefs(page,{headerAutoHide:true,visualizer:'off'});await page.goto(wall);
+ await prefs(page,{headerAutoHide:true,headerHideSeconds:5,visualizer:'off'});await page.goto(wall);
  const shell=page.locator('.music2');await expect(shell).toHaveAttribute('data-header','shown');
  await page.locator('.music2').dispatchEvent('pointerdown',{isPrimary:true,pointerType:'touch',bubbles:true});await page.locator('.music2').dispatchEvent('pointerup',{isPrimary:true,pointerType:'touch',bubbles:true}); // 3.28.9: the idle time starts with the first touch after a start
  await expect(shell).toHaveAttribute('data-header','hidden',{timeout:9000});

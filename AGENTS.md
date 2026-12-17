@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Local candidate: GUI 3.29.10 SETTINGS** (`2026.12.17-settings.11`, cache 127), based on published 3.29.9 (main `41e17b9`). Swiping as one movement: quick flicks count, the bar finishes at the finger's speed, no jump at the start, one move per frame; the Retro ride dims while it pauses for a bar slide. Light path. Not yet approved for push. [Scope](docs/update-3-29-10.md).
+- **Local candidate: GUI 3.29.10 SETTINGS** (`2026.12.17-settings.11`, cache 127), based on published 3.29.9 (main `41e17b9`). Swiping as one movement: quick flicks count, the bar finishes at the finger's speed, no jump at the start, one move per frame; the Retro ride dims while it pauses for a bar slide. New defaults: the player bar stays, the menu bar hides after 90 s. Light path. Not yet approved for push. [Scope](docs/update-3-29-10.md).
 
 - **Published preview: GUI 3.29.9 SETTINGS** (`2026.12.17-settings.10`, cache 126), based on approved 3.29.8 (main `656d75a`). Swipes from the top and bottom third of Now Playing, bar tabs that move with their bar, a header that fits (brand line aligned, gear pinned right), and less main-thread work while music plays (seek bar writes only on visible movement, clock-only live updates skip the shell render). Light path. Approved by the owner on 17 December 2026 ("Ja push maar"; merge and publication: "Ja, mergen en publiceren"). PR #80, main `41e17b9`; published 17 December 2026 (Verify `50090486193`, Publish `50091763217`); installation not yet confirmed. Later candidates stay pinned to `tests/fixtures/ota-3.28.3`. [Scope](docs/update-3-29-9.md).
 

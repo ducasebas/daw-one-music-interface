@@ -177,7 +177,9 @@ test("settings whitelist, clamp and safe defaults", () => {
       volumeDragLimit: 60,
     muteVolume: 2,
     volumePopupMs: 2500,
-    footerAutoHide: 10,
+    footerAutoHide: 0,
+    headerHideSeconds: 90,
+    barDefaults: 2,
     volumePopupGlass: true,
     nowPlayingEffects: false,
       screen: { mode: "clock", background: "black", latitude: null, longitude: null },
@@ -212,3 +214,10 @@ test("settings whitelist, clamp and safe defaults", () => {
 });
 test("corrupt settings recover from null", () =>
   assert.equal(settings(null).volume, 32));
+test('3.29.10: the player bar stays by default, the menu bar hides after 90 s, and an old 10 s default moves once',async()=>{
+ const {settings}=await import('../shared/settings.js');
+ assert.equal(settings({}).footerAutoHide,0);assert.equal(settings({}).headerHideSeconds,90);
+ assert.equal(settings({footerAutoHide:10}).footerAutoHide,0,'saved before 3.29.10: the old default moves');
+ assert.equal(settings({footerAutoHide:10,barDefaults:2}).footerAutoHide,10,'chosen after 3.29.10: kept');
+ assert.equal(settings({footerAutoHide:30}).footerAutoHide,30);assert.equal(settings({headerHideSeconds:7}).headerHideSeconds,90);
+});

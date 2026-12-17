@@ -8,7 +8,7 @@ async function setup(page,prefs={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
  const p=await(await page.request.get('/api/preferences')).json();
- await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',...prefs}}}});
+ await page.request.post('/api/preferences',{headers,data:{revision:p.revision,patch:{setupCompleted:true,prefs:{...p.prefs,startupAnimation:'off',headerHideSeconds:5,...prefs}}}});
  await page.request.post('/api/scenario',{data:{name:'Playback'}});
  await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
 }

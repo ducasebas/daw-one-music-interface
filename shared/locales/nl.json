@@ -2930,5 +2930,8 @@
   "Follow the steady tempo of the song. They need the audio analysis.": "Volgen het vaste tempo van het nummer. Ze hebben de audioanalyse nodig.",
   "Pulse ring around the cover": "Pulsring rond de hoes",
   "Breathing light in the cover colours": "Ademend licht in de kleuren van de hoes",
-  "Swiping the bars feels like one movement: a quick short flick is enough, and a bar finishes at the speed of your finger. The Retro ride dims while it pauses for a bar.": "Vegen voelt als één beweging: een korte snelle veeg is genoeg en een balk schuift uit op de snelheid van je vinger. De Retro-rit wordt donkerder terwijl hij pauzeert voor een balk."
+  "Swiping the bars feels like one movement: a quick short flick is enough, and a bar finishes at the speed of your finger. The Retro ride dims while it pauses for a bar, the player bar now stays by default and the menu bar hides after a minute and a half.": "Vegen voelt als één beweging: een korte snelle veeg is genoeg en een balk schuift uit op de snelheid van je vinger. De Retro-rit wordt donkerder terwijl hij pauzeert voor een balk, de spelerbalk blijft nu standaard staan en de menubalk verdwijnt na anderhalve minuut.",
+  "Menu bar idle time": "Menubalk verbergen na",
+  "After {minutes} min": "Na {minutes} min",
+  "After {minutes} min {seconds} s": "Na {minutes} min {seconds} s"
 }
