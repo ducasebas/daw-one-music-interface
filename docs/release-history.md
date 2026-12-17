@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.29.9 SETTINGS — approved
+## GUI 3.29.9 SETTINGS — published
 
-Candidate `2026.12.17-settings.10`, cache 126, based on approved 3.29.8 (main `656d75a`). The owner asked on 17 December 2026 for swipes from the top and bottom third, tabs that move at the bar's speed, the settings gear staying in place on Search, an aligned line under "DAW TuneBox", and a check for GUI stutter while music plays. Light path. Approval, 17 December 2026: asked "Mag ik GUI 3.29.9 pushen en de PR openen?", the owner wrote "Ja push maar". This authorized the 3.29.9 review branch, its pull request and required GitHub CI with fixes within scope. After all eleven PR #80 checks passed, asked "Mag ik PR 80 mergen en 3.29.9 als preview publiceren?", the owner chose "Ja, mergen en publiceren" on 17 December 2026. This authorizes the merge and signed preview publication once the main checks pass. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-9.md).
+Candidate `2026.12.17-settings.10`, cache 126, based on approved 3.29.8 (main `656d75a`). The owner asked on 17 December 2026 for swipes from the top and bottom third, tabs that move at the bar's speed, the settings gear staying in place on Search, an aligned line under "DAW TuneBox", and a check for GUI stutter while music plays. Light path. Approval, 17 December 2026: asked "Mag ik GUI 3.29.9 pushen en de PR openen?", the owner wrote "Ja push maar". This authorized the 3.29.9 review branch, its pull request and required GitHub CI with fixes within scope. After all eleven PR #80 checks passed, asked "Mag ik PR 80 mergen en 3.29.9 als preview publiceren?", the owner chose "Ja, mergen en publiceren" on 17 December 2026. This authorizes the merge and signed preview publication once the main checks pass. PR #80 merged as main `41e17b9`; published 17 December 2026 (Verify `50090486193`, Publish `50091763217`). It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-9.md).
 
 ## GUI 3.29.8 SETTINGS — approved
 

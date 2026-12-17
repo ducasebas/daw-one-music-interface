@@ -50,3 +50,18 @@ test('the line under DAW TuneBox runs exactly under the name, and the settings g
   expect(await page.evaluate(()=>document.querySelector('.music2>.m2-header>button:last-child').getBoundingClientRect().right)).toBe(1256);
  }
 });
+// 3.29.10 (owner, 17 December 2026: "hoe maken we het swipen nog smoother?").
+test('3.29.10: a quick short flick moves a bar, and the bar then finishes faster than a slow drag',async({page})=>{
+ await open(page,{nowPlayingLook:'clean',footerAutoHide:30});
+ const cdp=await page.context().newCDPSession(page);const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:900,y}]});
+ await touch('touchStart',240);for(const y of [228,218,208,198])await touch('touchMove',y);await touch('touchEnd');
+ const slide=await page.evaluate(()=>document.querySelector('.music2>.m2-header').style.transition);
+ await expect(shell(page)).toHaveAttribute('data-header','hidden');expect(slide).toMatch(/transform (\d+)ms/);expect(Number(slide.match(/(\d+)ms/)[1])).toBeLessThan(700);
+ await page.waitForTimeout(900);expect(await page.evaluate(()=>document.querySelector('.music2>.m2-header').style.transition)).toBe('');
+});
+test('3.29.10: the Retro ride dims while it pauses for a bar slide',async({page})=>{
+ await open(page,{nowPlayingLook:'clean',graphicsMode:'full',nowPlayingEffects:true,footerAutoHide:30});await expect(page.locator('.visual-effects canvas')).toBeVisible();
+ await page.getByRole('button',{name:'Hide player controls',exact:true}).click();await page.waitForTimeout(300);
+ expect(Number(await page.locator('.visual-effects canvas').evaluate(e=>getComputedStyle(e).opacity))).toBeLessThan(.6);
+ await page.waitForTimeout(1000);expect(Number(await page.locator('.visual-effects canvas').evaluate(e=>getComputedStyle(e).opacity))).toBe(1);
+});

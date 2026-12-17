@@ -21,19 +21,43 @@ function swallowNextClick(){
  const timer=setTimeout(done,500);
  window.addEventListener('click',stop,true);
 }
+/**
+ * 3.29.10 (owner, 17 December 2026: "hoe maken we het swipen nog smoother?"). Four changes to the drag:
+ * - the bar is moved once per frame (requestAnimationFrame), not on every touch report, so it stays in step with the
+ *   screen on the Pi;
+ * - no jump at the start: once the finger has moved past the tap slop, the bar starts from where it is instead of
+ *   jumping the 14 px slop to catch up;
+ * - a short, quick flick counts too: past `flickSpeed` the bar opens or closes even before the 44 px threshold;
+ * - after release the bar finishes at the finger's speed: the slide's duration follows the speed and the distance
+ *   left (200–700 ms), and the tabs take the same duration (the shell's --bar-slide), so it feels like one movement.
+ */
+export const flickSpeed=.45,releaseCurve='cubic-bezier(.2,.8,.2,1)';
+/** How long the rest of the slide takes: this curve starts at four times its average speed, so matching the finger's
+ * speed v (px/ms) over the remaining distance takes 4·d/v. Slow or no movement keeps the ordinary 700 ms. */
+export function releaseMs(remaining,speed){const v=Math.abs(speed);if(!(remaining>0))return 200;if(!(v>0))return 700;return Math.round(Math.max(200,Math.min(700,4*remaining/v)));}
+/** Speed in px/ms over the last 100 ms of samples ({t,y}). */
+export function fingerSpeed(samples){const last=samples[samples.length-1];if(!last)return 0;const first=samples.find(p=>last.t-p.t<=100)||last;const dt=last.t-first.t;return dt>0?(last.y-first.y)/dt:0;}
+/** Whether a released drag opens or closes the bar (pull and speed both measured toward showing it). */
+export function releaseDecision({shown,pull,speed}){
+ if(!shown)return pull>=dragThreshold&&speed>-.2||pull>=10&&speed>=flickSpeed;
+ return -pull>=dragThreshold&&speed<.2||-pull>=10&&-speed>=flickSpeed;
+}
+let release=0;
 export function edgeDrag(event,{edge,shown,bar,onTap,onShow,onHide,follow}){
  if(event.button>0)return;
- const el=typeof bar==='function'?bar():bar,start=event.clientY,id=event.pointerId,target=event.currentTarget;
+ const el=typeof bar==='function'?bar():bar,id=event.pointerId,target=event.currentTarget;let start=event.clientY;
  if(!el)return;
  // The hidden places match the stylesheet: the menu bar 4 px above the top edge, the player bar 6 px below the bottom
  // (3.29.5), so a released drag continues from exactly where the finger left it.
  const height=el.getBoundingClientRect().height||1,hiddenOffset=edge==='bottom'?height+6:-(height+4);
  const towardShow=dy=>edge==='bottom'?-dy:dy;
- let moved=false,dy=0;
+ const shell=el.closest?.('main.music2'),animated=shell?.dataset.animations==='on'&&!matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ let moved=false,dy=0,offset=shown?0:hiddenOffset,frame=0;const samples=[];
+ release++;
  try{target?.setPointerCapture?.(id);}catch{}
  const place=()=>{
+  frame=0;
   const pull=towardShow(dy);
-  let offset;
   if(shown)offset=edge==='bottom'?Math.max(0,Math.min(height+6,dy)):Math.min(0,Math.max(-(height+4),dy));
   else offset=edge==='bottom'?Math.max(0,hiddenOffset-Math.max(0,pull)):Math.min(0,hiddenOffset+Math.max(0,pull));
   el.style.transition='none';el.style.transform=`translateY(${offset}px)`;
@@ -41,18 +65,29 @@ export function edgeDrag(event,{edge,shown,bar,onTap,onShow,onHide,follow}){
   // snelheid mee").
   follow?.(offset,height);
  };
- const move=e=>{if(e.pointerId!==id)return;dy=e.clientY-start;if(!moved&&Math.abs(dy)>tapSlop){moved=true;el.dataset.dragging='';}if(moved)place();};
+ const move=e=>{
+  if(e.pointerId!==id)return;
+  const now=e.timeStamp||performance.now();samples.push({t:now,y:e.clientY});while(samples.length>2&&now-samples[0].t>150)samples.shift();
+  dy=e.clientY-start;
+  if(!moved&&Math.abs(dy)>tapSlop){moved=true;el.dataset.dragging='';start+=Math.sign(dy)*tapSlop;dy=e.clientY-start;}
+  if(moved&&!frame)frame=requestAnimationFrame(place);
+ };
  const end=e=>{
   if(e.pointerId!==id)return;
   window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);
   try{target?.releasePointerCapture?.(id);}catch{}
-  // Hand the bar back to the stylesheet; its own transition carries it to the chosen state.
-  el.style.transition='';el.style.transform='';delete el.dataset.dragging;follow?.(null,height);
+  if(frame){cancelAnimationFrame(frame);frame=0;}
   if(e.type==='pointerup')swallowNextClick();
-  if(!moved)return onTap?.();
-  const pull=towardShow(dy);
-  if(!shown&&pull>=dragThreshold)onShow?.();
-  else if(shown&&-pull>=dragThreshold)onHide?.();
+  if(!moved){el.style.transition='';el.style.transform='';delete el.dataset.dragging;follow?.(null,height);return onTap?.();}
+  const pull=towardShow(dy),speed=towardShow(fingerSpeed(samples));
+  const open=e.type==='pointerup'&&releaseDecision({shown,pull,speed})?!shown:shown;
+  // Hand the bar back to the stylesheet; it finishes the slide from where the finger left it, at the finger's speed.
+  const remaining=Math.abs((open?0:hiddenOffset)-offset),ms=releaseMs(remaining,Math.sign(speed)===(open?1:-1)?speed:0),mine=++release;
+  if(animated){shell.style.setProperty('--bar-slide',`${ms}ms ${releaseCurve}`);el.style.transition=`transform ${ms}ms ${releaseCurve}`;}
+  else el.style.transition='';
+  el.style.transform='';delete el.dataset.dragging;follow?.(null,height);
+  if(open!==shown)(open?onShow:onHide)?.();
+  setTimeout(()=>{if(mine!==release)return;el.style.transition='';shell?.style.removeProperty('--bar-slide');},ms+60);
  };
  window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
 }

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.17-settings.10",
-  label: "GUI 3.29.9 · SETTINGS",
+  id: "2026.12.17-settings.11",
+  label: "GUI 3.29.10 · SETTINGS",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Swipe the menu bar and player bar from the top or bottom third of Now Playing; their tabs move with them. A steadier screen while music plays, and a tidier header."
+  notes: "Swiping the bars feels like one movement: a quick short flick is enough, and a bar finishes at the speed of your finger. The Retro ride dims while it pauses for a bar."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
