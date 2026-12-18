@@ -26,6 +26,7 @@ import {SourcePhoneSetup} from './source-phone-setup.js';
 import {sourceSession} from '../shared/listening-sources.js';
 import {softwareStatus} from '../deploy/manager/source-software.mjs';
 import {createHash} from 'node:crypto';
+import {saveSpotifyArchive,fetchSpotifyArchive} from './spotify-archive.js';
 import {createWriteStream,mkdirSync} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
 import {Transform} from 'node:stream';
@@ -517,18 +518,24 @@ app.post('/api/sources/select',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing source.'});
  try{assertDeviceAvailable();if(q.body?.confirmed!==true||Object.keys(q.body).some(k=>!['source','confirmed'].includes(k)))throw Error('Confirm switching the local audio source.');await sourceSwitch.select(q.body.source);r.json(snapshot());}catch(e){r.status(409).json({error:e.message});}
 });
-let spotifyUploadBusy=false;
+let spotifyUploadBusy=false;const spotifyUploadDirectory=process.env.DAW_SOURCE_UPLOAD_DIR||'/run/daw-one-source-upload';
 async function uploadSpotify(q,r){
  if(!validDeviceRequest(q)&&!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(403).json({error:'Reload TuneBox before uploading source software.'});
  if(spotifyUploadBusy||softwareStatus().busy||spotify.status().active)return r.status(409).json({error:'Finish the current source or software operation first.'});
- if(Number(q.get('content-length'))>67108864)return r.status(413).json({error:'Spotify archive exceeds 64 MiB.'});
- const directory='/run/daw-one-source-upload',tmp=directory+'/'+randomUUID()+'.upload';spotifyUploadBusy=true;
- try{mkdirSync(directory,{recursive:true,mode:0o700});let bytes=0;const digest=createHash('sha256');await pipeline(q,new Transform({transform(chunk,_,done){bytes+=chunk.length;if(bytes>67108864)return done(Error('Spotify archive exceeds 64 MiB.'));digest.update(chunk);done(null,chunk);}}),createWriteStream(tmp,{flags:'wx',mode:0o600}));if(bytes<128)throw Error('Spotify archive is empty.');renameSync(tmp,directory+'/spotify.tar.gz');r.json({sha256:digest.digest('hex'),bytes});}catch{r.status(400).json({error:'Spotify upload failed. Choose the ARM64 Linux archive from Spotify.'});}finally{spotifyUploadBusy=false;rmSync(tmp,{force:true});}
+ if(Number(q.get('content-length'))>134217728)return r.status(413).json({error:'Spotify archive exceeds 64 MiB.'});
+ spotifyUploadBusy=true;
+ try{r.json(await saveSpotifyArchive(q,spotifyUploadDirectory));}catch(e){r.status(400).json({error:/64 MiB|empty|Soloist/.test(e.message)?e.message:'Spotify upload failed. Choose the ARM64 Linux archive from Spotify.'});}finally{spotifyUploadBusy=false;}
 }
 app.post('/api/sources/spotify-upload',uploadSpotify);
 app.post('/api/sources/spotify-link',async(q,r)=>{if(!validDeviceRequest(q))return r.sendStatus(403);try{await startRemoteServer();const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('No network');r.json(sourcePhone.issue('http://'+address+':'+remotePort));clearTimeout(sourcePhoneExpiry);sourcePhoneExpiry=setTimeout(stopRemoteServerWhenUnused,900100);sourcePhoneExpiry.unref?.();}catch{r.status(409).json({error:'Phone setup could not start. Check the local network.'});}});
 app.get('/api/sources/phone/status',async(q,r)=>{try{r.set('Cache-Control','no-store').json(await manage({command:'spotify-status'}));}catch{r.status(409).json({error:'Device setup is unavailable. Try again.'});}});
 app.post('/api/sources/phone/upload',uploadSpotify);
+// 3.30.2: TuneBox fetches Spotify's official ARM64 build itself, so the phone only supplies the key.
+app.post('/api/sources/phone/fetch',async(q,r)=>{
+ if(spotifyUploadBusy||softwareStatus().busy||spotify.status().active)return r.status(409).json({error:'Finish the current source or software operation first.'});
+ spotifyUploadBusy=true;
+ try{r.json(await fetchSpotifyArchive(spotifyUploadDirectory));}catch(e){r.status(502).json({error:/64 MiB|empty|Soloist|available/.test(e.message)?e.message:'TuneBox could not download Spotify. Check the internet connection, or choose the downloaded file.'});}finally{spotifyUploadBusy=false;}
+});
 for(const [action,command] of [['configure','spotify-configure'],['install','spotify-import']])app.post('/api/sources/phone/'+action,async(q,r)=>{try{assertDeviceAvailable();const request=validateRequest({command,args:q.body});r.json(await manage(request));}catch(e){r.status(409).json({error:e.message});}});
 spotify.start();syncSourceMusic();
 app.get('/api/bluetooth',(_q,r)=>r.set('Cache-Control','no-store').json(bluetoothState()));

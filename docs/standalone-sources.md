@@ -19,7 +19,7 @@ The wall interface and paired remote use the same source session and capability 
 ## Spotify owner setup
 
 1. Open Spotify Connect setup and choose Set up with your phone. The QR opens a narrow setup page on the same local network; it expires after 15 minutes. A new QR revokes the previous link.
-2. Follow the official Spotify links to obtain a personal key and ARM64 Linux Soloist download. Spotify documents Premium for initial setup. Supply the key and archive on the phone, then explicitly confirm installation.
+2. Follow the official Spotify link to obtain a personal key. Since 3.30.2 TuneBox can fetch the official ARM64 Linux Soloist build itself, or the owner chooses the downloaded `.tar.gz` or `.tar` (a plain tar is compressed on the server). Spotify documents Premium for initial setup. Supply the key on the phone, then explicitly confirm installation.
 3. TuneBox installs PulseAudio from the configured system package repository only if required. The background installer verifies the uploaded archive hash, bounded size and ARM64 ELF executable before atomic replacement. Neither the binary nor the key is included in TuneBox source or OTA. The user's download is the provenance decision; the import checks do not claim to authenticate a publisher signature.
 4. Choose Use Spotify Connect. Local hardware volume starts at zero. Open Spotify and select TuneBox; then raise the TuneBox volume deliberately.
 

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.18-likes.3",
-  label: "GUI 3.30.1 · LIKES",
+  id: "2026.12.18-likes.4",
+  label: "GUI 3.30.2 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Like and screen rest from the owner's phone; guest phones keep music control only. Clearer library bar and pages, a calmer brand, a tidier queue and settings, and Retro ride moved to Settings."
+  notes: "Spotify setup on the phone: TuneBox can download Spotify itself, a downloaded .tar file now works, and the key link opens Spotify's key page directly."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
