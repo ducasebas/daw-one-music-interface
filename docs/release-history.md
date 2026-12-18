@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.2 LIKES — approved
+## GUI 3.30.2 LIKES — published
 
-Candidate `2026.12.18-likes.4`, cache 132, based on published 3.30.1 (main `7b9479c`). Light path. On 18 December 2026 the owner reported that the Spotify Soloist links did not work and that a `.tar` file could not be uploaded. Asked "Mag ik 3.30.2 pushen, mergen en publiceren zodra de CI groen is?", the owner answered "Ja voeg al je suggesties toe" on 18 December 2026. This approves push, merge and signed preview publication once CI passes, with the phone-remote suggestions added to this update (rooms/Play along, library browsing, queue editing, crossfade and the TuneBox look; sound/EQ stays on TuneBox). No live hardware experiments. [Scope](update-3-30-2.md).
+Candidate `2026.12.18-likes.4`, cache 132, based on published 3.30.1 (main `7b9479c`). Light path. On 18 December 2026 the owner reported that the Spotify Soloist links did not work and that a `.tar` file could not be uploaded. Asked "Mag ik 3.30.2 pushen, mergen en publiceren zodra de CI groen is?", the owner answered "Ja voeg al je suggesties toe" on 18 December 2026. This approves push, merge and signed preview publication once CI passes, with the phone-remote suggestions added to this update (rooms/Play along, library browsing, queue editing, crossfade and the TuneBox look; sound/EQ stays on TuneBox). No live hardware experiments. [Scope](update-3-30-2.md). PR #86, main `979aefd`; published 18 December 2026 (Verify `50392885535` attempt 2, after an unrelated `audio.spec.js:9` failure in its first attempt; Publish `50394783517`). Installation and physical checks not yet confirmed.
 
 ## GUI 3.30.1 LIKES — published
 
