@@ -62,9 +62,10 @@ test('an unfinished chord, source change or remote mute cancel the hold without 
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});f.state.outputVolume.muted=true;await page.evaluate(s=>window.tbState.onmessage({data:JSON.stringify(s)}),f.state);
  await page.waitForTimeout(750);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();expect(f.events).toEqual([]);await expect(footer.getByRole('button',{name:'Unmute',exact:true})).toHaveAttribute('aria-pressed','true');
 });
-test('Discover and My music scroll by touch while their header and footer stay fixed',async({page,browserName})=>{
- const f=await fixture(page);
- for(const name of ['Discover','My music']){
+// 3.30.1: Music Assistant has no Discover tab (it repeated My music); My music still scrolls by touch.
+test('My music scrolls by touch while its header and footer stay fixed and Discover is gone',async({page,browserName})=>{
+ const f=await fixture(page);await expect(nav(page,'Discover')).toHaveCount(0);
+ for(const name of ['My music']){
   await nav(page,name).click();await expect(page.locator('.m2-heading')).toHaveCount(0);await expect(page.locator('.live-media-grid article')).toHaveCount(12);
   expect(f.queries.at(-1).pageSize).toBe('12');const results=page.locator('.live-library-results'),before=await page.locator('.m2-player').boundingBox();
   expect(await results.evaluate(e=>e.scrollHeight>e.clientHeight+150)).toBe(true);

@@ -286,7 +286,7 @@ export function MusicShell({
       setMessage("Favorieten kunnen niet worden opgeslagen.");
     }
   }, [favorites]);
-  const bluetooth=snapshot.bluetooth,bluetoothActive=bluetooth?.active===true,phone=bluetooth?.devices?.find(d=>d.connected),spotifyActive=snapshot.spotify?.active===true,source=listeningSource(snapshot),nav=sourceNavigation(snapshot);
+  const bluetooth=snapshot.bluetooth,bluetoothActive=bluetooth?.active===true,phone=bluetooth?.devices?.find(d=>d.connected),spotifyActive=snapshot.spotify?.active===true,source=listeningSource(snapshot),nav=sourceNavigation(snapshot).filter(id=>id!=='discover'||source!=='music-assistant');// 3.30.1: Discover showed the same live library as My music; hidden for now.
   const [sourceOpen,setSourceOpen]=useState(false),[sourceJourney,setSourceJourney]=useState(null);
   const lock = useRef(false),
     device = snapshot.device,
@@ -340,7 +340,6 @@ export function MusicShell({
   useLayoutFlip(playingRef,`${visualizerOn?prefs.visualizer:'off'}|${effectsOn}|${prefs.nowPlayingLook}`,page==='playing'&&prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
-  async function toggleEffects(){const next=prefs.nowPlayingEffects!==true;update('nowPlayingEffects',next);if(wall&&!offline&&deviceUpdates?.info?.controlToken)await saveSetupPreferences(deviceUpdates.info.controlToken,{prefs:{nowPlayingEffects:next}}).catch(()=>setMessage('Visual effects preference could not be saved.'));}
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
@@ -358,7 +357,7 @@ export function MusicShell({
   const canMute=!mutePending&&(snapshot.outputVolume?.supported?!offline:control&&!pending&&hasMute);
   const toggleMute=()=>{if(canMute)return snapshot.outputVolume?.supported||simulated?localMute():command({type:'mute',value:!muted});};
   const animation = useRef(null);
-  const returnTo = useRef({ page: "discover", detail: null });
+  const returnTo = useRef({ page: "library", detail: null });
   const [direction, setDirection] = useState("crossfade");
   function navigate(change, motion = "crossfade") {
     animation.current?.skipTransition();
@@ -388,7 +387,7 @@ export function MusicShell({
       setMessage("");
     });
   };
-  useEffect(()=>{if(page!=='settings'&&!nav.includes(page)){setPage('playing');setDetail(null);}setSkipHold(null);},[source]);
+  useEffect(()=>{if(page!=='settings'&&!nav.includes(page)){setPage(page==='discover'&&nav.includes('library')?'library':'playing');setDetail(null);}setSkipHold(null);},[source]);
   useEffect(()=>{const show=e=>{if(typeof e.detail==='string')setMessage(e.detail.slice(0,200));};window.addEventListener('tunebox-notice',show);return()=>window.removeEventListener('tunebox-notice',show);},[]);
   const lastButtonWake=useRef(null);
   useEffect(()=>{
@@ -538,7 +537,7 @@ export function MusicShell({
       {autoHideHeader&&headerHidden&&bellAttention&&<button className="m2-attention-drop" aria-label={tr("Meldingen")} onClick={()=>dispatchEvent(new Event('tunebox:open-notifications'))}><Icon name="bell" size={26}/><i aria-hidden="true"/></button>}
       {autoHideHeader&&<button className="m2-header-pull m2-edge-pull" data-direction={headerHidden?"down":"up"} aria-label={tr(headerHidden?"Show menu":"Hide menu")} aria-expanded={!headerHidden} onPointerDown={e=>{/* 3.29.9: the shell attribute flips in the slide's own frame; the React state follows a frame later. */const open=e.currentTarget.closest('main')?.dataset.header!=='hidden';edgeDrag(e,{edge:'top',shown:open,bar:headerBar,onTap:open?hideHeader:showHeader,onShow:showHeader,onHide:hideHeader,follow:followHeader});}} onClick={e=>{if(e.detail===0)(headerHidden?showHeader:hideHeader)();}}><Icon name="chevron" size={30} className="m2-header-pull-icon"/></button>}
       <header className="m2-header" onPointerDown={autoHideHeader&&!headerHidden?e=>{if(!startsOnControl(e))edgeDrag(e,{edge:'top',shown:true,bar:headerBar,onHide:hideHeader,follow:followHeader});}:undefined}>
-        <button className="m2-brand" inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
+        <button className="m2-brand" data-system={!startupReady?"loading":offline||source==="music-assistant"&&snapshot.musicAssistant?.connected!==true?"partial":"ready"} inert={autoHideHeader&&headerHidden} onClick={() => go("playing")} aria-label={tr("Now Playing")}>{tr("DAW ")}<b>{tr("TuneBox")}</b>
         </button>
         <nav aria-label={tr("Muzieknavigatie")} inert={autoHideHeader&&headerHidden}>
           {sections.filter(([id])=>nav.includes(id)).map(([id, label]) => (
@@ -846,7 +845,7 @@ export function MusicShell({
                     <small>{t.artist}</small>
                   </button>}
                   <span>{tr(duration(t.duration))}</span>
-                  {!spotifyActive&&<button
+                  {!spotifyActive&&((wall?i:offset+i)===playback.index?<span className="m2-queue-remove-spacer" aria-hidden="true"/>:<button
                     aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}
                     disabled={
@@ -857,7 +856,7 @@ export function MusicShell({
                     onClick={() => command({ type: "queue-remove", id: t.id })}
                   >
                     <Icon name="close" size={wall?26:16} />
-                  </button>}
+                  </button>)}
                 </div>
               ))}
             </div>
@@ -932,7 +931,7 @@ export function MusicShell({
               >
                 <Icon name="film" size={30} />
               </button>}
-              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={visualizerOn} title={tr(visualizerPending?"Opening visualizer…":!visualizerOn?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{wall&&source!=='none'&&<button className="m2-effects-toggle" aria-pressed={prefs.nowPlayingEffects===true} aria-label={tr("Visual effects")} title={tr("Visual effects")} onClick={toggleEffects}><Icon name="discover" size={30}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
+              {!effectsOn&&!spotifyActive&&source!=='none'&&!snapshot.audioSuspended&&<button className="m2-visualizer-toggle" data-mode={prefs.visualizer} aria-label={tr("Switch visualizer")} aria-pressed={visualizerOn} title={tr(visualizerPending?"Opening visualizer…":!visualizerOn?"Turn on visualizer":prefs.visualizer==="meters"?"Meters":prefs.visualizer==="light"?"Light bars":"Spectrum")} disabled={visualizerPending} aria-busy={visualizerPending} onClick={toggleVisualizer}><Icon name="visualizer" size={34} className={visualizerPending?"is-spinning":""}/></button>}{snapshot.mode==="music-assistant"&&<ShareSong snapshot={snapshot} prefs={prefs}/>}</div>
               {video ? (
                 <div className="m2-video">
                   <VideoArtwork snapshot={snapshot} prefs={prefs} offline={offline} onConfigure={()=>{setSettingsPage(16);go('settings');}}/>

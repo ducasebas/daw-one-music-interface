@@ -48,6 +48,27 @@ test('remote codes expire, a new code replaces the old one and the phone count i
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
+test('3.30.1: Settings codes pair owner phones, Party and invitation codes pair guests, older phones stay owners',()=>{
+ const dir=temp();
+ try{
+  const access=new RemoteAccess(dir);
+  const owner=access.complete(access.createPair({role:'owner'}).token,'Mine');assert.equal(owner.role,'owner');
+  const guest=access.complete(access.createPair().token,'Friend');assert.equal(guest.role,'guest');
+  const pin=access.complete(access.createPair().token,'Knows PIN',{owner:true});assert.equal(pin.role,'owner');
+  assert.equal(access.owner(req('tunebox_remote='+guest.credential)),false);assert.equal(access.owner(req('tunebox_remote='+owner.credential)),true);
+  assert.equal(access.setRole(guest.id,'owner').find(p=>p.id===guest.id).role,'owner');assert.throws(()=>access.setRole(guest.id,'admin'));assert.throws(()=>access.setRole('0'.repeat(16),'guest'));
+  assert.equal(new RemoteAccess(dir).list().find(p=>p.id===guest.id).role,'owner');
+  const raw=JSON.parse(readFileSync(join(dir,'remote.json'),'utf8'));for(const p of raw.phones)delete p.role;writeFileSync(join(dir,'remote.json'),JSON.stringify(raw));
+  assert.deepEqual(new RemoteAccess(dir).list().map(p=>p.role),['owner','owner','owner']);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('3.30.1: the remote view carries the Like state and whether the screen rests, never the Like accounts\' secrets',()=>{
+ const base={mode:'music-assistant',sources:{active:'music-assistant'},musicLikes:{available:true,key:'b'.repeat(64),state:'partial',title:'Song',artist:'A',accounts:[{domain:'spotify',state:'saved'},{domain:'tidal',state:'no_match'}]},device:{displayAwake:false},playback:{index:0,queue:[{title:'Song'}]}};
+ const view=remoteView(base);assert.deepEqual(view.like,{key:'b'.repeat(64),state:'partial',accounts:[{domain:'spotify',state:'saved'},{domain:'tidal',state:'no_match'}]});assert.equal(view.display.awake,false);
+ assert.equal(remoteView({...base,musicLikes:{...base.musicLikes,available:false}}).like,null);
+ assert.equal(remoteView({...base,bluetooth:{active:true,volume:5,limit:30}}).like,null);
+ assert.equal(remoteView({...base,device:{displayAwake:true}}).display.awake,true);
+});
 test('corrupt remote storage pairs nothing',()=>{
  const dir=temp();
  try{writeFileSync(join(dir,'remote.json'),'{broken');const access=new RemoteAccess(dir);assert.equal(access.invalid,true);assert.deepEqual(access.list(),[]);}
@@ -147,7 +168,22 @@ test('HTTP: the remote listener pairs from the wall QR code and only reaches pla
   const invite=await call(remotePort,'/api/remote/invite',{method:'POST',headers:phone,body:{}});assert.equal(invite.status,200);assert.match(invite.json.url,new RegExp(`^http://127\\.0\\.0\\.1:${remotePort}/remote\\.html#pair=[a-f0-9]{48}$`));assert.equal(invite.json.pinRequired,false);
   assert.equal((await call(port,'/api/remote/invite',{method:'POST',headers:wall,body:{}})).status,404);
   const second=await call(remotePort,'/api/remote/pair',{method:'POST',body:{token:invite.json.url.split('#pair=')[1],name:'Friend'}});assert.equal(second.status,200);
-  const friend=(await call(port,'/api/remote/phones')).json.phones.find(p=>p.name==='Friend');assert.ok(friend);assert.equal((await call(port,'/api/remote/forget',{method:'POST',headers:wall,body:{id:friend.id}})).status,200);
+  const friend=(await call(port,'/api/remote/phones')).json.phones.find(p=>p.name==='Friend');assert.ok(friend);
+  // 3.30.1: the phone paired from Settings is the owner's; an invited phone is a guest. Guests keep music control only.
+  const guest={Cookie:second.headers['set-cookie'][0].split(';')[0]};
+  assert.equal((await call(remotePort,'/api/remote/session',{headers:phone})).json.role,'owner');assert.equal((await call(remotePort,'/api/remote/session',{headers:guest})).json.role,'guest');
+  assert.equal(friend.role,'guest');
+  for(const [path,body] of [['/api/remote/like',{key:'a'.repeat(64)}],['/api/remote/display',{action:'rest'}],['/api/remote/keep-playing',{enabled:false}],['/api/remote/invite',{}]]){const refused=await call(remotePort,path,{method:'POST',headers:guest,body});assert.equal(refused.status,403,path);assert.equal(refused.json.code,'owner-only');}
+  assert.equal((await call(remotePort,'/api/remote/event',{method:'POST',headers:guest,body:{type:'pause'}})).status,200);
+  const rested=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'rest'}});assert.equal(rested.status,200);assert.equal(rested.json.display.awake,false);
+  const woke=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'wake'}});assert.equal(woke.json.display.awake,true);
+  assert.equal((await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'off',extra:1}})).status,409);
+  // Only TuneBox itself changes a role.
+  assert.equal((await call(remotePort,'/api/remote/role',{method:'POST',headers:phone,body:{id:friend.id,role:'owner'}})).status,403);
+  assert.equal((await call(port,'/api/remote/role',{method:'POST',body:{id:friend.id,role:'owner'}})).status,403);
+  const promoted=await call(port,'/api/remote/role',{method:'POST',headers:wall,body:{id:friend.id,role:'owner'}});assert.equal(promoted.status,200);assert.equal(promoted.json.phones.find(p=>p.id===friend.id).role,'owner');
+  assert.equal((await call(remotePort,'/api/remote/session',{headers:guest})).json.role,'owner');
+  assert.equal((await call(port,'/api/remote/role',{method:'POST',headers:wall,body:{id:friend.id,role:'admin'}})).status,409);assert.equal((await call(port,'/api/remote/forget',{method:'POST',headers:wall,body:{id:friend.id}})).status,200);
   // GUI 3.16: a paired phone may send a screen-rest photo; it waits until TuneBox itself accepts it, and metadata is stripped.
   const photo=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe1,0x00,0x08]),Buffer.from('Exif\0\0'),Buffer.from([0xff,0xdb,0x00,0x04,1,2,0xff,0xda,0x00,0x02]),Buffer.alloc(400,7),Buffer.from([0xff,0xd9])]);
   const raw=(path,headers)=>new Promise((resolve,reject)=>{const q=request({host:'127.0.0.1',port:remotePort,path,method:'POST',headers:{'Content-Type':'image/jpeg','Content-Length':photo.length,...headers}},r=>{let text='';r.on('data',c=>text+=c);r.on('end',()=>resolve({status:r.statusCode,json:JSON.parse(text||'null')}));});q.on('error',reject);q.end(photo);});

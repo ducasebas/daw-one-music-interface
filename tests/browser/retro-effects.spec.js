@@ -1,6 +1,11 @@
 import {test,expect} from '@playwright/test';
+import {chooseSettingsSection} from './settings-helpers.js';
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'no-preference'});
+async function effectsSetting(page,on){
+ await chooseSettingsSection(page,'Now Playing',{open:true});const box=page.getByLabel('Visual effects on Now Playing',{exact:true});if(on)await box.check();else await box.uncheck();
+ await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved="true"]')).toBeVisible();await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();
+}
 async function setup(page,prefs={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});const p=await(await page.request.get('/api/preferences')).json();
@@ -15,7 +20,8 @@ test('a colourful bounded retro scene stays inside Now Playing with normal contr
  const pixels=await c.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let dark=0,n=0;for(let i=0;i<d.length;i+=64){n++;if(d[i]<20&&d[i+1]<20&&d[i+2]<20)dark++;}return {width:c.width,height:c.height,dark:dark/n};});expect(pixels.width).toBeLessThanOrEqual(960);expect(pixels.height).toBeLessThanOrEqual(600);expect(pixels.dark).toBeLessThan(.05);
  await expect(page.locator('.m2-track .track-title').first()).toBeVisible();await expect(page.locator('.m2-playing .real-audio')).toHaveCount(0);await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toHaveCount(0);
  await expect(page.locator('.visual-effects-label')).toContainText('BPM',{timeout:15000});await page.screenshot({path:test.info().outputPath('retro-now-playing.png')});
- await page.getByRole('button',{name:'Visual effects',exact:true}).click();await expect(page.locator('.visual-effects')).toHaveCount(0);await expect(page.getByRole('button',{name:'Visual effects',exact:true})).toHaveAttribute('aria-pressed','false');await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toBeVisible();
+ // 3.30.1: Now Playing has no effects button any more; the switch lives in Settings → Now Playing.
+ await expect(page.getByRole('button',{name:'Visual effects',exact:true})).toHaveCount(0);await effectsSetting(page,false);await expect(page.locator('.visual-effects')).toHaveCount(0);await expect(page.getByRole('button',{name:'Switch visualizer',exact:true})).toBeVisible();
 });
 test('pause stops canvas work and the PCM lease; resume starts fresh without disabling volume',async({page})=>{
  const reads=await pcm(page);await setup(page);const canvas=page.locator('.visual-effects canvas');await expect(canvas).toHaveAttribute('data-running','true');

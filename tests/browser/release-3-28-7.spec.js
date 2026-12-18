@@ -1,9 +1,14 @@
 import {test,expect} from '@playwright/test';
+import {chooseSettingsSection} from './settings-helpers.js';
 import {release} from '../../shared/release.js';
 // 3.28.7 (owner, 7 December 2026): footer "i" with playback information, Visual effects on Now Playing, a see-through
 // volume pop-up by default, settings as sub-pages with a collapsible category drawer, and a calm track radio pop-up.
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+async function effectsSetting(page,on){
+ await chooseSettingsSection(page,'Now Playing',{open:true});const box=page.getByLabel('Visual effects on Now Playing',{exact:true});if(on)await box.check();else await box.uncheck();
+ await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('[data-saved="true"]')).toBeVisible();await page.getByRole('button',{name:'Open Now Playing',exact:true}).click();
+}
 async function setup(page,prefs={}){
  const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
  await page.request.post('/api/reset',{headers,data:{kind:'preferences',confirmed:true}});
@@ -24,14 +29,14 @@ test('Visual effects runs a light show behind Now Playing, finds beats in the PC
  await page.emulateMedia({reducedMotion:'no-preference'});
  let n=0;await page.route('**/api/audio?watch=1*',r=>{n++;const kick=n%6===0;return r.fulfill({json:{enabled:true,configured:true,source:'squeezelite-pcm',simulated:false,status:'pcm',measurement:{channels:[{rmsDb:-12,peakDb:-6},{rmsDb:-12,peakDb:-6}],bandsDb:Array.from({length:32},(_,i)=>i<9?(kick?-8:-38):-40),silent:false,capturedAt:Date.now(),sourceUpdatedAt:Date.now()}}});});
  await setup(page);
- const fx=page.getByRole('button',{name:'Visual effects',exact:true});await fx.click();await expect(fx).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Visual effects',exact:true})).toHaveCount(0);await effectsSetting(page,true);
  const layer=page.locator('.m2-playing[data-effects] > .visual-effects');await expect(layer).toBeVisible();await expect(layer).toHaveAttribute('data-style','aurora');
  await expect(page.locator('.visual-effects-label')).toContainText(/BPM/,{timeout:15000});
  // The canvas actually paints.
  expect(await page.locator('.visual-effects canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return d[0]+d[1]+d[2];})).toBeGreaterThan(0);
  // The cover and title stay above the effects.
  await expect(page.locator('.m2-track h2, .m2-track .track-title').first()).toBeVisible();
- await fx.click();await expect(layer).toHaveCount(0);
+ await effectsSetting(page,false);await expect(layer).toHaveCount(0);
 });
 test('without a PCM measurement Visual effects says beats need the audio measurement',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
