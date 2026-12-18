@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Local candidate: GUI 3.29.11 SETTINGS** (`2026.12.18-settings.12`, cache 128), based on published 3.29.10 (main `4f80f42`). Play along stops TuneBox's own music first (confirmed `pause`, then `join`) instead of staying silent. Light path. Not yet approved for push. [Scope](docs/update-3-29-11.md).
+- **Approved candidate: GUI 3.29.11 SETTINGS** (`2026.12.18-settings.12`, cache 128), based on published 3.29.10 (main `4f80f42`). Play along stops TuneBox's own music first (confirmed `pause`, then `join`) instead of staying silent. Light path. Approved by the owner on 18 December 2026 ("Ja, alles zodra groen": push, merge and publish once green). [Scope](docs/update-3-29-11.md).
 
 - **Published preview: GUI 3.29.10 SETTINGS** (`2026.12.17-settings.11`, cache 127), based on published 3.29.9 (main `41e17b9`). Swiping as one movement: quick flicks count, the bar finishes at the finger's speed, no jump at the start, one move per frame; the Retro ride dims while it pauses for a bar slide. New defaults: the player bar stays, the menu bar hides after 90 s. Light path. Approved by the owner on 17 December 2026 ("Ja", "En daarna pushen"; merge and publication: "Doe maar"). PR #81, main `4f80f42`; published 17 December 2026 (Verify `50160655970`, Publish `50161813176`); on 18 December 2026 the owner called it a great update ("ja geweldige update!"). [Scope](docs/update-3-29-10.md).
 
