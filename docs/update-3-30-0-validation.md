@@ -23,3 +23,7 @@ The companion MA/HA workspace separately has native-shaped selection/job/matchin
 - No Pi CPU/temperature, power, audio sync or acoustic claim follows from simulator results.
 
 The five-case Like run passed in both Chromium and WebKit on the3.29.12-based candidate. The six-skin check used a consistent post-reset preferences fixture and waited for the real startup overlay to close; it is a simulator layout check, not Pi acceptance.
+
+## Review CI fixture ordering
+
+The first review run caught an ordering race in the existing manager-restart volume journey: the simulated SSE update is rendered as a React transition, but the test released the old reply before observing the new manager. The fixture now observes the new volume before releasing that reply; the final unchanged-volume and single-request assertions remain. No production volume or grouping code changed. The original isolated journey passed five local repetitions; the ordered complete output-volume file passed three repetitions (21 cases). The final version also waits for completion of the old HTTP reply and passed all seven output-volume cases. Full review CI is required on the resulting commit.
