@@ -6,7 +6,7 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteLimits} from '../server/remote-control.js';
+import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteLimits,remoteRooms} from '../server/remote-control.js';
 
 const temp=()=>mkdtempSync(join(tmpdir(),'tunebox-remote-'));
 const req=(cookie='')=>({headers:{cookie}});
@@ -132,6 +132,27 @@ test('3.28.8: the phone scrubs only where TuneBox allows it and sees the queue, 
  assert.equal(remoteView({mode:'simulation',playback:{queue}}).keepPlaying,null);
 });
 
+test('3.30.2: the phone sees queue ids, the TuneBox look and the rooms it may play along with',()=>{
+ const queue=[{id:'q1',title:'Now',artist:'A',duration:200},{id:'q2',title:'Next',artist:'B'},{title:'No id'}];
+ const snap=(extra={})=>({mode:'music-assistant',musicAssistant:{status:'connected'},preferences:{prefs:{visualizer:'meters',nowPlayingEffects:true}},playback:{connected:true,index:0,capabilities:['play'],queue},...extra});
+ const room=(id,extra={})=>({id,name:id.toUpperCase(),available:true,state:'idle',parentId:null,members:[],canGroupWith:[],provider:'squeezelite',type:'player',...extra});
+ const rooms=(local={},other={})=>({connected:true,controlEnabled:true,localId:'tb',localLimit:60,limit:40,revision:'a'.repeat(64),busy:false,rooms:[room('tb',{volume:20,...local}),room('kitchen',{state:'playing',title:'Song',artist:'Band',canGroup:true,canGroupWith:['tb'],...other})]});
+ const view=remoteView(snap(),{rooms:rooms()});
+ assert.deepEqual(view.playback.queue.map(i=>i.id),['q2',undefined]);assert.equal(view.queueEditable,true);
+ assert.deepEqual(view.look,{visualizer:'meters',effects:true});
+ assert.deepEqual(view.rooms.targets.map(r=>[r.id,r.stopOwn]),[['kitchen',false]]);assert.equal(view.rooms.volumeReady,true);assert.equal(view.rooms.joined,null);
+ // TuneBox's own music is the only thing in the way: joining stops it first, as on TuneBox.
+ assert.deepEqual(remoteRooms(rooms({state:'playing'})).targets.map(r=>[r.id,r.stopOwn]),[['kitchen',true]]);
+ assert.equal(remoteRooms(rooms({volume:80})).volumeReady,false);
+ assert.deepEqual(remoteRooms(rooms({parentId:'kitchen'},{members:['tb']})).joined,{id:'kitchen',name:'KITCHEN'});
+ assert.equal(remoteRooms(rooms({},{state:'paused'})).targets.length,0);
+ assert.equal(remoteRooms({...rooms(),controlEnabled:false}).targets.length,0);
+ // Bluetooth, Spotify or no Music Assistant: no rooms and no queue editing.
+ assert.equal(remoteView(snap({bluetooth:{active:true}}),{rooms:rooms()}).rooms,null);assert.equal(remoteView(snap({bluetooth:{active:true}})).queueEditable,false);
+ assert.equal(remoteView({mode:'simulation',playback:{queue}},{rooms:rooms()}).rooms,null);
+ assert.deepEqual(remoteView({mode:'simulation',playback:{queue},preferences:{prefs:{visualizer:'organ'}}}).look,{visualizer:'off',effects:false});
+});
+
 const freePort=async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));return port;};
 const call=(port,path,{method='GET',headers={},body}={})=>new Promise((resolve,reject)=>{const data=body===undefined?null:JSON.stringify(body);const q=request({host:'127.0.0.1',port,path,method,headers:{...(data?{'Content-Type':'application/json'}:{}),...headers}},r=>{let text='';r.on('data',c=>text+=c);r.on('end',()=>{let json=null;try{json=JSON.parse(text);}catch{}resolve({status:r.statusCode,headers:r.headers,json,text});});});q.once('error',reject);if(data)q.write(data);q.end();});
 
@@ -173,11 +194,21 @@ test('HTTP: the remote listener pairs from the wall QR code and only reaches pla
   const guest={Cookie:second.headers['set-cookie'][0].split(';')[0]};
   assert.equal((await call(remotePort,'/api/remote/session',{headers:phone})).json.role,'owner');assert.equal((await call(remotePort,'/api/remote/session',{headers:guest})).json.role,'guest');
   assert.equal(friend.role,'guest');
-  for(const [path,body] of [['/api/remote/like',{key:'a'.repeat(64)}],['/api/remote/display',{action:'rest'}],['/api/remote/keep-playing',{enabled:false}],['/api/remote/invite',{}]]){const refused=await call(remotePort,path,{method:'POST',headers:guest,body});assert.equal(refused.status,403,path);assert.equal(refused.json.code,'owner-only');}
+  for(const [path,body] of [['/api/remote/like',{key:'a'.repeat(64)}],['/api/remote/display',{action:'rest'}],['/api/remote/keep-playing',{enabled:false}],['/api/remote/invite',{}],['/api/remote/rooms',{action:'leave',revision:'a'.repeat(64)}],['/api/remote/look',{effects:true}],['/api/remote/crossfade',{enabled:true}],['/api/remote/queue',{action:'remove',id:'x'}]]){const refused=await call(remotePort,path,{method:'POST',headers:guest,body});assert.equal(refused.status,403,path);assert.equal(refused.json.code,'owner-only');}
   assert.equal((await call(remotePort,'/api/remote/event',{method:'POST',headers:guest,body:{type:'pause'}})).status,200);
   const rested=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'rest'}});assert.equal(rested.status,200);assert.equal(rested.json.display.awake,false);
   const woke=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'wake'}});assert.equal(woke.json.display.awake,true);
   assert.equal((await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'off',extra:1}})).status,409);
+  // 3.30.2: an owner phone changes the TuneBox look; invalid looks are refused; the wall settings follow.
+  const looked=await call(remotePort,'/api/remote/look',{method:'POST',headers:phone,body:{visualizer:'spectrum',effects:true}});assert.equal(looked.status,200);assert.deepEqual(looked.json.look,{visualizer:'spectrum',effects:true});
+  assert.equal((await call(port,'/api/preferences')).json.prefs.visualizer,'spectrum');
+  for(const body of [{visualizer:'organ'},{effects:'yes'},{volume:50},{}])assert.equal((await call(remotePort,'/api/remote/look',{method:'POST',headers:phone,body})).status,409);
+  // Without Music Assistant: no rooms, queue editing or library on the phone, but clear answers rather than errors.
+  assert.equal((await call(remotePort,'/api/remote/rooms',{method:'POST',headers:phone,body:{action:'join',targetId:'x',revision:'a'.repeat(64)}})).status,409);
+  assert.equal((await call(remotePort,'/api/remote/queue',{method:'POST',headers:guest,body:{action:'play',id:'x'}})).status,409);
+  assert.equal((await call(remotePort,'/api/remote/browse?type=albums',{headers:guest})).status,409);
+  assert.equal((await call(remotePort,'/api/remote/browse?type=albums')).status,401);
+  assert.equal((await call(remotePort,'/api/remote/crossfade',{headers:phone})).json.supported,false);
   // Only TuneBox itself changes a role.
   assert.equal((await call(remotePort,'/api/remote/role',{method:'POST',headers:phone,body:{id:friend.id,role:'owner'}})).status,403);
   assert.equal((await call(port,'/api/remote/role',{method:'POST',body:{id:friend.id,role:'owner'}})).status,403);

@@ -8,6 +8,7 @@ import {networkInterfaces} from 'node:os';
 import {controlVolumeLimit} from '../shared/volume.js';
 import {resolveTheme,themeVariables} from '../shared/themes.js';
 import {sourceQuality} from '../shared/now-playing.js';
+import {startupJoinTargets} from '../shared/multiroom.js';
 
 /**
  * Phone remote control. A phone pairs once by scanning a single-use QR code shown on
@@ -77,7 +78,7 @@ export function remoteAddress(interfaces=networkInterfaces()){
 const text=(v,max=120)=>typeof v==='string'?v.slice(0,max):'';
 function remoteQueue(p,bluetooth){
  if(bluetooth||!Array.isArray(p.queue))return [];
- return p.queue.slice((p.index||0)+1,(p.index||0)+1+remoteQueueLength).filter(t=>typeof t?.title==='string').map(t=>({title:text(t.title),artist:text(t.artist),...(typeof t.artwork==='string'&&t.artwork.startsWith('/api/artwork/')?{artwork:t.artwork}:{})}));
+ return p.queue.slice((p.index||0)+1,(p.index||0)+1+remoteQueueLength).filter(t=>typeof t?.title==='string').map(t=>({...(typeof t.id==='string'&&t.id.length<=200?{id:t.id}:{}),title:text(t.title),artist:text(t.artist),...(typeof t.artwork==='string'&&t.artwork.startsWith('/api/artwork/')?{artwork:t.artwork}:{})}));
 }
 function remoteNext(p,bluetooth){
  if(bluetooth||!Array.isArray(p.queue))return null;
@@ -85,6 +86,21 @@ function remoteNext(p,bluetooth){
  return next&&typeof next.title==='string'?{title:text(next.title),artist:text(next.artist)}:null;
 }
 /** The TuneBox skin colours and font family only, so the phone feels like the same device. */
+/** 3.30.2: what the phone needs for Play along and Leave group, from the same room state as TuneBox's own Play along:
+ * playing rooms this TuneBox can join (stopping its own music first when that is the only thing in the way). */
+export function remoteRooms(state){
+ if(!state?.connected||!Array.isArray(state.rooms)||!state.rooms.length)return null;
+ const local=state.rooms.find(p=>p.id===state.localId);if(!local)return null;
+ const parent=local.parentId?state.rooms.find(p=>p.id===local.parentId):null;
+ const own=local.state==='playing'&&!local.parentId&&!local.members?.length;
+ let targets=startupJoinTargets(state).map(p=>({...p,stopOwn:false}));
+ if(!targets.length&&own&&state.controlEnabled)targets=startupJoinTargets({...state,rooms:state.rooms.map(p=>p.id===local.id?{...p,state:'paused'}:p)}).map(p=>({...p,stopOwn:true}));
+ return {revision:typeof state.revision==='string'?state.revision:'',busy:state.busy===true,controlEnabled:state.controlEnabled===true,
+  joined:parent?{id:parent.id,name:text(parent.name,60)}:null,leading:Array.isArray(local.members)&&local.members.length>0,
+  volume:Number.isFinite(local.volume)?local.volume:null,volumeReady:Number.isFinite(local.volume)&&local.volume<=(state.localLimit??state.limit),
+  targets:targets.slice(0,6).map(p=>({id:p.id,name:text(p.name,60),title:text(p.title),artist:text(p.artist),stopOwn:p.stopOwn}))};
+}
+
 export function remoteStyle(snapshot){
  try{
   const theme=resolveTheme(snapshot?.preferences?.themePreferences,{device:snapshot?.device,playback:snapshot?.playback});
@@ -100,7 +116,7 @@ function remoteLike(snapshot,bluetooth){
  return {key:value.key,state:value.state,accounts:(value.accounts||[]).slice(0,4).map(a=>({domain:a.domain,state:a.state}))};
 }
 /** Only what a remote needs. No settings, network names, telemetry or tokens. */
-export function remoteView(snapshot,{notifications=[]}={}){
+export function remoteView(snapshot,{notifications=[],rooms=null}={}){
  const p=snapshot?.playback||{},track=Array.isArray(p.queue)?p.queue[p.index||0]:null,bluetooth=snapshot?.bluetooth?.active===true;
  const output=snapshot.outputVolume?.supported?snapshot.outputVolume:null;
  const volume=output?output.value:bluetooth?(Number.isInteger(snapshot.bluetooth.volume)?snapshot.bluetooth.volume:null):Number.isFinite(p.volume)?p.volume:Number.isFinite(snapshot?.audio?.volume)?snapshot.audio.volume:null;
@@ -126,6 +142,10 @@ export function remoteView(snapshot,{notifications=[]}={}){
   // 3.30.1: the same Like state as the heart on TuneBox (owner phones may press it) and whether the screen rests.
   like:remoteLike(snapshot,bluetooth),
   display:{awake:snapshot?.device?.displayAwake!==false},
+  // 3.30.2: Play along / Leave group, the TuneBox look (visualizer and Retro ride) and library browsing.
+  rooms:snapshot?.mode==='music-assistant'&&!bluetooth&&listeningSource(snapshot)!=='spotify'?remoteRooms(rooms):null,
+  look:{visualizer:['off','light','meters','spectrum'].includes(snapshot?.preferences?.prefs?.visualizer)?snapshot.preferences.prefs.visualizer:'off',effects:snapshot?.preferences?.prefs?.nowPlayingEffects===true},
+  queueEditable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth&&listeningSource(snapshot)!=='spotify',
   style:remoteStyle(snapshot),
   // GUI 3.15: TuneBox notifications (update offer, Music Assistant offline, hardware) reach paired phones too.
   notifications:(Array.isArray(notifications)?notifications:[]).slice(0,6).filter(n=>typeof n?.id==='string'&&typeof n.title==='string').map(n=>({id:n.id.slice(0,40),title:n.title.slice(0,80),detail:typeof n.detail==='string'?n.detail.replace(/\{(\w+)\}/g,(all,k)=>n.params&&Object.hasOwn(n.params,k)?String(n.params[k]):all).slice(0,160):''})),
