@@ -2930,8 +2930,10 @@
   "Follow the steady tempo of the song. They need the audio analysis.": "Follow the steady tempo of the song. They need the audio analysis.",
   "Pulse ring around the cover": "Pulse ring around the cover",
   "Breathing light in the cover colours": "Breathing light in the cover colours",
-  "Swiping the bars feels like one movement: a quick short flick is enough, and a bar finishes at the speed of your finger. The Retro ride dims while it pauses for a bar, the player bar now stays by default and the menu bar hides after a minute and a half.": "Swiping the bars feels like one movement: a quick short flick is enough, and a bar finishes at the speed of your finger. The Retro ride dims while it pauses for a bar, the player bar now stays by default and the menu bar hides after a minute and a half.",
+  "Play along now works while TuneBox plays its own music: it stops that music first and then joins the room.": "Play along now works while TuneBox plays its own music: it stops that music first and then joins the room.",
   "Menu bar idle time": "Menu bar idle time",
   "After {minutes} min": "After {minutes} min",
-  "After {minutes} min {seconds} s": "After {minutes} min {seconds} s"
+  "After {minutes} min {seconds} s": "After {minutes} min {seconds} s",
+  "TuneBox stops its own music first, then joins.": "TuneBox stops its own music first, then joins.",
+  "TuneBox could not stop its own music. Check Rooms before trying again.": "TuneBox could not stop its own music. Check Rooms before trying again."
 }
