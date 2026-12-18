@@ -2,9 +2,13 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.29.10 SETTINGS — approved
+## GUI 3.29.11 SETTINGS — approved
 
-Candidate `2026.12.17-settings.11`, cache 127, based on published 3.29.9 (main `41e17b9`). The owner asked on 17 December 2026 how swiping could be smoother, kept the slide pause on condition that the Retro ride dims, and asked for new bar defaults (player bar stays, menu bar hides after 90 s). Light path. Approval, 17 December 2026: the owner wrote "Ja" and "En daarna pushen" (push once the local test run is green). This authorized the 3.29.10 review branch, its pull request and required GitHub CI with fixes within scope. Told that 3.29.10 was pushed as PR #81 and that merge and publication would be asked once GitHub was green, the owner replied "Doe maar" on 17 December 2026. This authorizes the merge and signed preview publication once all configured checks pass. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-10.md).
+Candidate `2026.12.18-settings.12`, cache 128, based on published 3.29.10 (main `4f80f42`). On 18 December 2026 the owner asked for a hotfix: Play along told them to stop TuneBox's own music first and stayed silent ("doe dat automatisch, nu blijft het stil"). Light path. Approval, 18 December 2026: asked "Mag ik 3.29.11 pushen, mergen en publiceren zodra alle tests groen zijn?", the owner chose "Ja, alles zodra groen". This authorizes the 3.29.11 review branch, its pull request, required GitHub CI with fixes within scope, merge and signed preview publication once all configured checks pass. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-11.md).
+
+## GUI 3.29.10 SETTINGS — published
+
+Candidate `2026.12.17-settings.11`, cache 127, based on published 3.29.9 (main `41e17b9`). The owner asked on 17 December 2026 how swiping could be smoother, kept the slide pause on condition that the Retro ride dims, and asked for new bar defaults (player bar stays, menu bar hides after 90 s). Light path. Approval, 17 December 2026: the owner wrote "Ja" and "En daarna pushen" (push once the local test run is green). This authorized the 3.29.10 review branch, its pull request and required GitHub CI with fixes within scope. Told that 3.29.10 was pushed as PR #81 and that merge and publication would be asked once GitHub was green, the owner replied "Doe maar" on 17 December 2026. This authorizes the merge and signed preview publication once all configured checks pass. PR #81 merged as main `4f80f42`; published 17 December 2026 (Verify `50160655970`, Publish `50161813176`). On 18 December 2026 the owner wrote "ja geweldige update!". It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-10.md).
 
 ## GUI 3.29.9 SETTINGS — published
 
