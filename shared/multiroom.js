@@ -91,7 +91,7 @@ const actions = {
   select: [], volume: ['value'], mute: ['value'], pause: [],
   group: ['members', 'confirmed'], leave: ['confirmed'],
   'group-volume': ['value'], 'group-mute': ['value'],
-  transfer: ['targetId', 'sourceKey', 'confirmed'], join: ['targetId','confirmed'],
+  transfer: ['targetId', 'sourceKey', 'confirmed'], join: ['targetId','confirmed','stopOwn'],
 };
 export function roomRequest(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(actions, value.action)) throw Error('Invalid room action.');
@@ -102,7 +102,7 @@ export function roomRequest(value) {
   if (['volume','group-volume'].includes(value.action) && (!Number.isInteger(value.value) || value.value < 0 || value.value > 100)) throw Error('Invalid room volume.');
   if (['mute','group-mute'].includes(value.action) && typeof value.value !== 'boolean') throw Error('Invalid room mute state.');
   if (value.action === 'group' && (!Array.isArray(value.members) || value.members.length > 32 || value.members.some(id => !validId(id) || id === value.playerId) || new Set(value.members).size !== value.members.length)) throw Error('Choose distinct group members.');
-  if(value.action==='join'&&!validId(value.targetId))throw Error('Choose a playing room to join.');
+  if(value.action==='join'&&(!validId(value.targetId)||value.stopOwn!==undefined&&value.stopOwn!==true))throw Error('Choose a playing room to join.');
   if (value.action === 'transfer' && (!validId(value.targetId) || typeof value.sourceKey !== 'string' || !/^[a-f0-9]{64}$/.test(value.sourceKey))) throw Error('Choose a valid music source and destination.');
   return value;
 }

@@ -26,8 +26,8 @@ export function PlayAlong({controlToken,onSnapshot,onRooms,onUnlock,onJoined,cla
  const target=data?.rooms?.length?startupJoinTargets(data).find(p=>p.id===leader?.id):null;
  const local=data?.rooms?.find(p=>p.id===data.localId);
  // 3.29.11 (owner, 18 December 2026: "tunebox is playing its own music. stop it first then play along. doe dat
- // automatisch, nu blijft het stil"): when the only thing in the way is TuneBox's own music, joining pauses it first
- // (the existing confirmed `pause`), then joins with the fresh room state. Everything else still has to be idle.
+ // automatisch, nu blijft het stil"): when the only thing in the way is TuneBox's own music, joining stops it first.
+ // 3.29.12: the stop is part of the confirmed `join` (one request), so a slow pause read-back no longer blocks it. Everything else still has to be idle.
  const ownMusic=!target&&!!local&&local.state==='playing'&&!local.parentId&&!local.members?.length&&data?.controlEnabled;
  const afterStop=ownMusic&&leader&&leader.id!==local.id?startupJoinTargets({...data,rooms:data.rooms.map(p=>p.id===local.id?{...p,state:'paused'}:p)}).find(p=>p.id===leader.id):null;
  const choice=target||afterStop;
@@ -43,16 +43,7 @@ export function PlayAlong({controlToken,onSnapshot,onRooms,onUnlock,onJoined,cla
   let value=latest.current;const goal=choice;if(!goal||joining.current||!controlToken)return;
   joining.current=true;setPending(true);setError('');let failure='Joining could not be confirmed. Check Rooms before trying again.';
   try{
-   if(!target){
-    failure='TuneBox could not stop its own music. Check Rooms before trying again.';
-    const stop=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':controlToken},body:JSON.stringify({action:'pause',playerId:value.localId,revision:value.revision,confirmed:true}),signal:AbortSignal.timeout(30000)});
-    const stopped=await stop.json().catch(()=>({}));
-    if(stopped.rooms)setData(stopped.rooms);
-    if(!stop.ok){if(stop.status===423)setData(old=>({...old,locked:true}));if(typeof stopped.error==='string')failure=stopped.error;throw Error(failure);}
-    value=stopped.rooms;failure='Joining could not be confirmed. Check Rooms before trying again.';
-    if(!startupJoinTargets(value).some(p=>p.id===goal.id))throw Error(failure);
-   }
-   const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':controlToken},body:JSON.stringify({action:'join',playerId:value.localId,targetId:goal.id,revision:value.revision,confirmed:true}),signal:AbortSignal.timeout(30000)});
+   const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json','X-TuneBox-Control':controlToken},body:JSON.stringify({action:'join',playerId:value.localId,targetId:goal.id,revision:value.revision,confirmed:true,...(target?{}:{stopOwn:true})}),signal:AbortSignal.timeout(30000)});
    const result=await r.json().catch(()=>({}));
    if(!r.ok){if(result.rooms)setData(result.rooms);if(r.status===423)setData(old=>({...old,locked:true}));if(typeof result.error==='string')failure=result.error;throw Error(failure);}
    if(result.snapshot)onSnapshot?.(result.snapshot);setOpen(false);onJoined?.();

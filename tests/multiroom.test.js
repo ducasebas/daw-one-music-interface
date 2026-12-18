@@ -32,6 +32,7 @@ class RoomTransport {
     }else if(name==='players/cmd/volume_set')this.players.find(p=>p.player_id===args.player_id).volume_level=args.volume_level;
     else if(name==='players/cmd/volume_mute')this.players.find(p=>p.player_id===args.player_id).volume_muted=args.muted;
     else if(name==='players/cmd/pause')this.players.find(p=>p.player_id===args.player_id).playback_state='paused';
+    else if(name==='players/cmd/stop'&&!this.stuck)this.players.find(p=>p.player_id===args.player_id).playback_state='idle';
     else if(name==='player_queues/transfer'){
       const from=this.queues.find(q=>q.queue_id===args.source_queue_id),to=this.queues.find(q=>q.queue_id===args.target_queue_id);
       Object.assign(to,structuredClone({...from,queue_id:to.queue_id,state:args.auto_play?'playing':'paused'}));from.active=false;from.current_item=null;
@@ -246,6 +247,31 @@ test('joining waits for the local player sync state without retrying the members
   const original=f.transport.command.bind(f.transport);f.transport.command=async(name,args,...rest)=>{const result=await original(name,args,...rest);if(name==='players/cmd/set_members'){f.transport.players[0].synced_to=null;setTimeout(()=>f.transport.players[0].synced_to='rivo',180);}return result;};
   const start=Date.now();await f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true});assert.ok(Date.now()-start>=150);assert.equal(f.writes().length,1);
  }finally{f.music.stop();}
+});
+
+test('3.29.12: a join with stopOwn stops TuneBox\'s own music, then joins in the same confirmed request',async()=>{
+ const f=await fixture();try{
+  f.transport.players[1].playback_state='playing';await f.music.refresh();
+  await assert.rejects(()=>f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true}),/compatible playing room/);assert.equal(f.writes().length,0);
+  await f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true,stopOwn:true});
+  assert.deepEqual(f.writes().map(c=>c.name),['players/cmd/stop','players/cmd/set_members']);assert.deepEqual(f.writes()[0].args,{player_id:'pi'});
+  assert.deepEqual(f.transport.players[1].group_members,['rivo','pi']);
+ }finally{f.music.stop();}
+});
+test('3.29.12: a local player that keeps reporting playing after stop still joins once the wait ends',async()=>{
+ const f=await fixture();try{
+  f.transport.players[1].playback_state='playing';f.transport.stuck=true;await f.music.refresh();f.rooms.stopSettleMs=150;
+  await f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true,stopOwn:true});
+  assert.deepEqual(f.writes().map(c=>c.name),['players/cmd/stop','players/cmd/set_members']);
+ }finally{f.music.stop();}
+});
+test('3.29.12: stopOwn changes nothing for an idle TuneBox and only accepts true',async()=>{
+ const f=await fixture();try{
+  f.transport.players[0].playback_state='idle';f.transport.players[1].playback_state='playing';await f.music.refresh();
+  await f.act({action:'join',playerId:'pi',targetId:'rivo',confirmed:true,stopOwn:true});assert.deepEqual(f.writes().map(c=>c.name),['players/cmd/set_members']);
+ }finally{f.music.stop();}
+ assert.throws(()=>roomRequest({action:'join',playerId:'pi',targetId:'rivo',revision:'a'.repeat(64),confirmed:true,stopOwn:'yes'}),/playing room/);
+ assert.equal(roomRequest({action:'join',playerId:'pi',targetId:'rivo',revision:'a'.repeat(64),confirmed:true,stopOwn:true}).stopOwn,true);
 });
 
 test('3.28.10: skip and pause from TuneBox as a group member go to the group leader, volume stays local',async()=>{

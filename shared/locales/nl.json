@@ -2930,10 +2930,9 @@
   "Follow the steady tempo of the song. They need the audio analysis.": "Volgen het vaste tempo van het nummer. Ze hebben de audioanalyse nodig.",
   "Pulse ring around the cover": "Pulsring rond de hoes",
   "Breathing light in the cover colours": "Ademend licht in de kleuren van de hoes",
-  "Play along now works while TuneBox plays its own music: it stops that music first and then joins the room.": "Meespelen werkt nu ook als TuneBox zijn eigen muziek speelt: die stopt eerst en daarna speelt TuneBox mee met de ruimte.",
+  "Play along no longer stops with \"the room change could not be confirmed\" while TuneBox plays its own music: stopping and joining is now one step.": "Meespelen stopt niet meer met \"de wijziging kon niet worden bevestigd\" als TuneBox zijn eigen muziek speelt: stoppen en meespelen is nu één stap.",
   "Menu bar idle time": "Menubalk verbergen na",
   "After {minutes} min": "Na {minutes} min",
   "After {minutes} min {seconds} s": "Na {minutes} min {seconds} s",
-  "TuneBox stops its own music first, then joins.": "TuneBox stopt eerst zijn eigen muziek en speelt dan mee.",
-  "TuneBox could not stop its own music. Check Rooms before trying again.": "TuneBox kon zijn eigen muziek niet stoppen. Kijk bij Ruimtes voordat je het opnieuw probeert."
+  "TuneBox stops its own music first, then joins.": "TuneBox stopt eerst zijn eigen muziek en speelt dan mee."
 }
