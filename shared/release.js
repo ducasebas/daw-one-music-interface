@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.18-settings.13",
-  label: "GUI 3.29.12 · SETTINGS",
+  id: "2026.12.18-likes.2",
+  label: "GUI 3.30.0 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Play along no longer stops with \"the room change could not be confirmed\" while TuneBox plays its own music: stopping and joining is now one step."
+  notes: "Like the current song in linked Spotify and Tidal accounts through Music Assistant. One heart, clear saving feedback, and no playback changes."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

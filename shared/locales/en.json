@@ -2934,5 +2934,22 @@
   "Menu bar idle time": "Menu bar idle time",
   "After {minutes} min": "After {minutes} min",
   "After {minutes} min {seconds} s": "After {minutes} min {seconds} s",
-  "TuneBox stops its own music first, then joins.": "TuneBox stops its own music first, then joins."
+  "TuneBox stops its own music first, then joins.": "TuneBox stops its own music first, then joins.",
+  "Like this song": "Like this song",
+  "Song liked in linked accounts": "Song liked in linked accounts",
+  "Save to linked Spotify and Tidal accounts": "Save to linked Spotify and Tidal accounts",
+  "Recording not found": "Recording not found",
+  "Recording is ambiguous": "Recording is ambiguous",
+  "Sign in again": "Sign in again",
+  "Account unavailable": "Account unavailable",
+  "Save not confirmed": "Save not confirmed",
+  "Save failed": "Save failed",
+  "Like the current song in linked Spotify and Tidal accounts through Music Assistant. One heart, clear saving feedback, and no playback changes.": "Like the current song in linked Spotify and Tidal accounts through Music Assistant. One heart, clear saving feedback, and no playback changes.",
+  "The song changed. Like the current song again.": "The song changed. Like the current song again.",
+  "Music Assistant could not confirm the like. Check its current state.": "Music Assistant could not confirm the like. Check its current state.",
+  "Like was not accepted. Check the current song and linked music accounts.": "Like was not accepted. Check the current song and linked music accounts.",
+  "Reload TuneBox before liking a song.": "Reload TuneBox before liking a song.",
+  "Choose the current song again.": "Choose the current song again.",
+  "Music Assistant is unavailable or read-only.": "Music Assistant is unavailable or read-only.",
+  "Select Music Assistant before liking this song.": "Select Music Assistant before liking this song."
 }

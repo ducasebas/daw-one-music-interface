@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.30.0 LIKES — approved
+
+Candidate `2026.12.18-likes.2`, cache130, based on published3.29.12 (main `e682b1b`). Adds the optional current-song Like heart through the companion Music Assistant extension, with separate Spotify/Tidal acknowledgements and no playback or grouping commands. The3.29.12 stop-and-join fix is retained unchanged. Light path. Approval,18 December2026: the owner wrote "Ja, push en publiceer de TuneBox-update na geslaagde CI." This authorizes this candidate's review branch, pull request, required CI and fixes within scope, merge and signed preview publication only after the full configured CI passes. Physical button, touch, account-save and listening acceptance remain separate; no automatic Pi installation is requested. [Scope](update-3-30-0.md) · [Validation](update-3-30-0-validation.md).
+
 ## GUI 3.29.12 SETTINGS — approved
 
 Candidate `2026.12.18-settings.13`, cache 129, based on published 3.29.11 (main `fad0ff2`). On 18 December 2026 the owner reported that Play along in 3.29.11 answered "the room change could not be confirmed". Light path. Approval, 18 December 2026: asked "Mag ik 3.29.12 pushen, mergen en publiceren zodra alles groen is?", the owner wrote "ja go snel zonder testen!". This authorizes the 3.29.12 review branch, its pull request, merge without waiting for PR checks, and signed preview publication after the automatic Verify on main. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-12.md).
