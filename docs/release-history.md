@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.29.12 SETTINGS — approved
+
+Candidate `2026.12.18-settings.13`, cache 129, based on published 3.29.11 (main `fad0ff2`). On 18 December 2026 the owner reported that Play along in 3.29.11 answered "the room change could not be confirmed". Light path. Approval, 18 December 2026: asked "Mag ik 3.29.12 pushen, mergen en publiceren zodra alles groen is?", the owner wrote "ja go snel zonder testen!". This authorizes the 3.29.12 review branch, its pull request, merge without waiting for PR checks, and signed preview publication after the automatic Verify on main. It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-12.md).
+
 ## GUI 3.29.11 SETTINGS — published
 
 Candidate `2026.12.18-settings.12`, cache 128, based on published 3.29.10 (main `4f80f42`). On 18 December 2026 the owner asked for a hotfix: Play along told them to stop TuneBox's own music first and stayed silent ("doe dat automatisch, nu blijft het stil"). Light path. Approval, 18 December 2026: asked "Mag ik 3.29.11 pushen, mergen en publiceren zodra alle tests groen zijn?", the owner chose "Ja, alles zodra groen". This authorizes the 3.29.11 review branch, its pull request, required GitHub CI with fixes within scope, merge and signed preview publication once all configured checks pass. PR #82 merged as main `fad0ff2`; published 18 December 2026 (Verify `50288496567`, Publish `50289448526`). The owner then reported that Play along answered "the room change could not be confirmed" (fixed in 3.29.12). It does not authorize live hardware experiments or physical confirmations. [Scope](update-3-29-11.md).

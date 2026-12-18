@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Candidate: GUI 3.29.12 SETTINGS** (`2026.12.18-settings.13`, cache 129), based on published 3.29.11 (main `fad0ff2`). 3.29.11 answered Play along with "The room change could not be confirmed" (the separate pause was not confirmed in 1.5 s); stopping TuneBox's own music is now part of the one confirmed `join` (`stopOwn`). Light path. Not yet approved for push. [Scope](docs/update-3-29-12.md).
+- **Approved candidate: GUI 3.29.12 SETTINGS** (`2026.12.18-settings.13`, cache 129), based on published 3.29.11 (main `fad0ff2`). 3.29.11 answered Play along with "The room change could not be confirmed" (the separate pause was not confirmed in 1.5 s); stopping TuneBox's own music is now part of the one confirmed `join` (`stopOwn`). Light path. Approved by the owner on 18 December 2026 ("ja go snel zonder testen!": push, merge and publish without waiting for PR checks). [Scope](docs/update-3-29-12.md).
 
 - **Published preview: GUI 3.29.11 SETTINGS** (`2026.12.18-settings.12`, cache 128), based on published 3.29.10 (main `4f80f42`). Play along stops TuneBox's own music first (confirmed `pause`, then `join`) instead of staying silent. Light path. Approved by the owner on 18 December 2026 ("Ja, alles zodra groen": push, merge and publish once green). PR #82, main `fad0ff2`; published 18 December 2026 (Verify `50288496567`, Publish `50289448526`). The owner then reported "the room change could not be confirmed" on Play along (fixed in 3.29.12). [Scope](docs/update-3-29-11.md).
 
