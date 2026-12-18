@@ -104,8 +104,10 @@ test("live library browses albums/tracks, plays selected media, restores context
     page.getByRole("heading", { name: "Now Playing", exact: true }),
   ).toBeVisible();
   expect(actions).toEqual([{ id: "track1", option: "replace" }]);
+  // 3.30.1: Music Assistant has no Discover tab; My music keeps the album context.
+  await expect(page.getByRole("button", { name: "Discover", exact: true })).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Discover", exact: true })
+    .getByRole("button", { name: "My music", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Play Real track", exact: true }),
@@ -130,9 +132,9 @@ test("live search ignores late responses and offers touch entry with read-only c
   });
   await page.goto("/?gui=2&product=1");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByRole("textbox", { name: "Zoek echte muziek" }).fill("old");
+  await page.getByRole("textbox", { name: "Search music" }).fill("old");
   await page.waitForTimeout(350);
-  await page.getByRole("textbox", { name: "Zoek echte muziek" }).fill("new");
+  await page.getByRole("textbox", { name: "Search music" }).fill("new");
   await expect(
     page.getByRole("button", { name: "Open new", exact: true }),
   ).toBeVisible();
@@ -145,6 +147,6 @@ test("live search ignores late responses and offers touch entry with read-only c
   ).toBeDisabled();
   await page.getByRole("button", { name: "Zoektoets a", exact: true }).click();
   await expect(
-    page.getByRole("textbox", { name: "Zoek echte muziek" }),
+    page.getByRole("textbox", { name: "Search music" }),
   ).toHaveValue("newa");
 });

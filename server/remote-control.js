@@ -13,7 +13,13 @@ import {sourceQuality} from '../shared/now-playing.js';
  * Phone remote control. A phone pairs once by scanning a single-use QR code shown on
  * TuneBox and then keeps a revocable, hashed credential until it is forgotten on the
  * device. Remote phones only reach playback, volume and search; never settings.
+ *
+ * 3.30.1: each phone has a role. A phone paired from TuneBox Settings, or one that proved the settings
+ * PIN, is an owner phone; one paired with the Party code or a phone invitation is a guest. Phones paired
+ * before 3.30.1 stay owners. Owners may also like songs, rest the screen and change TuneBox-wide choices;
+ * the owner can change any role on TuneBox itself.
  */
+export const remoteRoles=Object.freeze(['owner','guest']);
 const hash=value=>createHash('sha256').update(value).digest('hex');
 export const remoteLimits=Object.freeze({phones:8,pairMs:600000,volumeStep:10,nameLength:40});
 export const remoteEvents=Object.freeze(['play','pause','next','previous','volume','mute','seek']);
@@ -26,21 +32,22 @@ export class RemoteAccess{
  constructor(directory,{now=Date.now}={}){
   this.directory=directory;this.path=join(directory,'remote.json');this.now=now;this.pair=null;this.invalid=false;this.phones=[];this.revision=0;
   try{const raw=readFileSync(this.path,'utf8');if(raw.length>16384)throw Error();const data=JSON.parse(raw);if(!Array.isArray(data?.phones))throw Error();
-   this.phones=data.phones.filter(p=>/^[a-f0-9]{16}$/.test(p?.id)&&/^[a-f0-9]{64}$/.test(p?.hash)).slice(0,remoteLimits.phones).map(p=>({id:p.id,hash:p.hash,name:cleanName(p.name)||'Phone',createdAt:Number(p.createdAt)||0,lastSeenAt:Number(p.lastSeenAt)||0}));}
+   this.phones=data.phones.filter(p=>/^[a-f0-9]{16}$/.test(p?.id)&&/^[a-f0-9]{64}$/.test(p?.hash)).slice(0,remoteLimits.phones).map(p=>({id:p.id,hash:p.hash,name:cleanName(p.name)||'Phone',role:p.role==='guest'?'guest':'owner',createdAt:Number(p.createdAt)||0,lastSeenAt:Number(p.lastSeenAt)||0}));}
   catch(e){this.invalid=e.code!=='ENOENT';this.phones=[];}
  }
  persist(){mkdirSync(this.directory,{recursive:true,mode:0o700});writeFileSync(this.path+'.tmp',JSON.stringify({phones:this.phones})+'\n',{mode:0o600});renameSync(this.path+'.tmp',this.path);this.invalid=false;this.revision++;}
  /** One active QR code at a time; showing a new code invalidates the previous one. */
- createPair(){if(this.phones.length>=remoteLimits.phones)throw Error('Forget a phone before pairing another one');const token=randomBytes(24).toString('hex');this.pair={key:hash(token),expires:this.now()+remoteLimits.pairMs};return {token,expiresAt:this.pair.expires};}
+ createPair({role='guest'}={}){if(this.phones.length>=remoteLimits.phones)throw Error('Forget a phone before pairing another one');const token=randomBytes(24).toString('hex');this.pair={key:hash(token),expires:this.now()+remoteLimits.pairMs,role:role==='owner'?'owner':'guest'};return {token,expiresAt:this.pair.expires};}
  cancelPair(){this.pair=null;}
  pairing(){return !!this.pair&&this.pair.expires>this.now();}
- complete(token,name){
+ complete(token,name,{owner=false}={}){
   const key=hash(typeof token==='string'?token:'');
   if(!this.pair||this.pair.expires<=this.now()||key.length!==this.pair.key.length||!timingSafeEqual(Buffer.from(key),Buffer.from(this.pair.key)))throw Error('This remote code expired or was already used. Show a new code on TuneBox.');
   if(this.phones.length>=remoteLimits.phones)throw Error('Forget a phone before pairing another one');
+  const role=owner===true||this.pair.role==='owner'?'owner':'guest';
   this.pair=null;const id=randomBytes(8).toString('hex'),secret=randomBytes(32).toString('hex'),at=this.now();
-  this.phones.push({id,hash:hash(secret),name:cleanName(name)||'Phone',createdAt:at,lastSeenAt:at});this.persist();
-  return {id,credential:id+'.'+secret};
+  this.phones.push({id,hash:hash(secret),name:cleanName(name)||'Phone',role,createdAt:at,lastSeenAt:at});this.persist();
+  return {id,role,credential:id+'.'+secret};
  }
  credential(request){const c=request.headers?.cookie||'';return c.split(';').map(v=>v.trim()).find(v=>v.startsWith('tunebox_remote='))?.slice(15)||'';}
  phone(request){
@@ -52,7 +59,9 @@ export class RemoteAccess{
   return phone;
  }
  cookie(credential){return `tunebox_remote=${credential}; HttpOnly; SameSite=Strict; Path=/; Max-Age=315360000`;}
- list(){return this.phones.map(({id,name,createdAt,lastSeenAt})=>({id,name,createdAt,lastSeenAt}));}
+ list(){return this.phones.map(({id,name,role,createdAt,lastSeenAt})=>({id,name,role,createdAt,lastSeenAt}));}
+ owner(request){return this.phone(request)?.role==='owner';}
+ setRole(id,role){if(!remoteRoles.includes(role))throw Error('Choose owner or guest');const phone=this.phones.find(p=>p.id===id);if(!phone)throw Error('This phone is no longer paired');const previous=phone.role;phone.role=role;try{this.persist();}catch(e){phone.role=previous;throw e;}return this.list();}
  rename(id,name){const value=cleanName(name);if(!value)throw Error('Choose a name for this phone');const phone=this.phones.find(p=>p.id===id);if(!phone)throw Error('This phone is no longer paired');const previous=phone.name;phone.name=value;try{this.persist();}catch(e){phone.name=previous;throw e;}return {name:value};}
  forget(id){const before=this.phones.length;this.phones=this.phones.filter(p=>p.id!==id);if(this.phones.length===before)throw Error('This phone is no longer paired');this.persist();return this.list();}
  forgetAll(){this.phones=[];this.pair=null;this.persist();return [];}
@@ -85,6 +94,11 @@ export function remoteStyle(snapshot){
   return {skin:theme.id,background:v['--background'],surface:v['--surface'],text:v['--text'],muted:v['--muted'],accent:v['--accent'],font,weight:choice==='manrope-heavy'?'heavy':'normal',radius:v['--radius']};
  }catch{return null;}
 }
+function remoteLike(snapshot,bluetooth){
+ const value=snapshot?.musicLikes;
+ if(bluetooth||!value?.available||typeof value.key!=='string'||snapshot?.sources?.active&&snapshot.sources.active!=='music-assistant')return null;
+ return {key:value.key,state:value.state,accounts:(value.accounts||[]).slice(0,4).map(a=>({domain:a.domain,state:a.state}))};
+}
 /** Only what a remote needs. No settings, network names, telemetry or tokens. */
 export function remoteView(snapshot,{notifications=[]}={}){
  const p=snapshot?.playback||{},track=Array.isArray(p.queue)?p.queue[p.index||0]:null,bluetooth=snapshot?.bluetooth?.active===true;
@@ -109,6 +123,9 @@ export function remoteView(snapshot,{notifications=[]}={}){
   // Start track radio from the current song: Music Assistant only, never for Bluetooth or Spotify.
   radioAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth&&listeningSource(snapshot)!=='spotify'&&typeof track?.mediaKey==='string'&&track.mediaKey.length>0,
   keepPlaying:snapshot?.mode==='music-assistant'?snapshot?.preferences?.prefs?.keepPlaying!==false:null,
+  // 3.30.1: the same Like state as the heart on TuneBox (owner phones may press it) and whether the screen rests.
+  like:remoteLike(snapshot,bluetooth),
+  display:{awake:snapshot?.device?.displayAwake!==false},
   style:remoteStyle(snapshot),
   // GUI 3.15: TuneBox notifications (update offer, Music Assistant offline, hardware) reach paired phones too.
   notifications:(Array.isArray(notifications)?notifications:[]).slice(0,6).filter(n=>typeof n?.id==='string'&&typeof n.title==='string').map(n=>({id:n.id.slice(0,40),title:n.title.slice(0,80),detail:typeof n.detail==='string'?n.detail.replace(/\{(\w+)\}/g,(all,k)=>n.params&&Object.hasOwn(n.params,k)?String(n.params[k]):all).slice(0,160):''})),

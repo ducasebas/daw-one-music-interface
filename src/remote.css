@@ -185,3 +185,13 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-field{flex:1;min-width:0;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent,#c98a55) 40%,transparent);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:18px}
 .remote-field:focus{outline:none;border-color:var(--accent,#c98a55);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#c98a55) 25%,transparent)}
 .remote-name-sheet form button{min-height:52px;border-radius:16px;padding:0 20px}
+/* 3.30.1: Like and screen rest on the phone; owner-only actions are greyed for guest phones. */
+.remote-chip[data-on] svg{fill:currentColor}
+.remote-chip:disabled,.remote-menu>button:disabled{opacity:.42;filter:grayscale(1)}
+.remote-like[data-on]:disabled{opacity:1;filter:none}
+.remote-guest-note{margin:4px 0 0;text-align:center;font-size:14px;color:var(--remote-muted)}
+.remote-more-page h3{margin:18px 0 8px;font-size:15px;font-weight:600;color:var(--remote-muted);text-transform:none}
+.remote-menu[data-locked] button{cursor:not-allowed}
+.remote-role-badge{display:inline-block;margin:0 0 12px;padding:4px 12px;border-radius:14px;font-size:14px;border:1px solid var(--remote-line);color:var(--remote-muted)}
+.remote-role-badge[data-role=owner]{border-color:var(--remote-accent);color:var(--remote-accent)}
+.remote-menu+.remote-menu{margin-top:10px}

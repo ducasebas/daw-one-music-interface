@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.18-likes.2",
-  label: "GUI 3.30.0 · LIKES",
+  id: "2026.12.18-likes.3",
+  label: "GUI 3.30.1 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Like the current song in linked Spotify and Tidal accounts through Music Assistant. One heart, clear saving feedback, and no playback changes."
+  notes: "Like and screen rest from the owner's phone; guest phones keep music control only. Clearer library bar and pages, a calmer brand, a tidier queue and settings, and Retro ride moved to Settings."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

@@ -74,7 +74,7 @@ import {DevicePreparation,prepareLocalPlayback,waitForDim} from './device-prepar
 import {QueueResume} from './queue-resume.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {controlTarget,requireControlTarget} from '../shared/control-target.js';
-import {musicLikeState,installMusicLikes} from './music-likes.js';
+import {musicLikeState,installMusicLikes,likeCurrent} from './music-likes.js';
 const startupStore = new BootStore(
   process.env.DAW_STATE_DIR || ".tunebox-state",
 );
@@ -269,18 +269,18 @@ app.use('/api',(q,r,next)=>{
   if(path.startsWith('/sources/phone/')){if(!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(401).json({error:'Scan a fresh Spotify setup code on TuneBox.'});return next();}
   if(q.remote){
    const open=q.method==='GET'&&path==='/remote/session'||q.method==='POST'&&path==='/remote/pair';
-   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name'].includes(path);
+   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name','/remote/like','/remote/display','/remote/keep-playing'].includes(path);
    if(!open&&!paired)return r.status(403).json({error:'This remote can only control playback'});
    if(paired&&!remote.phone(q))return r.status(401).json({error:'Scan the remote code shown on TuneBox'});
    return next();
   }
-  if(path.startsWith('/remote/')&&!['/remote/pairing','/remote/party','/remote/forget'].includes(path)&&!(q.method==='GET'&&path==='/remote/phones'))return r.status(404).json({error:'Not found'});
+  if(path.startsWith('/remote/')&&!['/remote/pairing','/remote/party','/remote/forget','/remote/role'].includes(path)&&!(q.method==='GET'&&path==='/remote/phones'))return r.status(404).json({error:'Not found'});
   if(q.provisioning){
    const allowed=q.method==='GET'&&['/updates','/network','/security/status'].includes(path)||q.method==='POST'&&(path==='/setup/pair'||path==='/device'&&provisionCommands.includes(q.body?.command));
    if(!allowed)return r.status(403).json({error:'This setup connection only controls Wi-Fi'});
    if(mutating&&path!=='/setup/pair'&&security.session(q)?.role!=='provision')return r.status(423).json({error:'Scan the setup link shown on the TuneBox'});
   }
-   const admin=mutating&&(['/remote/pairing','/remote/forget','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile','/sources/select','/sources/spotify-upload','/sources/spotify-link'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','activity','display-timeout'].includes(q.body?.type));
+   const admin=mutating&&(['/remote/pairing','/remote/forget','/remote/role','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile','/sources/select','/sources/spotify-upload','/sources/spotify-link'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','activity','display-timeout'].includes(q.body?.type));
   if(admin&&!(q.provisioning&&path==='/device'&&provisionCommands.includes(q.body?.command)))security.requireAdmin(q);
   next();
  }catch(e){r.status(e.status||423).json({error:e.message});}
@@ -864,7 +864,8 @@ function stopRemoteServerWhenUnused(){
 const remoteStatus=()=>({phones:remote.list(),pairing:remote.pairing(),listening:!!remoteServer,address:remoteAddress(),port:remotePort,limit:8,pinRequired:remotePinRequired()});
 // Hoisted: snapshot() may run during startup, before the security store is defined below.
 function remoteNotifications(){try{const updates=simulatedManager?simulatedManager.status():updateStatus();return settingsAttention(snapshot(),updates,{}).filter(n=>!['unlock','setup'].includes(n.id));}catch{return [];}}
-function phoneView(){return remoteView(snapshot(),{notifications:remoteNotifications()});}
+// phones: changes when a phone is paired, renamed, forgotten or given another role, so a phone re-reads its own role.
+function phoneView(){return {...remoteView(snapshot(),{notifications:remoteNotifications()}),phones:remote.revision};}
 function remotePinRequired(){try{return security.status({headers:{}}).enabled===true;}catch{return false;}}
 app.get('/api/remote/phones',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(remoteStatus());}catch(e){r.status(e.status||423).json({error:e.message});}});
 // The Party sheet shows the pairing code without unlocking settings: when a settings PIN
@@ -875,7 +876,7 @@ async function remotePairing(q,r,{party=false}={}){
   if(q.body?.action==='cancel'){remote.cancelPair();stopRemoteServerWhenUnused();return r.set('Cache-Control','no-store').json(status());}
   if(q.body?.action!=='start'||Object.keys(q.body).length!==1)throw Error('Unknown remote action');
   const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('Connect TuneBox to your home network first');
-  const pair=remote.createPair();await startRemoteServer();
+  const pair=remote.createPair({role:party?'guest':'owner'});await startRemoteServer();
   clearTimeout(remoteExpiry);remoteExpiry=setTimeout(stopRemoteServerWhenUnused,pair.expiresAt-Date.now()+1000);remoteExpiry.unref();
   r.set('Cache-Control','no-store').json({...status(),url:`http://${address}:${remotePort}/remote.html#pair=${pair.token}`,expiresAt:pair.expiresAt});
  }catch(e){r.status(e.status||409).json({error:e.code==='EADDRINUSE'?'The remote port is in use':e.message});}
@@ -891,7 +892,9 @@ app.post('/api/remote/forget',(q,r)=>{
 });
 // Routes below are reached by paired phones through the remote listener only.
 const remoteOnly=(q,r)=>{if(q.remote)return true;r.status(404).json({error:'Not found'});return false;};
-app.get('/api/remote/session',(q,r)=>{if(!remoteOnly(q,r))return;const phone=remote.phone(q);r.set('Cache-Control','no-store').json({paired:!!phone,name:phone?.name||null});});
+// 3.30.1: owner-only phone actions. Guests see them greyed; the server refuses them as well.
+const ownerPhone=(q,r)=>{if(remote.owner(q))return true;r.status(403).json({error:'Only the owner\'s phone can do this.',code:'owner-only'});return false;};
+app.get('/api/remote/session',(q,r)=>{if(!remoteOnly(q,r))return;const phone=remote.phone(q);r.set('Cache-Control','no-store').json({paired:!!phone,name:phone?.name||null,role:phone?.role||null});});
 app.post('/api/remote/pair',(q,r)=>{
  if(!remoteOnly(q,r))return;
  try{if(!q.body||Object.keys(q.body).some(k=>!['token','name','pin'].includes(k)))throw Error('Unexpected pairing request');
@@ -901,15 +904,16 @@ app.post('/api/remote/pair',(q,r)=>{
    if(q.body.pin===undefined)return r.status(403).json({error:'Enter the TuneBox settings PIN to pair this phone.',code:'pin-required'});
    try{security.verify(q.body.pin);}catch(e){return r.status(e.status||403).json({error:e.status===429?e.message:'That PIN is not correct.',code:e.status===429?'pin-locked':'pin-wrong'});}
   }
-  const result=remote.complete(q.body.token,q.body.name);r.setHeader('Set-Cookie',remote.cookie(result.credential));clearTimeout(remoteExpiry);broadcast();r.set('Cache-Control','no-store').json({paired:true});}
+  // 3.30.1: a phone that proved the settings PIN is the owner's; otherwise the code decides (Settings: owner, Party or invitation: guest).
+  const result=remote.complete(q.body.token,q.body.name,{owner:remotePinRequired()&&q.body.pin!==undefined});r.setHeader('Set-Cookie',remote.cookie(result.credential));clearTimeout(remoteExpiry);broadcast();r.set('Cache-Control','no-store').json({paired:true});}
  catch(e){r.status(403).json({error:e.message});}
 });
 // A paired phone can invite another phone: a new single-use code (10 minutes). A settings PIN still applies when the new phone pairs.
-app.post('/api/remote/invite',(q,r)=>{if(!remoteOnly(q,r))return;try{if(q.body&&Object.keys(q.body).length)throw Error('Unexpected invite request');const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('TuneBox is not on the home network');const pair=remote.createPair();clearTimeout(remoteExpiry);remoteExpiry=setTimeout(stopRemoteServerWhenUnused,pair.expiresAt-Date.now()+1000);remoteExpiry.unref();debug.record('remote','invite',{accepted:true});broadcast();r.set('Cache-Control','no-store').json({url:`http://${address}:${remotePort}/remote.html#pair=${pair.token}`,expiresAt:pair.expiresAt,pinRequired:remotePinRequired()});}catch(e){r.status(409).json({error:e.message});}});
+app.post('/api/remote/invite',(q,r)=>{if(!remoteOnly(q,r)||!ownerPhone(q,r))return;try{if(q.body&&Object.keys(q.body).length)throw Error('Unexpected invite request');const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('TuneBox is not on the home network');const pair=remote.createPair({role:'guest'});clearTimeout(remoteExpiry);remoteExpiry=setTimeout(stopRemoteServerWhenUnused,pair.expiresAt-Date.now()+1000);remoteExpiry.unref();debug.record('remote','invite',{accepted:true});broadcast();r.set('Cache-Control','no-store').json({url:`http://${address}:${remotePort}/remote.html#pair=${pair.token}`,expiresAt:pair.expiresAt,pinRequired:remotePinRequired()});}catch(e){r.status(409).json({error:e.message});}});
 app.post('/api/remote/name',(q,r)=>{if(!remoteOnly(q,r))return;try{if(!q.body||Object.keys(q.body).some(k=>k!=='name'))throw Error('Unexpected phone name request');const result=remote.rename(remote.phone(q).id,q.body.name);broadcast();r.set('Cache-Control','no-store').json(result);}catch(e){r.status(400).json({error:e.message});}});
 app.post('/api/remote/leave',(q,r)=>{if(!remoteOnly(q,r))return;try{remote.forget(remote.phone(q).id);}catch{}r.setHeader('Set-Cookie','tunebox_remote=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');setTimeout(stopRemoteServerWhenUnused,250).unref();r.json({paired:false});});
 // Own screen-rest photo: a paired phone sends it, TuneBox itself accepts it (see server/rest-photo.js).
-app.post('/api/remote/rest-photo',express.raw({type:'image/jpeg',limit:restPhotoLimits.bytes}),(q,r)=>{if(!remoteOnly(q,r))return;try{const status=restPhoto.upload(q.body,remote.phone(q)?.name);debug.record('remote','rest-photo',{accepted:true});broadcast();r.json({pending:true,status});}catch(e){r.status(400).json({error:String(e.message).slice(0,120)});}});
+app.post('/api/remote/rest-photo',express.raw({type:'image/jpeg',limit:restPhotoLimits.bytes}),(q,r)=>{if(!remoteOnly(q,r)||!ownerPhone(q,r))return;try{const status=restPhoto.upload(q.body,remote.phone(q)?.name);debug.record('remote','rest-photo',{accepted:true});broadcast();r.json({pending:true,status});}catch(e){r.status(400).json({error:String(e.message).slice(0,120)});}});
 app.get('/api/rest-photo/:which',(q,r)=>{const file=['current','pending'].includes(q.params.which)?restPhoto.file(q.params.which):null;if(!file)return r.status(404).json({error:'No photo'});r.set({'Content-Type':'image/jpeg','Cache-Control':'no-cache'}).sendFile(file.path);});
 app.post('/api/rest-photo',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing the photo'});try{const status=restPhoto.act(q.body?.action);broadcast();r.json(status);}catch(e){r.status(409).json({error:e.message});}});
 app.get('/api/remote/state',(q,r)=>{if(!remoteOnly(q,r))return;r.set('Cache-Control','no-store').json(phoneView());});
@@ -946,6 +950,34 @@ app.post('/api/remote/radio',async(q,r)=>{
   const s=snapshot(),track=s.playback?.queue?.[s.playback?.index||0];
   await musicControl(()=>library.startRadio(track.mediaKey,{confirmReplace:q.body.confirmReplace}));debug.record('remote','radio',{accepted:true});broadcast();r.json(phoneView());}
  catch(e){if(e.code==='queue-not-empty')return r.status(409).json({error:e.message,code:e.code,upcoming:e.upcoming});r.status(409).json({error:String(e.message).startsWith('Track radio')||String(e.message).startsWith('Unexpected')?e.message:'Radio could not start. Check Music Assistant and whether this provider supports similar songs.'});}
+});
+// 3.30.1: an owner phone may like the song that plays now (the same add-only Like as the heart on TuneBox).
+app.post('/api/remote/like',async(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{assertDeviceAvailable();if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before liking this song.');
+  const result=await likeCurrent(q.body,{music,requireTarget:requireControlTarget,rooms:()=>multiroom.status()});debug.record('remote','like',{accepted:true});broadcast();r.json({...result,state:phoneView()});}
+ catch(e){r.status(409).json({error:String(e.message).startsWith('Music Assistant')&&!e.message.includes('unavailable')?'Music Assistant could not confirm the like. Check its current state.':String(e.message).slice(0,180),state:phoneView()});}
+});
+// 3.30.1: an owner phone may put the screen to rest now (like the short button press) or wake it. Music is unchanged.
+app.post('/api/remote/display',(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{if(!q.body||Object.keys(q.body).length!==1||!['rest','wake'].includes(q.body.action))throw Error('Choose rest or wake');
+  if(q.body.action==='rest')runtime.dispatch({type:'display-timeout'});else runtime.dispatch({type:'activity'});
+  debug.record('remote','display-'+q.body.action,{accepted:true});broadcast();r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,180)});}
+});
+// 3.30.1: an owner phone may switch Keep playing, the one TuneBox-wide playback choice shown on the phone.
+app.post('/api/remote/keep-playing',(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{if(!q.body||Object.keys(q.body).length!==1||typeof q.body.enabled!=='boolean')throw Error('Choose on or off');if(snapshot().mode!=='music-assistant')throw Error('Keep playing needs Music Assistant');
+  const current=preferences.get(),value=preferences.save(current.revision,{prefs:{...current.prefs,keepPlaying:q.body.enabled}});applyPreferences(value);debug.record('remote','keep-playing',{accepted:true});broadcast();r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,180)});}
+});
+// On TuneBox only: the owner decides which paired phone is an owner phone and which is a guest.
+app.post('/api/remote/role',(q,r)=>{
+ if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing a phone'});
+ try{security.requireAdmin(q);if(!q.body||Object.keys(q.body).some(k=>!['id','role'].includes(k))||typeof q.body.id!=='string')throw Error('Choose a phone');remote.setRole(q.body.id,q.body.role);broadcast();r.set('Cache-Control','no-store').json(remoteStatus());}
+ catch(e){r.status(e.status||409).json({error:e.message});}
 });
 if(remote.phones.length)startRemoteServer().catch(e=>console.error('Remote control listener unavailable:',e.code||e.message));
 // Public documentation only; never expose the repository root or configuration.

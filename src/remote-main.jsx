@@ -12,7 +12,7 @@ import {installPressFeedback} from './press-feedback.js';
  * it only plays, pauses, skips, searches and changes volume through /api/remote/*.
  */
 const words={
- nl:{"Phone name":"Telefoonnaam","Name this phone":"Geef deze telefoon een naam","Use a name you recognize in Party mode.":"Kies een naam die je herkent in Party mode.","Saving…":"Opslaan…","Save":"Opslaan","Later":"Later",'Screen rest photo':'Schermrustfoto','Sending photo…':'Foto versturen…','Photo sent. Accept it on TuneBox: Settings → Display → Background → Your own photo.':'Foto verstuurd. Accepteer hem op TuneBox: Instellingen → Scherm → Achtergrond → Je eigen foto.','Could not send the photo':'De foto kon niet worden verstuurd','This photo is too large':'Deze foto is te groot','Send a JPEG photo':'Stuur een JPEG-foto','This photo could not be read':'Deze foto kon niet worden gelezen','TuneBox notifications':'TuneBox-meldingen','Dismiss':'Verbergen','Update available':'Update beschikbaar','Check Music Assistant':'Controleer Music Assistant','Hardware alert':'Hardwaremelding','Update needs attention':'Update vraagt aandacht','Invite a phone':'Telefoon uitnodigen','Let the other phone scan this code. It works once and expires in 10 minutes.':'Laat de andere telefoon deze code scannen. Hij werkt één keer en verloopt na 10 minuten.','Invitation QR code':'QR-code voor de uitnodiging','The other phone also needs the TuneBox settings PIN.':'De andere telefoon heeft ook de pincode van TuneBox nodig.','Share link':'Link delen','Copy link':'Link kopiëren','Link copied':'Link gekopieerd','Copy the link by hand.':'Kopieer de link met de hand.','Control the music on TuneBox':'Bedien de muziek op TuneBox','Close':'Sluiten','Enter the TuneBox PIN':'Voer de TuneBox-pincode in','This TuneBox uses a settings PIN. Ask the owner for it to control the music.':'Deze TuneBox gebruikt een pincode voor instellingen. Vraag die aan de eigenaar om de muziek te bedienen.','PIN':'Pincode','Pair':'Koppelen','Checking…':'Controleren…','That PIN is not correct.':'Die pincode klopt niet.','Enter the TuneBox settings PIN to pair this phone.':'Voer de pincode van TuneBox in om deze telefoon te koppelen.','Music is waiting in the queue':'Er staat muziek in de wachtrij','1 track is queued after the current one.':'Er staat 1 nummer na het huidige.','{count} tracks are queued after the current one.':'Er staan {count} nummers na het huidige.','Play next':'Als volgende','Add to the end':'Achteraan toevoegen','Replace the queue':'Wachtrij vervangen','Plays after the current track':'Speelt na het huidige nummer','Added to the queue':'Toegevoegd aan de wachtrij','Up next':'Hierna','Track position':'Positie in het nummer','Opening TuneBox remote…':'Afstandsbediening openen…','Pairing with TuneBox…':'Koppelen met TuneBox…','Scan the QR code on TuneBox':'Scan de QR-code op TuneBox','On TuneBox, open Settings → Connections → Phone remote and choose Pair a phone.':'Open op TuneBox Instellingen → Verbindingen → Telefoon-afstandsbediening en kies Telefoon koppelen.','Your phone must be on the same Wi-Fi network as TuneBox.':'Je telefoon moet op hetzelfde wifi-netwerk zitten als TuneBox.','Paired with TuneBox':'Gekoppeld met TuneBox','Reconnecting to TuneBox…':'Opnieuw verbinden met TuneBox…','Nothing is playing':'Er speelt niets','Play':'Afspelen','Pause':'Pauzeren','Previous':'Vorige','Next':'Volgende','Volume down':'Zachter','Volume up':'Harder','Mute':'Dempen','Unmute':'Dempen opheffen','Volume':'Volume','limit':'limiet','Search music':'Muziek zoeken','Song, artist, album or playlist':'Nummer, artiest, album of playlist','Search':'Zoeken','Searching…':'Zoeken…','No results':'Geen resultaten','More results':'Meer resultaten','Play now':'Nu afspelen','Add to queue':'Aan wachtrij','Playing now':'Speelt nu','Search needs a connected Music Assistant.':'Zoeken werkt met een verbonden Music Assistant.','Bluetooth is playing. Choose and skip music on the connected phone; volume works here.':'Bluetooth speelt af. Kies en sla muziek over op de verbonden telefoon; volume werkt hier.','Unpair this phone':'Deze telefoon ontkoppelen','Unpair this phone? You need a new QR code to pair again.':'Deze telefoon ontkoppelen? Je hebt een nieuwe QR-code nodig om opnieuw te koppelen.','Cancel':'Annuleren','Unpair':'Ontkoppelen','Working…':'Bezig…','TuneBox could not be reached. Check the Wi-Fi connection.':'TuneBox is niet bereikbaar. Controleer de wifi-verbinding.','track':'nummer','album':'album','playlist':'playlist','radio':'radio','artist':'artiest','Now Playing':'Speelt nu','Queue':'Wachtrij','More':'Meer','Remote sections':'Onderdelen van de afstandsbediening','Playback information':'Afspeelinformatie','Source':'Bron','Source quality':'Bronkwaliteit','Player':'Speler','Track radio':'Nummerradio','On':'Aan','Off':'Uit','Keep playing':'Blijf spelen','Genre':'Genre','Software':'Software','Start track radio':'Nummerradio starten','Track radio started':'Nummerradio gestart','Radio':'Radio','Replace and start track radio':'Vervangen en nummerradio starten','Nothing is waiting in the queue':'Er wacht niets in de wachtrij','1 song waiting':'1 nummer wacht','{count} songs waiting':'{count} nummers wachten','Show queue':'Wachtrij tonen','Seek':'Spoelen','Music Assistant':'Music Assistant','Spotify Connect':'Spotify Connect','Bluetooth':'Bluetooth','Simulation':'Simulatie','No source':'Geen bron'},
+ nl:{"Phone name":"Telefoonnaam","Name this phone":"Geef deze telefoon een naam","Use a name you recognize in Party mode.":"Kies een naam die je herkent in Party mode.","Saving…":"Opslaan…","Save":"Opslaan","Later":"Later",'Screen rest photo':'Schermrustfoto','Sending photo…':'Foto versturen…','Photo sent. Accept it on TuneBox: Settings → Display → Background → Your own photo.':'Foto verstuurd. Accepteer hem op TuneBox: Instellingen → Scherm → Achtergrond → Je eigen foto.','Could not send the photo':'De foto kon niet worden verstuurd','This photo is too large':'Deze foto is te groot','Send a JPEG photo':'Stuur een JPEG-foto','This photo could not be read':'Deze foto kon niet worden gelezen','TuneBox notifications':'TuneBox-meldingen','Dismiss':'Verbergen','Update available':'Update beschikbaar','Check Music Assistant':'Controleer Music Assistant','Hardware alert':'Hardwaremelding','Update needs attention':'Update vraagt aandacht','Invite a phone':'Telefoon uitnodigen','Let the other phone scan this code. It works once and expires in 10 minutes.':'Laat de andere telefoon deze code scannen. Hij werkt één keer en verloopt na 10 minuten.','Invitation QR code':'QR-code voor de uitnodiging','The other phone also needs the TuneBox settings PIN.':'De andere telefoon heeft ook de pincode van TuneBox nodig.','Share link':'Link delen','Copy link':'Link kopiëren','Link copied':'Link gekopieerd','Copy the link by hand.':'Kopieer de link met de hand.','Control the music on TuneBox':'Bedien de muziek op TuneBox','Close':'Sluiten','Enter the TuneBox PIN':'Voer de TuneBox-pincode in','This TuneBox uses a settings PIN. Ask the owner for it to control the music.':'Deze TuneBox gebruikt een pincode voor instellingen. Vraag die aan de eigenaar om de muziek te bedienen.','PIN':'Pincode','Pair':'Koppelen','Checking…':'Controleren…','That PIN is not correct.':'Die pincode klopt niet.','Enter the TuneBox settings PIN to pair this phone.':'Voer de pincode van TuneBox in om deze telefoon te koppelen.','Music is waiting in the queue':'Er staat muziek in de wachtrij','1 track is queued after the current one.':'Er staat 1 nummer na het huidige.','{count} tracks are queued after the current one.':'Er staan {count} nummers na het huidige.','Play next':'Als volgende','Add to the end':'Achteraan toevoegen','Replace the queue':'Wachtrij vervangen','Plays after the current track':'Speelt na het huidige nummer','Added to the queue':'Toegevoegd aan de wachtrij','Up next':'Hierna','Track position':'Positie in het nummer','Opening TuneBox remote…':'Afstandsbediening openen…','Pairing with TuneBox…':'Koppelen met TuneBox…','Scan the QR code on TuneBox':'Scan de QR-code op TuneBox','On TuneBox, open Settings → Connections → Phone remote and choose Pair a phone.':'Open op TuneBox Instellingen → Verbindingen → Telefoon-afstandsbediening en kies Telefoon koppelen.','Your phone must be on the same Wi-Fi network as TuneBox.':'Je telefoon moet op hetzelfde wifi-netwerk zitten als TuneBox.','Paired with TuneBox':'Gekoppeld met TuneBox','Reconnecting to TuneBox…':'Opnieuw verbinden met TuneBox…','Nothing is playing':'Er speelt niets','Play':'Afspelen','Pause':'Pauzeren','Previous':'Vorige','Next':'Volgende','Volume down':'Zachter','Volume up':'Harder','Mute':'Dempen','Unmute':'Dempen opheffen','Volume':'Volume','limit':'limiet','Search music':'Muziek zoeken','Song, artist, album or playlist':'Nummer, artiest, album of playlist','Search':'Zoeken','Searching…':'Zoeken…','No results':'Geen resultaten','More results':'Meer resultaten','Play now':'Nu afspelen','Add to queue':'Aan wachtrij','Playing now':'Speelt nu','Search needs a connected Music Assistant.':'Zoeken werkt met een verbonden Music Assistant.','Bluetooth is playing. Choose and skip music on the connected phone; volume works here.':'Bluetooth speelt af. Kies en sla muziek over op de verbonden telefoon; volume werkt hier.','Unpair this phone':'Deze telefoon ontkoppelen','Unpair this phone? You need a new QR code to pair again.':'Deze telefoon ontkoppelen? Je hebt een nieuwe QR-code nodig om opnieuw te koppelen.','Cancel':'Annuleren','Unpair':'Ontkoppelen','Working…':'Bezig…','TuneBox could not be reached. Check the Wi-Fi connection.':'TuneBox is niet bereikbaar. Controleer de wifi-verbinding.','track':'nummer','album':'album','playlist':'playlist','radio':'radio','artist':'artiest','Now Playing':'Speelt nu','Queue':'Wachtrij','More':'Meer','Remote sections':'Onderdelen van de afstandsbediening','Playback information':'Afspeelinformatie','Source':'Bron','Source quality':'Bronkwaliteit','Player':'Speler','Track radio':'Nummerradio','On':'Aan','Off':'Uit','Keep playing':'Blijf spelen','Genre':'Genre','Software':'Software','Start track radio':'Nummerradio starten','Track radio started':'Nummerradio gestart','Radio':'Radio','Replace and start track radio':'Vervangen en nummerradio starten','Nothing is waiting in the queue':'Er wacht niets in de wachtrij','1 song waiting':'1 nummer wacht','{count} songs waiting':'{count} nummers wachten','Show queue':'Wachtrij tonen','Seek':'Spoelen','Music Assistant':'Music Assistant','Spotify Connect':'Spotify Connect','Bluetooth':'Bluetooth','Simulation':'Simulatie','No source':'Geen bron','Like':'Liken','Liked':'Geliket','Like this song':'Dit nummer liken','Song liked in linked accounts':'Nummer geliket in gekoppelde accounts','Saving…':'Opslaan…','Only the owner\'s phone can do this.':'Alleen de telefoon van de eigenaar kan dit.','Rest screen':'Scherm in rust','Wake screen':'Scherm wekken','The screen is resting':'Het scherm rust','Guest phone':'Gasttelefoon','Owner phone':'Telefoon van de eigenaar','Guests control the music. The owner can like songs, rest the screen and change settings.':'Gasten bedienen de muziek. De eigenaar kan nummers liken, het scherm laten rusten en instellingen wijzigen.','TuneBox settings':'TuneBox-instellingen','On TuneBox, the owner can make this phone an owner phone: Settings → Connections → Phone remote.':'Op TuneBox kan de eigenaar deze telefoon eigenaar maken: Instellingen → Verbindingen → Telefoon-afstandsbediening.','Save failed':'Opslaan mislukt','Save not confirmed':'Opslaan niet bevestigd'},
 };
 let lang='en';
 const t=key=>words[lang]?.[key]??key;
@@ -25,12 +25,12 @@ async function api(path,body){
 }
 
 function Remote(){
- const [phase,setPhase]=useState('opening'),[view,setView]=useState(null),[pending,setPending]=useState(''),[volumePending,setVolumePending]=useState(0),[error,setError]=useState(''),[online,setOnline]=useState(true),[,setLang]=useState(lang);
+ const [phase,setPhase]=useState('opening'),[role,setRole]=useState(null),[view,setView]=useState(null),[pending,setPending]=useState(''),[volumePending,setVolumePending]=useState(0),[error,setError]=useState(''),[online,setOnline]=useState(true),[,setLang]=useState(lang);
  const latest=useRef(null);latest.current=view;
  const busy=useRef(false),pendingToken=useRef(null);
  // The TuneBox settings PIN is asked once, after scanning; the code stays valid on a typo.
  async function submitPin(pin){
-  setError('');try{await api('/api/remote/pair',{token:pendingToken.current,name:phoneName(),pin});pendingToken.current=null;setPhase('paired');}
+  setError('');try{await api('/api/remote/pair',{token:pendingToken.current,name:phoneName(),pin});pendingToken.current=null;api('/api/remote/session').then(s=>setRole(s.role||null)).catch(()=>{});setPhase('paired');}
   catch(e){setError(e.message);if(!['pin-wrong','pin-required'].includes(e.code)){pendingToken.current=null;setPhase('unpaired');}}
  }
  const apply=useCallback(value=>{if(!value?.playback)return;setView(value);if(value.language!==lang){lang=value.language;document.documentElement.lang=lang;setLang(lang);}},[]);
@@ -38,7 +38,7 @@ function Remote(){
  useEffect(()=>{let live=true;(async()=>{
   const token=new URLSearchParams(location.hash.slice(1)).get('pair');
   if(token){history.replaceState(null,'',location.pathname);setPhase('pairing');try{await api('/api/remote/pair',{token,name:phoneName()});}catch(e){if(live){if(e.code==='pin-required'){pendingToken.current=token;setPhase('pin');return;}setError(e.message);}}}
-  try{const s=await api('/api/remote/session');if(!live)return;setPhase(s.paired?'paired':'unpaired');}catch(e){if(live){setPhase('unpaired');setError(e.message);}}
+  try{const s=await api('/api/remote/session');if(!live)return;setRole(s.role||null);setPhase(s.paired?'paired':'unpaired');}catch(e){if(live){setPhase('unpaired');setError(e.message);}}
  })();return()=>{live=false;};},[]);
  useEffect(()=>{
   if(phase!=='paired')return;let source,retry,closed=false;
@@ -47,6 +47,9 @@ function Remote(){
    retry=setTimeout(async()=>{try{const s=await api('/api/remote/session');if(!s.paired){setPhase('unpaired');return;}}catch{setOnline(false);}if(!closed)connect();},1500);};};
   connect();return()=>{closed=true;clearTimeout(retry);source?.close();};
  },[phase,apply]);
+ // 3.30.1: TuneBox may change this phone's role (owner or guest); the shared view says when phones changed.
+ const phones=view?.phones;
+ useEffect(()=>{if(phase!=='paired'||phones===undefined)return;api('/api/remote/session').then(s=>{if(s.paired)setRole(s.role||null);}).catch(()=>{});},[phase,phones]);
  async function act(label,path,body){
   if(path==='/api/remote/event'&&view?.outputId&&['volume','mute'].includes(body.type)){
    // A slow skip/search request cannot take away the local amplifier controls.
@@ -64,7 +67,7 @@ function Remote(){
  if(phase==='pin')return <PinEntry error={error} onSubmit={submitPin}/>;
  if(phase==='unpaired')return <main className="remote remote-unpaired"><h1>TuneBox</h1><h2>{t('Scan the QR code on TuneBox')}</h2><p>{t('On TuneBox, open Settings → Connections → Phone remote and choose Pair a phone.')}</p><p>{t('Your phone must be on the same Wi-Fi network as TuneBox.')}</p>{error&&<p role="alert" className="remote-error">{error}</p>}</main>;
  if(!view)return <main className="remote"><p className="remote-wait" role="status"><span className="remote-spinner" aria-hidden="true"/>{t('Opening TuneBox remote…')}</p></main>;
- return <Player view={view} pending={pending} volumePending={volumePending>0} error={error} online={online} act={act} onUnpaired={()=>setPhase('unpaired')}/>;
+ return <Player view={view} owner={role!=='guest'} pending={pending} volumePending={volumePending>0} error={error} online={online} act={act} onUnpaired={()=>setPhase('unpaired')}/>;
 }
 
 const styleKeys={background:'--remote-bg',surface:'--remote-panel',text:'--remote-text',muted:'--remote-muted',accent:'--remote-accent',font:'--remote-font',radius:'--remote-radius'};
@@ -105,7 +108,7 @@ function Notifications({items=[]}){
  return <section className="remote-notifications" aria-label={t('TuneBox notifications')}>{visible.map(n=><article key={key(n)} role="status"><div><strong>{t(n.title)}</strong>{n.detail&&<span>{t(n.detail)}</span>}</div><button aria-label={t('Dismiss')} onClick={()=>dismiss(n)}>×</button></article>)}</section>;
 }
 /** Invite another phone: a single-use code with a QR to scan from this screen, or a link to send. */
-function Invite(){
+function Invite({disabled=false}){
  const [invite,setInvite]=useState(null),[error,setError]=useState(''),[copied,setCopied]=useState(false);
  async function open(){setError('');setCopied(false);try{setInvite(await api('/api/remote/invite',{}));}catch(e){setError(e.message);}}
  const svg=invite?(()=>{const q=qrcode(0,'M');q.addData(invite.url);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true});})():'';
@@ -117,7 +120,7 @@ function Invite(){
   setError(t('Copy the link by hand.'));
  }
  return <>
-  <button onClick={open}>{t('Invite a phone')}</button>
+  <button disabled={disabled} onClick={open}>{t('Invite a phone')}</button>
   {error&&!invite&&<p role="alert" className="remote-error">{t(error)}</p>}
   {invite&&<div className="remote-sheet remote-invite" role="dialog" aria-modal="true" aria-label={t('Invite a phone')}>
    <h2>{t('Invite a phone')}</h2><p>{t('Let the other phone scan this code. It works once and expires in 10 minutes.')}</p>
@@ -138,7 +141,7 @@ async function shrinkPhoto(file){
  for(const quality of [.85,.72,.6]){const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',quality));if(blob&&blob.size<=2.8*1024*1024)return blob;}
  throw Error('This photo is too large');
 }
-function RestPhotoUpload(){
+function RestPhotoUpload({disabled=false}){
  const [state,setState]=useState(''),[error,setError]=useState('');const input=useRef(null);
  async function choose(file){
   if(!file)return;setError('');setState('sending');
@@ -147,7 +150,7 @@ function RestPhotoUpload(){
   finally{if(input.current)input.current.value='';}
  }
  return <>
-  <button onClick={()=>input.current?.click()} disabled={state==='sending'}>{t(state==='sending'?'Sending photo…':'Screen rest photo')}</button>
+  <button onClick={()=>input.current?.click()} disabled={disabled||state==='sending'}>{t(state==='sending'?'Sending photo…':'Screen rest photo')}</button>
   <input ref={input} type="file" accept="image/*" hidden aria-label={t('Screen rest photo')} onChange={e=>choose(e.target.files?.[0])}/>
   {state==='sent'&&<p role="status" className="remote-note">{t('Photo sent. Accept it on TuneBox: Settings → Display → Background → Your own photo.')}</p>}
   {error&&<p role="alert" className="remote-error">{t(error)}</p>}
@@ -211,6 +214,25 @@ function RadioAction({view,disabled,act}){
   {ask&&<Sheet label={t('Music is waiting in the queue')} onClose={()=>setAsk(null)}><p><strong>{t('Music is waiting in the queue')}</strong></p><p>{(ask.upcoming===1?t('1 track is queued after the current one.'):t('{count} tracks are queued after the current one.').replace('{count}',ask.upcoming))}</p><button className="remote-danger" onClick={()=>start(true)}>{t('Replace and start track radio')}</button><button onClick={()=>setAsk(null)}>{t('Cancel')}</button></Sheet>}
  </>;
 }
+const likeLabels={saved:'Saved',pending:'Saving…',no_match:'Recording not found',ambiguous:'Recording is ambiguous',authentication_required:'Sign in again',unavailable:'Account unavailable',timeout:'Save not confirmed',not_confirmed:'Save not confirmed',failed:'Save failed'};
+/** 3.30.1: the same add-only Like as the heart on TuneBox. Only an owner phone may press it; guests see it greyed. */
+function LikeAction({view,owner,disabled,act}){
+ const like=view.like,[waiting,setWaiting]=useState(false);
+ useEffect(()=>{setWaiting(false);},[like?.key,like?.state]);
+ if(!like)return null;
+ const saved=like.state==='liked',pending=waiting||like.state==='pending';
+ const details=['partial','error','interrupted'].includes(like.state)?(like.accounts||[]).map(a=>({spotify:'Spotify',tidal:'Tidal'}[a.domain]||'Music')+': '+t(likeLabels[a.state]||'Save not confirmed')).join(' · '):'';
+ return <>
+  <button className="remote-chip remote-like" data-on={saved||undefined} aria-pressed={saved} aria-busy={pending} aria-label={t(saved?'Song liked in linked accounts':'Like this song')} title={owner?undefined:t('Only the owner\'s phone can do this.')} disabled={!owner||disabled||pending||saved}
+   onClick={async()=>{setWaiting(true);const done=await act('Like','/api/remote/like',{key:like.key,target:view.controlTarget});if(!done)setWaiting(false);}}><Icon name="heart" size={22}/>{t(pending?'Saving…':saved?'Liked':'Like')}</button>
+  {details&&<span className="remote-chip-note" role="status">{details}</span>}
+ </>;
+}
+/** 3.30.1: rest the TuneBox screen now (or wake it), like a short press of its button. Music keeps playing. */
+function RestAction({view,owner,disabled,act}){
+ const resting=view.display?.awake===false;
+ return <button className="remote-chip remote-rest" data-on={resting||undefined} aria-pressed={resting} title={owner?undefined:t('Only the owner\'s phone can do this.')} disabled={!owner||disabled} onClick={()=>act(resting?'Wake screen':'Rest screen','/api/remote/display',{action:resting?'wake':'rest'})}><Icon name={resting?'sun':'moon'} size={22}/>{t(resting?'Wake screen':'Rest screen')}</button>;
+}
 function QueueList({view}){
  const p=view.playback;
  if(view.bluetooth)return <section className="remote-queue" aria-label={t('Queue')}><h2>{t('Queue')}</h2><p className="remote-note">{t('Bluetooth is playing. Choose and skip music on the connected phone; volume works here.')}</p></section>;
@@ -220,7 +242,7 @@ function QueueList({view}){
  </section>;
 }
 const tabs=[['now','Now Playing','playing'],['queue','Queue','queue'],['search','Search','search'],['more','More','settings']];
-function Player({view,pending,volumePending,error,online,act,onUnpaired}){
+function Player({view,owner,pending,volumePending,error,online,act,onUnpaired}){
  const p=view.playback,bt=view.bluetooth,disabled=!!pending||!online,volumeKnown=Number.isFinite(p.volume);
  const volumeDisabled=view.outputId?!online:disabled;
  const [leave,setLeave]=useState(false),[info,setInfo]=useState(false),[tab,setTab]=useState(()=>{try{return sessionStorage.getItem('tunebox-remote-tab')||'now';}catch{return 'now';}});
@@ -254,12 +276,13 @@ function Player({view,pending,volumePending,error,online,act,onUnpaired}){
     <button aria-label={t('Volume up')} disabled={volumeDisabled||!volumeKnown||p.volume>=view.volumeLimit} {...up}><Icon name="volume-up" size={26}/></button>
     {(!bt||view.outputId)&&<button className="remote-mute" aria-pressed={p.muted} aria-label={t(p.muted?'Unmute':'Mute')} disabled={volumeDisabled} onClick={()=>act('Mute','/api/remote/event',{type:'mute',value:!p.muted})}><Icon name={p.muted?'mute':'volume'} size={26}/></button>}
    </section>
-   {(view.radioAvailable)&&<div className="remote-chips"><RadioAction view={view} disabled={disabled} act={act}/></div>}
+   <div className="remote-chips"><LikeAction view={view} owner={owner} disabled={disabled} act={act}/><RadioAction view={view} disabled={disabled} act={act}/><RestAction view={view} owner={owner} disabled={disabled} act={act}/></div>
+   {!owner&&<p className="remote-guest-note">{t('Guests control the music. The owner can like songs, rest the screen and change settings.')}</p>}
    {p.next&&<section className="remote-next" aria-label={t('Up next')}><div><small>{t('Up next')}</small><strong>{p.next.title}</strong>{p.next.artist&&<span>{p.next.artist}</span>}</div><button className="remote-icon" aria-label={t('Show queue')} onClick={()=>setTab('queue')}><Icon name="queue" size={22}/></button></section>}
   </>}
   {tab==='queue'&&<QueueList view={view}/>}
   {tab==='search'&&<Search view={view} disabled={disabled} act={act}/>}
-  {tab==='more'&&<section className="remote-more-page" aria-label={t('More')}><h2>{t('More')}</h2><div className="remote-menu"><PhoneName/><Invite/><RestPhotoUpload/><button className="remote-danger-link" onClick={()=>setLeave(true)}>{t('Unpair this phone')}</button></div></section>}
+  {tab==='more'&&<section className="remote-more-page" aria-label={t('More')}><h2>{t('More')}</h2><p className="remote-role-badge" data-role={owner?'owner':'guest'}>{t(owner?'Owner phone':'Guest phone')}</p><div className="remote-menu"><PhoneName/></div><h3>{t('TuneBox settings')}</h3><div className="remote-menu" data-locked={!owner||undefined}>{view.keepPlaying!==null&&view.keepPlaying!==undefined&&<button role="switch" aria-checked={view.keepPlaying} disabled={!owner||disabled} onClick={()=>act('Keep playing','/api/remote/keep-playing',{enabled:!view.keepPlaying})}>{t('Keep playing')}: {t(view.keepPlaying?'On':'Off')}</button>}<Invite disabled={!owner}/><RestPhotoUpload disabled={!owner}/></div>{!owner&&<p className="remote-guest-note">{t('On TuneBox, the owner can make this phone an owner phone: Settings → Connections → Phone remote.')}</p>}<div className="remote-menu"><button className="remote-danger-link" onClick={()=>setLeave(true)}>{t('Unpair this phone')}</button></div></section>}
   </div>
   <p className="remote-status" role={error?'alert':'status'} aria-live="polite">{error||(pending||volumePending?<><span className="remote-spinner" aria-hidden="true"/>{t('Working…')}</>:'')}</p>
   <nav className="remote-tabs" aria-label={t('Remote sections')}>{tabs.map(([id,label,icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}><Icon name={icon} size={24}/><span>{t(label)}</span>{id==='queue'&&p.upcoming>0&&<i className="remote-badge">{p.upcoming>99?'99+':p.upcoming}</i>}</button>)}</nav>

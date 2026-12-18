@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {tr} from '../shared/i18n.js';
+import {tr,translateFormat} from '../shared/i18n.js';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
 import {setupApi} from './setup-api.js';
 import {QrCode} from './NetworkWizard.jsx';
@@ -34,12 +34,14 @@ export function RemotePanel({snapshot,offline=false,onPair}){
  const device=useDeviceUpdates(),token=device.info?.controlToken,[state,setState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[forget,setForget]=useState(null);
  const phones=Number(snapshot.remoteControl?.phones)||0;
  useEffect(()=>{let live=true;setupApi('/api/remote/phones').then(v=>{if(live){setState(v);setError('');}}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[phones,snapshot.remoteControl?.revision]);
+ async function setRole(phone,role){setBusy(true);setError('');try{setState(await setupApi('/api/remote/role',token,{id:phone.id,role}));}catch(e){setError(e.message);}finally{setBusy(false);}}
  async function remove(target){setBusy(true);setError('');try{setState(await setupApi('/api/remote/forget',token,target==='all'?{all:true}:{id:target.id}));}catch(e){setError(e.message);}finally{setBusy(false);setForget(null);}}
  return <div className="remote-panel" aria-busy={busy}>
   <p>{tr('Pause, skip, search music and change the volume from your phone. No app is needed.')}</p>
+  <p className="remote-role-hint">{tr('Owner phones may also like songs, rest the screen and change Keep playing. Phones paired with the Party code or an invitation are guests.')}</p>
   <button disabled={offline||!token||busy||(state&&state.phones.length>=state.limit)} onClick={onPair}>{tr('Pair a phone…')}</button>
   {state&&!state.address&&<p>{tr('Connect TuneBox to your home network first')}</p>}
-  {state?.phones.length>0?<ul className="remote-phones" aria-label={tr('Paired phones')}>{state.phones.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{tr('Paired')} {when(p.createdAt)} · {tr('Last used')} {when(p.lastSeenAt)}</small></span><button disabled={busy||offline} onClick={()=>setForget(p)}>{tr('Forget')}</button></li>)}</ul>:state&&<p>{tr('No phones are paired.')}</p>}
+  {state?.phones.length>0?<ul className="remote-phones" aria-label={tr('Paired phones')}>{state.phones.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{tr(p.role==='guest'?'Guest':'Owner')} · {tr('Paired')} {when(p.createdAt)} · {tr('Last used')} {when(p.lastSeenAt)}</small></span><span className="remote-role" role="group" aria-label={translateFormat('Role of {name}',{name:p.name})}>{['owner','guest'].map(role=><button key={role} aria-pressed={(p.role||'owner')===role} disabled={busy||offline||!token} onClick={()=>(p.role||'owner')!==role&&setRole(p,role)}>{tr(role==='owner'?'Owner':'Guest')}</button>)}</span><button disabled={busy||offline} onClick={()=>setForget(p)}>{tr('Forget')}</button></li>)}</ul>:state&&<p>{tr('No phones are paired.')}</p>}
   {state?.phones.length>1&&<button disabled={busy||offline} onClick={()=>setForget('all')}>{tr('Forget all phones')}</button>}
   <p role={error?'alert':'status'} className="hub-notice">{tr(error)}</p>
   {forget&&<Modal label="Forget phone" onCancel={()=>setForget(null)}><h3>{tr(forget==='all'?'Forget all phones?':'Forget this phone?')}</h3>{forget!=='all'&&<p>{forget.name}</p>}<p>{tr('The phone loses access immediately. You can pair it again with a new code.')}</p><button disabled={busy} onClick={()=>setForget(null)}>{tr('Cancel')}</button><button disabled={busy} onClick={()=>remove(forget)}>{tr('Forget')}</button></Modal>}

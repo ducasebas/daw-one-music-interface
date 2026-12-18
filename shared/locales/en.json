@@ -2951,5 +2951,18 @@
   "Reload TuneBox before liking a song.": "Reload TuneBox before liking a song.",
   "Choose the current song again.": "Choose the current song again.",
   "Music Assistant is unavailable or read-only.": "Music Assistant is unavailable or read-only.",
-  "Select Music Assistant before liking this song.": "Select Music Assistant before liking this song."
+  "Select Music Assistant before liking this song.": "Select Music Assistant before liking this song.",
+  "Music could not be loaded · check the server, source or permissions": "Music could not be loaded · check the server, source or permissions",
+  "Action refused": "Action refused",
+  "Play request confirmed": "Play request confirmed",
+  "Search in Music Assistant": "Search in Music Assistant",
+  "Music Assistant library": "Music Assistant library",
+  "Previous": "Previous",
+  "Previous page": "Previous page",
+  "Next page": "Next page",
+  "Guest": "Guest",
+  "Owner": "Owner",
+  "Role of {name}": "Role of {name}",
+  "Owner phones may also like songs, rest the screen and change Keep playing. Phones paired with the Party code or an invitation are guests.": "Owner phones may also like songs, rest the screen and change Keep playing. Phones paired with the Party code or an invitation are guests.",
+  "Like and screen rest from the owner's phone; guest phones keep music control only. Clearer library bar and pages, a calmer brand, a tidier queue and settings, and Retro ride moved to Settings.": "Like and screen rest from the owner's phone; guest phones keep music control only. Clearer library bar and pages, a calmer brand, a tidier queue and settings, and Retro ride moved to Settings."
 }

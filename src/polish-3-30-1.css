@@ -1,0 +1,45 @@
+/* 3.30.1: owner polish batch (18 December 2026). */
+
+/* Brand: no tab-like underline. It grows from faint and light while TuneBox starts to full and bold once
+   the system is ready. One slow transition, never a pulse or blink. */
+main.music2 .m2-header .m2-brand:after{content:none}
+main.music2 .m2-header .m2-brand{transition:opacity 1.4s ease,font-weight 1.4s ease,font-variation-settings 1.4s ease,letter-spacing 1.4s ease;font-weight:600}
+main.music2 .m2-header .m2-brand b{font-weight:inherit}
+main.music2 .m2-header .m2-brand[data-system=loading]{opacity:.38;font-weight:300;letter-spacing:.02em}
+main.music2 .m2-header .m2-brand[data-system=partial]{opacity:.68;font-weight:450}
+main.music2 .m2-header .m2-brand[data-system=ready]{opacity:1;font-weight:760}
+main.music2 .m2-header .m2-brand[data-system=ready] b{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){main.music2 .m2-header .m2-brand{transition:opacity .3s ease}}
+
+/* Library bar: touch-sized source picker and favourites toggle, no tiny label or checkbox. */
+.music2[data-panel="wall-16-10"] .live-library-bar{gap:10px;align-items:center}
+.music2[data-panel="wall-16-10"] .library-source{display:flex;align-items:center;font-size:inherit}
+.music2[data-panel="wall-16-10"] .library-source select{appearance:none;-webkit-appearance:none;width:auto;min-width:200px;min-height:56px;padding:0 48px 0 18px;border-radius:14px;border:1px solid var(--divider);background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--text);font:inherit;font-size:20px}
+.music2[data-panel="wall-16-10"] .live-library-bar>button{min-height:56px;padding:0 18px!important;font-size:20px!important;border-radius:14px}
+.music2[data-panel="wall-16-10"] .live-library-bar>.library-favourites{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--divider);background:transparent;color:var(--muted,var(--text))}
+.music2[data-panel="wall-16-10"] .live-library-bar>.library-favourites[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.music2[data-panel="wall-16-10"] .live-library-bar>.library-favourites[aria-pressed=true] svg{fill:currentColor}
+
+/* Pages: large, clear previous/next buttons. */
+.music2[data-panel="wall-16-10"] .live-library-footer{min-height:72px;gap:16px}
+.music2[data-panel="wall-16-10"] .live-library-footer>.library-page{display:inline-flex;align-items:center;gap:8px;min-height:60px;min-width:170px;justify-content:center;padding:0 20px;font-size:20px;border-radius:14px;border:1px solid var(--divider);background:var(--panel);color:var(--text)}
+.music2[data-panel="wall-16-10"] .live-library-footer>.library-page:last-child svg{transform:rotate(-90deg)}
+.music2[data-panel="wall-16-10"] .live-library-footer>.library-page:disabled{opacity:.3}
+.music2[data-panel="wall-16-10"] .live-library-footer small{font-size:17px}
+
+/* Settings overview: lower tiles with the icon beside the title instead of tall, mostly empty cards. */
+.music2[data-panel="wall-16-10"] .settings-hub-v2.settings-overview>.settings-categories{grid-template-rows:none!important;grid-auto-rows:150px!important;align-content:start}
+.music2[data-panel="wall-16-10"] .settings-hub-v2.settings-overview>.settings-categories button{height:150px!important;justify-content:center;border-radius:18px}
+
+/* Queue: a clear heading; the playing song has no (disabled) remove button. */
+.music2[data-panel="wall-16-10"] .m2-queue .m2-section-label{font-size:22px;font-weight:600;color:var(--text)}
+.music2[data-panel="wall-16-10"] .m2-queue .m2-section-label>span:not(.m2-queue-added){font-size:17px;font-weight:400;color:var(--muted)}
+.music2 .m2-queue-row>.m2-queue-remove-spacer{display:block}
+main.music2[data-panel="wall-16-10"] .m2-heading h1{font-size:34px;font-weight:700}
+
+/* Phone remote list on TuneBox: owner or guest per phone. */
+.remote-phones li>span:first-child{flex:1;min-width:0}
+.remote-role{display:inline-flex;border:1px solid var(--divider);border-radius:12px;overflow:hidden;flex:none}
+.remote-role button{min-height:48px;padding:0 16px;border:0;border-radius:0;background:transparent;color:var(--muted,var(--text))}
+.remote-role button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:600}
+.remote-role-hint{color:var(--muted);font-size:.9em}

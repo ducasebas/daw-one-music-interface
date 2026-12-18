@@ -125,7 +125,7 @@ export function LiveLibrary({
           if (e.name !== "AbortError" && id === generation.current) {
             setResult({ items: [], hasMore: false });
             setError(
-              "Muziek laden mislukt · controleer server, bron of rechten",
+              "Music could not be loaded · check the server, source or permissions",
             );
           }
         } finally {
@@ -159,11 +159,11 @@ export function LiveLibrary({
         if (mounted.current) {setMenu(null);setReplaceChoice({item, upcoming: data.upcoming || 0});}
         return false;
       }
-      if (!r.ok) throw Error(data.error || "Actie geweigerd");
+      if (!r.ok) throw Error(data.error || "Action refused");
       onSnapshot(data);
       setMessage(
         option === "replace"
-          ? "Afspeelverzoek bevestigd"
+          ? "Play request confirmed"
           : "Aan wachtrij toegevoegd",
       );
       if (option === "replace" && mounted.current) onPlaying();
@@ -227,7 +227,7 @@ export function LiveLibrary({
   const body = (
     <>
       {!controls&&available&&<div className="music-connection-hint" role="status"><span>{tr(snapshot.musicAssistant?.controlEnabled?'Choose your TuneBox player to start listening.':'Playback control is off. Enable it in Connections.')}</span>{onConfigure&&<button onClick={onConfigure}>{tr('Connections')}</button>}</div>}
-      <div className="live-library-bar"><label className="library-source">{tr('Source')}<select aria-label={tr('Music source')} value={source} onChange={e=>change({source:e.target.value,offset:0,parent:null,trail:[]})}><option value="all">{tr('All sources')}</option><option value="local">{tr('Local files')}</option><option value="spotify">Spotify</option><option value="tidal">Tidal</option><option value="ytmusic">YouTube Music</option><option value="qobuz">Qobuz</option><option value="deezer">Deezer</option><option value="apple_music">Apple Music</option></select></label>
+      <div className="live-library-bar"><label className="library-source"><select aria-label={tr('Music source')} value={source} onChange={e=>change({source:e.target.value,offset:0,parent:null,trail:[]})}><option value="all">{tr('All sources')}</option><option value="local">{tr('Local files')}</option><option value="spotify">Spotify</option><option value="tidal">Tidal</option><option value="ytmusic">YouTube Music</option><option value="qobuz">Qobuz</option><option value="deezer">Deezer</option><option value="apple_music">Apple Music</option></select></label>
         {parent ? (
           <button
             aria-label={tr("Back to library")}
@@ -242,11 +242,11 @@ export function LiveLibrary({
           touch ? <div className="live-search-field"><KeyboardField key={keyboardCycle} label="Search music" value={q} onChange={value=>change({q:value,offset:0})} commitDelay={searchTypingMs} maxLength={120} autoOpen suggestions={term?result.items:[]} suggestionsLoading={!!term&&(loading||result.context!==context)} suggestionsMinimum={searchMinimum} recentSearches={recent} onCommit={saveRecent} onClearHistory={clearRecent} onSuggestion={item=>["artist","album","playlist"].includes(item.type)?open(item):play(item,"replace")}/><button onClick={()=>{change({q:'',offset:0});setKeyboardCycle(v=>v+1);}}>{tr('New search')}</button></div> : <label className="live-search-input">
             <Icon name="search" />
             <input
-              aria-label={tr("Zoek echte muziek")}
+              aria-label={tr("Search music")}
               value={q}
               maxLength={120}
               onChange={(e) => change({ q: e.target.value, offset: 0 })}
-              placeholder={tr("Zoek in Music Assistant")}
+              placeholder={tr("Search in Music Assistant")}
               onKeyDown={e=>{if(e.key==='Enter')saveRecent(q);}}
             />
           </label>
@@ -261,15 +261,12 @@ export function LiveLibrary({
                 {tr(label)}
               </button>
             ))}
-            <label>
-              <input
-                aria-label={tr("Alleen favorieten")}
-                type="checkbox"
-                checked={favorite}
-                onChange={(e) =>
-                  change({ favorite: e.target.checked, offset: 0 })
-                }
-              />{tr(" ")}{tr("Favorieten")}</label>
+            <button
+              className="library-favourites"
+              aria-label={tr("Favourites only")}
+              aria-pressed={favorite}
+              onClick={() => change({ favorite: !favorite, offset: 0 })}
+            ><Icon name="heart" size={22}/>{tr("Favourites")}</button>
           </>
         )}
       </div>
@@ -344,21 +341,25 @@ export function LiveLibrary({
         <button
           disabled={loading || offset === 0}
           onClick={() => change({ offset: Math.max(0, offset - (result.limit || 3)) })}
-        >{tr("← Vorige")}</button>
+          className="library-page"
+          aria-label={tr("Previous page")}
+        ><Icon name="back" size={26}/>{tr("Previous")}</button>
         <small role="status">
           {message?tr(message):`${parent?.name || tr((searching&&term?searchKinds.find((k) => k[0] === type)?.[1]:kinds.find((k) => k[0] === kind)?.[1]) || "Muziek")} · ${translateFormat('Page {number}',{number:Math.floor(offset / (result.limit || 3)) + 1})}${!snapshot.musicAssistant?.controlEnabled ? " · "+tr("Read-only") : ""}`}
         </small>
         <button
           disabled={loading || !result.hasMore}
           onClick={() => change({ offset: result.nextOffset ?? offset + (result.limit || 3) })}
-        >{tr("Volgende →")}</button>
+          className="library-page"
+          aria-label={tr("Next page")}
+        >{tr("Next")}<Icon name="chevron" size={26}/></button>
       </div>
     </>
   );
   return (
     <div
       className={`live-library ${view === "search" && !parent && !touch ? "with-keyboard" : ""}`}
-      aria-label={tr("Music Assistant bibliotheek")}
+      aria-label={tr("Music Assistant library")}
     >
       {replaceChoice&&<Modal label="Music is waiting in the queue" onCancel={()=>choose('cancel')} className="queue-choice">
         <h3>{tr('Music is waiting in the queue')}</h3>
