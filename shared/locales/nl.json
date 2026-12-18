@@ -2934,5 +2934,22 @@
   "Menu bar idle time": "Menubalk verbergen na",
   "After {minutes} min": "Na {minutes} min",
   "After {minutes} min {seconds} s": "Na {minutes} min {seconds} s",
-  "TuneBox stops its own music first, then joins.": "TuneBox stopt eerst zijn eigen muziek en speelt dan mee."
+  "TuneBox stops its own music first, then joins.": "TuneBox stopt eerst zijn eigen muziek en speelt dan mee.",
+  "Like this song": "Dit nummer liken",
+  "Song liked in linked accounts": "Nummer geliket in gekoppelde accounts",
+  "Save to linked Spotify and Tidal accounts": "Opslaan in gekoppelde Spotify- en Tidal-accounts",
+  "Recording not found": "Opname niet gevonden",
+  "Recording is ambiguous": "Opname niet eenduidig",
+  "Sign in again": "Opnieuw aanmelden",
+  "Account unavailable": "Account niet bereikbaar",
+  "Save not confirmed": "Opslaan niet bevestigd",
+  "Save failed": "Opslaan mislukt",
+  "Like the current song in linked Spotify and Tidal accounts through Music Assistant. One heart, clear saving feedback, and no playback changes.": "Like het huidige nummer in gekoppelde Spotify- en Tidal-accounts via Music Assistant. Eén hartje, duidelijke opslagstatus en geen afspeelwijziging.",
+  "The song changed. Like the current song again.": "Het nummer is veranderd. Like het huidige nummer opnieuw.",
+  "Music Assistant could not confirm the like. Check its current state.": "Music Assistant kon de like niet bevestigen. Controleer de huidige status.",
+  "Like was not accepted. Check the current song and linked music accounts.": "Like niet geaccepteerd. Controleer het huidige nummer en de gekoppelde muziekaccounts.",
+  "Reload TuneBox before liking a song.": "Herlaad TuneBox voordat je een nummer liket.",
+  "Choose the current song again.": "Kies het huidige nummer opnieuw.",
+  "Music Assistant is unavailable or read-only.": "Music Assistant is niet bereikbaar of alleen-lezen.",
+  "Select Music Assistant before liking this song.": "Kies Music Assistant voordat je dit nummer liket."
 }

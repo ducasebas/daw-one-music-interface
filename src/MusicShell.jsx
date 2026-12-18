@@ -45,6 +45,7 @@ import {NowPlayingBackdrop,NowPlayingWidgets,HeaderClock} from './NowPlayingExtr
 import {PartySheet} from './PartySheet.jsx';
 import {LocalControl} from './LocalControl.jsx';
 import {ShareSong} from './ShareSong.jsx';
+import {LikeTrack} from './LikeTrack.jsx';
 import {AlbumBack} from './AlbumBack.jsx';
 import {Modal} from './Modal.jsx';
 
@@ -905,6 +906,7 @@ export function MusicShell({
             <div className="m2-track">
               {/* 3.28.4: source and radio as one quiet line above the title (owner, 7 December 2026: cleaner and better aligned). */}
               <div className="np-source-row">
+                {snapshot.mode==='music-assistant'&&<LikeTrack snapshot={snapshot} controlToken={deviceUpdates?.info?.controlToken} offline={offline}/>}
                 <button className="source-caption source-chip" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}><Icon name={spotifyActive?"speaker":source==='none'?"more":"library"} size={20}/><span>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"Music Assistant")}</span><Icon name="back" size={16} className="source-chip-arrow"/></button>
                 {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
                 {snapshot.mode==='music-assistant'&&queueAdded.by==='keep'&&!trackRadioOn(snapshot.playback)&&<p className="track-radio-badge keep-playing-badge" role="status" key={queueAdded.at}><Icon name="infinity" size={18}/><b>{tr('Keep playing')}</b><span>{translateFormat('+{count} similar songs',{count:queueAdded.count})}</span></p>}

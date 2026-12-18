@@ -1,0 +1,6 @@
+.music2 .np-like{display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.music2 .np-like-button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px;border:1px solid var(--divider,var(--skin-line,var(--border-color)));border-radius:999px;background:transparent;color:var(--muted);touch-action:manipulation}
+.music2 .np-like-button[aria-pressed=true]{color:var(--accent);opacity:1}
+.music2 .np-like-button[aria-pressed=true] path{fill:currentColor}
+.music2 .np-like-button[data-state=partial],.music2 .np-like-button[data-state=error]{color:var(--accent)}
+.music2 .np-like small{font-size:14px;max-width:360px;line-height:1.35;overflow-wrap:anywhere}

@@ -44,7 +44,11 @@ test('a manager restart cancels an active drag and ignores its old reply',async(
  await page.route('**/api/event',async route=>{const event=route.request().postDataJSON();if(event.type!=='volume')return route.fallback();f.calls.push(event);await gate;await route.fulfill({json:old});});
  const b=await slider.boundingBox();await page.mouse.move(b.x+b.width*.2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width*.4,b.y+b.height/2);await expect.poll(()=>f.calls.length).toBe(1);
  f.state.outputVolume={...f.state.outputVolume,sessionId:'22222222-3333-4444-8555-666666666666',value:9};await emit(page,f.state);
- await page.mouse.up();release();await expect(page.locator('.touch-volume-popup .touch-volume-slider')).toHaveAttribute('aria-valuenow','9');expect(f.calls).toHaveLength(1);
+ // SSE is rendered in a React transition. Observe the new manager before releasing the old reply.
+ await expect(page.locator('.touch-volume-popup .touch-volume-slider')).toHaveAttribute('aria-valuenow','9');
+ const oldReply=page.waitForResponse(r=>r.url().endsWith('/api/event')&&r.request().postDataJSON().type==='volume');
+ await page.mouse.up();release();await (await oldReply).finished();
+ await expect(page.locator('.touch-volume-popup .touch-volume-slider')).toHaveAttribute('aria-valuenow','9');expect(f.calls).toHaveLength(1);
 });
 for(const success of [true,false])test(`one-time volume setup ${success?'confirms the fixed input':'reports a failed handover'} and leaves local level at zero`,async({page})=>{
  const f=await fixture(page);f.state.outputVolume.setupRequired=true;await emit(page,f.state);

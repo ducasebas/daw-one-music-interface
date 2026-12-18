@@ -74,6 +74,7 @@ import {DevicePreparation,prepareLocalPlayback,waitForDim} from './device-prepar
 import {QueueResume} from './queue-resume.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {controlTarget,requireControlTarget} from '../shared/control-target.js';
+import {musicLikeState,installMusicLikes} from './music-likes.js';
 const startupStore = new BootStore(
   process.env.DAW_STATE_DIR || ".tunebox-state",
 );
@@ -167,6 +168,7 @@ const snapshot = () => {
     sync:{active:syncProfiles.active(context),profiles:profileCount,context:context?.key||null},
     navigation:{buttonWakeId,buttonShutdown},
     controlTarget:music?controlTarget(multiroom.status()):null,
+    musicLikes:musicLikeState(music),
     rejoinOffer:roomMeasurement?null:multiroom.status().rejoin?.id||null,
     listening:music?listeningState(multiroom.status()):null,
     outputVolume:outputVolume?.status()||{supported:false},
@@ -688,6 +690,10 @@ async function musicControl(run){
   music.controlBusy=true;
   try{return await run();}finally{music.controlBusy=false;}
 }
+installMusicLikes(app,{music,security,validDeviceRequest,assertAvailable:()=>{
+ assertDeviceAvailable();
+ if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before liking this song.');
+},requireTarget:requireControlTarget,rooms:()=>multiroom.status()});
 app.post('/api/library/radio',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before starting radio.'});
  try{if(!q.body||Object.keys(q.body).some(k=>!['mediaKey','confirmReplace'].includes(k))||typeof q.body.confirmReplace!=='boolean')throw Error('Unexpected radio request');if(!library)throw Error('Connect Music Assistant to start radio.');await musicControl(()=>library.startRadio(q.body.mediaKey,{confirmReplace:q.body.confirmReplace}));r.json(snapshot());}
