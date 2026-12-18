@@ -6,7 +6,7 @@ const bootSession=(()=>{try{return readFileSync('/proc/sys/kernel/random/boot_id
 
 const conflict = message => Object.assign(Error(message), {status:409});
 export class MultiroomService {
-  constructor(music, {settleMs=1500,joinSettleMs=8000,localId=music?.config.playerId,localOutput=()=>null}={}) { this.music = music; this.busy = false; this.settleMs=settleMs; this.joinSettleMs=joinSettleMs; this.localId=localId||null;this.localOutput=localOutput; }
+  constructor(music, {settleMs=1500,joinSettleMs=8000,stopSettleMs=3000,localId=music?.config.playerId,localOutput=()=>null}={}) { this.music = music; this.busy = false; this.settleMs=settleMs; this.joinSettleMs=joinSettleMs; this.stopSettleMs=stopSettleMs; this.localId=localId||null;this.localOutput=localOutput; }
 
   localPlayback() {
     if(!this.music)return false;
@@ -89,10 +89,20 @@ export class MultiroomService {
         await command('players/cmd/pause', {player_id:leader.id});
         confirmed = next => next.rooms.find(p=>p.id===leader.id)?.state!=='playing';
       } else if(value.action==='join') {
-        if(room.id!==this.localId||!startupJoinTargets(state).some(p=>p.id===value.targetId))throw conflict('Choose a compatible playing room while this TuneBox is idle.');
+        // 3.29.12 (owner, 18 December 2026: 3.29.11 showed "The room change could not be confirmed"): stopping
+        // TuneBox's own music is part of the join itself. A separate confirmed pause failed when Music Assistant
+        // kept reporting the local player as playing; stop is sent, given a moment, and the join decides.
+        const own=value.stopOwn===true&&room.id===this.localId&&room.state==='playing'&&!room.parentId&&!room.members.length;
+        const view=own?{...state,rooms:state.rooms.map(p=>p.id===room.id?{...p,state:'paused'}:p)}:state;
+        if(room.id!==this.localId||!startupJoinTargets(view).some(p=>p.id===value.targetId))throw conflict('Choose a compatible playing room while this TuneBox is idle.');
         // The existing rooms are already audible. Check only the new local
         // endpoint; never lower or copy the leader's existing volume.
         audible([room]);
+        if(own){
+          await command('players/cmd/stop',{player_id:room.id});
+          const stopUntil=Date.now()+this.stopSettleMs;
+          while(Date.now()<stopUntil){await this.music.refresh();if(this.status().rooms.find(p=>p.id===room.id)?.state!=='playing')break;await new Promise(resolve=>setTimeout(resolve,100));}
+        }
         await command('players/cmd/set_members',{target_player:value.targetId,player_ids_to_add:[room.id],player_ids_to_remove:[]});
         await this.music.selectPlayer(room.id,{fromRooms:true});
         confirmed=next=>next.rooms.find(p=>p.id===value.targetId)?.members.includes(room.id)&&next.rooms.find(p=>p.id===room.id)?.parentId===value.targetId;

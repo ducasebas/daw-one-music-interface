@@ -14,6 +14,6 @@ When the only thing in the way is TuneBox's own music (not in another group, con
 
 ## Validation
 
-- `tests/browser/release-3-29-11.spec.js`: pause then join, in that order with the fresh revision; a failed pause joins nothing and shows the reason.
+- `tests/browser/release-3-29-11.spec.js` (replaced by `release-3-29-12.spec.js` in 3.29.12): pause then join, in that order with the fresh revision; a failed pause joins nothing and shows the reason.
 - `release-3-29-1`, `startup-join` and `multiroom` browser specs still pass.
 - Behaviour with the owner's real Music Assistant rooms is for the owner to confirm.
