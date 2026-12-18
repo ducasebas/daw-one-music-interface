@@ -26,6 +26,7 @@ import {SourcePhoneSetup} from './source-phone-setup.js';
 import {sourceSession} from '../shared/listening-sources.js';
 import {softwareStatus} from '../deploy/manager/source-software.mjs';
 import {createHash} from 'node:crypto';
+import {saveSpotifyArchive,fetchSpotifyArchive} from './spotify-archive.js';
 import {createWriteStream,mkdirSync} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
 import {Transform} from 'node:stream';
@@ -40,7 +41,7 @@ import {DeviceSecurity} from './security.js';
 import {prepareMeasurement} from './measurement-prepare.js';
 import {localOutputIdle} from '../deploy/ota/policy.mjs';
 import {readPlayerStartupBlock} from './player-block.js';
-import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteQueueOptions} from './remote-control.js';
+import {RemoteAccess,remoteAddress,remoteView,remoteEvent,remoteQueueOptions,remoteRooms} from './remote-control.js';
 import {createServer} from 'node:http';
 import {finished} from 'node:stream/promises';
 import {timingSafeEqual,randomUUID} from 'node:crypto';
@@ -269,7 +270,7 @@ app.use('/api',(q,r,next)=>{
   if(path.startsWith('/sources/phone/')){if(!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(401).json({error:'Scan a fresh Spotify setup code on TuneBox.'});return next();}
   if(q.remote){
    const open=q.method==='GET'&&path==='/remote/session'||q.method==='POST'&&path==='/remote/pair';
-   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name','/remote/like','/remote/display','/remote/keep-playing'].includes(path);
+   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name','/remote/like','/remote/display','/remote/keep-playing','/remote/queue','/remote/rooms','/remote/look','/remote/crossfade'].includes(path)||q.method==='GET'&&['/remote/browse','/remote/crossfade'].includes(path);
    if(!open&&!paired)return r.status(403).json({error:'This remote can only control playback'});
    if(paired&&!remote.phone(q))return r.status(401).json({error:'Scan the remote code shown on TuneBox'});
    return next();
@@ -517,18 +518,24 @@ app.post('/api/sources/select',async(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before changing source.'});
  try{assertDeviceAvailable();if(q.body?.confirmed!==true||Object.keys(q.body).some(k=>!['source','confirmed'].includes(k)))throw Error('Confirm switching the local audio source.');await sourceSwitch.select(q.body.source);r.json(snapshot());}catch(e){r.status(409).json({error:e.message});}
 });
-let spotifyUploadBusy=false;
+let spotifyUploadBusy=false;const spotifyUploadDirectory=process.env.DAW_SOURCE_UPLOAD_DIR||'/run/daw-one-source-upload';
 async function uploadSpotify(q,r){
  if(!validDeviceRequest(q)&&!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(403).json({error:'Reload TuneBox before uploading source software.'});
  if(spotifyUploadBusy||softwareStatus().busy||spotify.status().active)return r.status(409).json({error:'Finish the current source or software operation first.'});
- if(Number(q.get('content-length'))>67108864)return r.status(413).json({error:'Spotify archive exceeds 64 MiB.'});
- const directory='/run/daw-one-source-upload',tmp=directory+'/'+randomUUID()+'.upload';spotifyUploadBusy=true;
- try{mkdirSync(directory,{recursive:true,mode:0o700});let bytes=0;const digest=createHash('sha256');await pipeline(q,new Transform({transform(chunk,_,done){bytes+=chunk.length;if(bytes>67108864)return done(Error('Spotify archive exceeds 64 MiB.'));digest.update(chunk);done(null,chunk);}}),createWriteStream(tmp,{flags:'wx',mode:0o600}));if(bytes<128)throw Error('Spotify archive is empty.');renameSync(tmp,directory+'/spotify.tar.gz');r.json({sha256:digest.digest('hex'),bytes});}catch{r.status(400).json({error:'Spotify upload failed. Choose the ARM64 Linux archive from Spotify.'});}finally{spotifyUploadBusy=false;rmSync(tmp,{force:true});}
+ if(Number(q.get('content-length'))>134217728)return r.status(413).json({error:'Spotify archive exceeds 64 MiB.'});
+ spotifyUploadBusy=true;
+ try{r.json(await saveSpotifyArchive(q,spotifyUploadDirectory));}catch(e){r.status(400).json({error:/64 MiB|empty|Soloist/.test(e.message)?e.message:'Spotify upload failed. Choose the ARM64 Linux archive from Spotify.'});}finally{spotifyUploadBusy=false;}
 }
 app.post('/api/sources/spotify-upload',uploadSpotify);
 app.post('/api/sources/spotify-link',async(q,r)=>{if(!validDeviceRequest(q))return r.sendStatus(403);try{await startRemoteServer();const address=process.env.DAW_REMOTE_ADDRESS||remoteAddress();if(!address)throw Error('No network');r.json(sourcePhone.issue('http://'+address+':'+remotePort));clearTimeout(sourcePhoneExpiry);sourcePhoneExpiry=setTimeout(stopRemoteServerWhenUnused,900100);sourcePhoneExpiry.unref?.();}catch{r.status(409).json({error:'Phone setup could not start. Check the local network.'});}});
 app.get('/api/sources/phone/status',async(q,r)=>{try{r.set('Cache-Control','no-store').json(await manage({command:'spotify-status'}));}catch{r.status(409).json({error:'Device setup is unavailable. Try again.'});}});
 app.post('/api/sources/phone/upload',uploadSpotify);
+// 3.30.2: TuneBox fetches Spotify's official ARM64 build itself, so the phone only supplies the key.
+app.post('/api/sources/phone/fetch',async(q,r)=>{
+ if(spotifyUploadBusy||softwareStatus().busy||spotify.status().active)return r.status(409).json({error:'Finish the current source or software operation first.'});
+ spotifyUploadBusy=true;
+ try{r.json(await fetchSpotifyArchive(spotifyUploadDirectory));}catch(e){r.status(502).json({error:/64 MiB|empty|Soloist|available/.test(e.message)?e.message:'TuneBox could not download Spotify. Check the internet connection, or choose the downloaded file.'});}finally{spotifyUploadBusy=false;}
+});
 for(const [action,command] of [['configure','spotify-configure'],['install','spotify-import']])app.post('/api/sources/phone/'+action,async(q,r)=>{try{assertDeviceAvailable();const request=validateRequest({command,args:q.body});r.json(await manage(request));}catch(e){r.status(409).json({error:e.message});}});
 spotify.start();syncSourceMusic();
 app.get('/api/bluetooth',(_q,r)=>r.set('Cache-Control','no-store').json(bluetoothState()));
@@ -865,7 +872,7 @@ const remoteStatus=()=>({phones:remote.list(),pairing:remote.pairing(),listening
 // Hoisted: snapshot() may run during startup, before the security store is defined below.
 function remoteNotifications(){try{const updates=simulatedManager?simulatedManager.status():updateStatus();return settingsAttention(snapshot(),updates,{}).filter(n=>!['unlock','setup'].includes(n.id));}catch{return [];}}
 // phones: changes when a phone is paired, renamed, forgotten or given another role, so a phone re-reads its own role.
-function phoneView(){return {...remoteView(snapshot(),{notifications:remoteNotifications()}),phones:remote.revision};}
+function phoneView(){let rooms=null;try{rooms=multiroom.status();}catch{}return {...remoteView(snapshot(),{notifications:remoteNotifications(),rooms}),phones:remote.revision};}
 function remotePinRequired(){try{return security.status({headers:{}}).enabled===true;}catch{return false;}}
 app.get('/api/remote/phones',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(remoteStatus());}catch(e){r.status(e.status||423).json({error:e.message});}});
 // The Party sheet shows the pairing code without unlocking settings: when a settings PIN
@@ -972,6 +979,57 @@ app.post('/api/remote/keep-playing',(q,r)=>{
  try{if(!q.body||Object.keys(q.body).length!==1||typeof q.body.enabled!=='boolean')throw Error('Choose on or off');if(snapshot().mode!=='music-assistant')throw Error('Keep playing needs Music Assistant');
   const current=preferences.get(),value=preferences.save(current.revision,{prefs:{...current.prefs,keepPlaying:q.body.enabled}});applyPreferences(value);debug.record('remote','keep-playing',{accepted:true});broadcast();r.json(phoneView());}
  catch(e){r.status(409).json({error:String(e.message).slice(0,180)});}
+});
+// 3.30.2: play a waiting song from the phone (any paired phone, like skipping) or remove one (owner phones).
+app.post('/api/remote/queue',async(q,r)=>{
+ if(!remoteOnly(q,r))return;
+ try{if(!q.body||Object.keys(q.body).some(k=>!['action','id','target'].includes(k))||!['play','remove'].includes(q.body.action)||typeof q.body.id!=='string')throw Error('Choose a song in the queue');
+  if(q.body.action==='remove'&&!remote.owner(q))return r.status(403).json({error:'Only the owner\'s phone can do this.',code:'owner-only'});
+  const view=phoneView();if(!view.queueEditable)throw Error('The queue can be changed with Music Assistant only.');
+  if(!view.playback.queue.some(t=>t.id===q.body.id))throw Error('Queue selection expired. Refresh the queue.');
+  await playbackEvent({type:q.body.action==='play'?'queue-select':'queue-remove',id:q.body.id,...(q.body.target!==undefined?{target:q.body.target}:{})});
+  debug.record('remote','queue-'+q.body.action,{accepted:true});r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,180),state:phoneView()});}
+});
+// 3.30.2: owner phones may Play along with a playing room or leave the group, through the same confirmed room actions.
+app.post('/api/remote/rooms',async(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{if(!q.body||Object.keys(q.body).some(k=>!['action','targetId','revision'].includes(k))||!['join','leave'].includes(q.body.action)||typeof q.body.revision!=='string')throw Error('Choose a room');
+  assertDeviceAvailable();if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before changing rooms.');
+  const rooms=remoteRooms(multiroom.status());if(!rooms)throw Error('Connect Music Assistant to control rooms.');
+  if(q.body.revision!==rooms.revision)throw Error('The rooms changed. Check them again.');
+  const localId=multiroom.status().localId;
+  if(q.body.action==='join'){const target=rooms.targets.find(p=>p.id===q.body.targetId);if(!target)throw Error('This room cannot be joined right now.');if(!rooms.volumeReady)throw Error('Lower the TuneBox volume before playing along.');
+   await multiroom.act({action:'join',playerId:localId,targetId:target.id,revision:rooms.revision,confirmed:true,...(target.stopOwn?{stopOwn:true}:{})});}
+  else{if(!rooms.joined)throw Error('TuneBox is not in a group.');await multiroom.act({action:'leave',playerId:localId,revision:rooms.revision,confirmed:true});}
+  debug.record('remote','rooms-'+q.body.action,{accepted:true});broadcast();r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,180),state:phoneView()});}
+});
+// 3.30.2: browse the Music Assistant library from the phone (read-only; playing uses /api/remote/play).
+app.get('/api/remote/browse',async(q,r)=>{
+ if(!remoteOnly(q,r))return;
+ try{if(!library)throw Error('Browsing needs Music Assistant');const kind=q.query.type,parent=typeof q.query.parent==='string'?q.query.parent:'',offset=Number(q.query.offset||0);
+  if(!['albums','artists','playlists','radios','tracks'].includes(kind)||parent.length>200)throw Error('Choose what to browse');
+  r.set('Cache-Control','no-store').json(await library.browse({kind,offset,parent,favorite:q.query.favorite==='true',pageSize:12}));}
+ catch(e){r.status(409).json({error:e.message==='Music Assistant is niet verbonden'?'Music Assistant is not connected':/^(Browsing|Choose)/.test(e.message)?e.message:'The library could not be loaded. Try again.'});}
+});
+// 3.30.2: owner phones may change the TuneBox look: the sound visualizer and the Retro ride.
+app.post('/api/remote/look',(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{if(!q.body||!Object.keys(q.body).length||Object.keys(q.body).some(k=>!['visualizer','effects'].includes(k)))throw Error('Choose a look');
+  if(q.body.visualizer!==undefined&&!['off','light','meters','spectrum'].includes(q.body.visualizer))throw Error('Choose a visualizer');
+  if(q.body.effects!==undefined&&typeof q.body.effects!=='boolean')throw Error('Choose on or off');
+  const current=preferences.get(),value=preferences.save(current.revision,{prefs:{...current.prefs,...(q.body.visualizer!==undefined?{visualizer:q.body.visualizer}:{}),...(q.body.effects!==undefined?{nowPlayingEffects:q.body.effects}:{})}});
+  applyPreferences(value);debug.record('remote','look',{accepted:true});broadcast();r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,180)});}
+});
+// 3.30.2: crossfade from an owner phone, read and saved exactly as on TuneBox (Music Assistant's own setting).
+app.get('/api/remote/crossfade',async(q,r)=>{if(!remoteOnly(q,r))return;try{if(!music||music.status!=='connected'||!music.config.playerId)return r.json({supported:false,reason:'not-connected'});r.set('Cache-Control','no-store').json((await readCrossfade()).state);}catch{r.json({supported:false,reason:'unavailable'});}});
+app.post('/api/remote/crossfade',async(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{if(!music||music.status!=='connected'||!music.config.controlEnabled)throw Error('Connect Music Assistant with control enabled first.');if(!q.body||Object.keys(q.body).some(k=>!['enabled','seconds','mode'].includes(k)))throw Error('Invalid crossfade request');
+  const current=await readCrossfade();await current.save(crossfadeValues(current.state,q.body));debug.record('remote','crossfade',{accepted:true});r.json((await readCrossfade()).state);}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,160)});}
 });
 // On TuneBox only: the owner decides which paired phone is an owner phone and which is a guest.
 app.post('/api/remote/role',(q,r)=>{

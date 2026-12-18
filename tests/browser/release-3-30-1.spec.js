@@ -27,8 +27,8 @@ test('an owner phone likes the playing song and rests the screen',async({browser
  await expect.poll(()=>calls.filter(c=>c[0]==='display').map(c=>c[1].action)).toEqual(['rest']);
  await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More'}).click();
  await expect(page.getByText('Owner phone',{exact:true})).toBeVisible();
- await expect(page.getByRole('switch')).toBeEnabled();await expect(page.getByRole('button',{name:'Invite a phone'})).toBeEnabled();
- await page.getByRole('switch').click();await expect.poll(()=>calls.filter(c=>c[0]==='keep-playing').map(c=>c[1])).toEqual([{enabled:false}]);
+ await expect(page.getByRole('switch',{name:/^Keep playing/})).toBeEnabled();await expect(page.getByRole('button',{name:'Invite a phone'})).toBeEnabled();
+ await page.getByRole('switch',{name:/^Keep playing/}).click();await expect.poll(()=>calls.filter(c=>c[0]==='keep-playing').map(c=>c[1])).toEqual([{enabled:false}]);
  await ctx.close();
 });
 
@@ -40,7 +40,7 @@ test('a guest phone controls the music but sees Like, Screen rest and settings g
  await expect(page.getByText('Guests control the music. The owner can like songs, rest the screen and change settings.')).toBeVisible();
  await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More'}).click();
  await expect(page.getByText('Guest phone',{exact:true})).toBeVisible();
- for(const control of [page.getByRole('switch'),page.getByRole('button',{name:'Invite a phone'}),page.getByRole('button',{name:'Screen rest photo'})])await expect(control).toBeDisabled();
+ for(const control of [page.getByRole('switch',{name:/^Keep playing/}),page.getByRole('button',{name:'Invite a phone'}),page.getByRole('button',{name:'Screen rest photo'})])await expect(control).toBeDisabled();
  await expect(page.getByRole('button',{name:'Phone name'})).toBeEnabled();
  expect(calls).toEqual([]);
  await ctx.close();

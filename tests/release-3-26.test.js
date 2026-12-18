@@ -6,7 +6,7 @@ import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
 test('the current release is LIKES and retains safe volume gestures',()=>{
- assert.equal(release.label,'GUI 3.30.1 · LIKES');assert.equal(releaseTitle(release),'Likes · GUI 3.30.1');
+ assert.equal(release.label,'GUI 3.30.2 · LIKES');assert.equal(releaseTitle(release),'Likes · GUI 3.30.2');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).

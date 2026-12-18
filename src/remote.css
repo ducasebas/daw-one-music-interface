@@ -195,3 +195,29 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-role-badge{display:inline-block;margin:0 0 12px;padding:4px 12px;border-radius:14px;font-size:14px;border:1px solid var(--remote-line);color:var(--remote-muted)}
 .remote-role-badge[data-role=owner]{border-color:var(--remote-accent);color:var(--remote-accent)}
 .remote-menu+.remote-menu{margin-top:10px}
+/* 3.30.2: queue editing, rooms, library browsing and the TuneBox look on the phone. */
+.remote-queue-list li{grid-template-columns:52px 1fr auto}
+.remote-queue-actions{display:flex;gap:6px}
+.remote-queue-actions button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center}
+.remote-queue-actions button:disabled,.remote-rooms button:disabled,.remote-look button:disabled{opacity:.42;filter:grayscale(1)}
+.remote-rooms{display:grid;gap:10px;padding:14px 16px;border:2px solid var(--remote-line);border-radius:calc(var(--remote-radius,6px) + 8px);background:color-mix(in srgb,var(--remote-panel) 80%,transparent)}
+.remote-rooms h2{display:flex;align-items:center;gap:8px;margin:0;font-size:17px}
+.remote-rooms p{margin:0}
+.remote-room{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.remote-room span{display:grid;gap:2px;min-width:0}
+.remote-room strong,.remote-room small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remote-room small{font-size:14px;color:var(--remote-muted)}
+.remote-room button,.remote-rooms>button{min-height:48px;padding:0 18px;flex:none}
+.remote-browse{display:grid;gap:12px;margin-top:18px}
+.remote-browse h2{margin:0}
+.remote-browse-kinds{display:flex;flex-wrap:wrap;gap:8px}
+.remote-browse-kinds button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;font-size:15px}
+.remote-browse-kinds button[aria-pressed=true]{border-color:var(--remote-accent);color:var(--remote-accent)}
+.remote-browse-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:44px;padding:0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.remote-segment{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.remote-segment>span{grid-column:1/-1;font-size:15px;color:var(--remote-muted)}
+.remote-segment button{min-height:44px;padding:0 6px;font-size:14px}
+.remote-segment button[aria-checked=true]{border-color:var(--remote-accent);color:var(--remote-accent)}
+.remote-stepper{display:flex;align-items:center;justify-content:center;gap:16px}
+.remote-stepper button{width:52px;height:52px;min-height:52px;padding:0;font-size:24px}
+.remote-stepper output{min-width:64px;text-align:center;font-weight:600}
