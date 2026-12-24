@@ -141,7 +141,7 @@ export function remoteView(snapshot,{notifications=[],rooms=null}={}){
   keepPlaying:snapshot?.mode==='music-assistant'?snapshot?.preferences?.prefs?.keepPlaying!==false:null,
   // 3.30.1: the same Like state as the heart on TuneBox (owner phones may press it) and whether the screen rests.
   like:remoteLike(snapshot,bluetooth),
-  display:{awake:snapshot?.device?.displayAwake!==false},
+  display:{awake:snapshot?.device?.displayAwake!==false,off:snapshot?.screenOff===true},
   // 3.30.2: Play along / Leave group, the TuneBox look (visualizer and Retro ride) and library browsing.
   rooms:snapshot?.mode==='music-assistant'&&!bluetooth&&listeningSource(snapshot)!=='spotify'?remoteRooms(rooms):null,
   look:{visualizer:['off','light','meters','spectrum'].includes(snapshot?.preferences?.prefs?.visualizer)?snapshot.preferences.prefs.visualizer:'off',effects:snapshot?.preferences?.prefs?.nowPlayingEffects===true},
