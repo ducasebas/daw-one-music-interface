@@ -237,8 +237,9 @@ const snapshot = () => {
 };
 const streamWriter = snapshotWriter();
 const remoteWriter=snapshotWriter(),remoteClients=new Set();let lastRemoteView='';
-let screenOff=false;
-const updateScreenOff=(now=Date.now())=>{const next=screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-Math.max(runtime.lastActivity,runtime.restHoldUntil||0),playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active||spotify.status().playback.playing});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
+let screenOff=false,screenOffNow=false;
+// 3.30.3: an owner phone may turn the screen off at once; the first touch or wake (display awake again) ends it.
+const updateScreenOff=(now=Date.now())=>{if(runtime.device.displayAwake!==false)screenOffNow=false;const next=screenOffNow||screenOffDue({display:displayConfiguration,displayAwake:runtime.device.displayAwake,idleMs:now-Math.max(runtime.lastActivity,runtime.restHoldUntil||0),playing:(music?.playback||runtime.playback)?.playing===true||bluetoothState().active||spotify.status().playback.playing});if(next===screenOff)return false;screenOff=next;runtime.record(now,next?'screen-off':'screen-on',runtime.device.mode,next?'Screen preservation: backlight off after inactivity; music unchanged':'Screen preservation ended');return true;};
 const publishDisplay=()=>{try{const path='/run/daw-one-display/activity.json';writeFileSync(path+'.tmp',JSON.stringify({awake:runtime.device.displayAwake,screenOff,mode:runtime.device.mode,observedAt:Date.now()})+'\n',{mode:0o660});renameSync(path+'.tmp',path);}catch{}};
 const broadcast = () => {
   updateScreenOff();
@@ -966,10 +967,11 @@ app.post('/api/remote/like',async(q,r)=>{
  catch(e){r.status(409).json({error:String(e.message).startsWith('Music Assistant')&&!e.message.includes('unavailable')?'Music Assistant could not confirm the like. Check its current state.':String(e.message).slice(0,180),state:phoneView()});}
 });
 // 3.30.1: an owner phone may put the screen to rest now (like the short button press) or wake it. Music is unchanged.
+// 3.30.3: or turn the backlight off now (the same screen-off as screen preservation).
 app.post('/api/remote/display',(q,r)=>{
  if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
- try{if(!q.body||Object.keys(q.body).length!==1||!['rest','wake'].includes(q.body.action))throw Error('Choose rest or wake');
-  if(q.body.action==='rest')runtime.dispatch({type:'display-timeout'});else runtime.dispatch({type:'activity'});
+ try{if(!q.body||Object.keys(q.body).length!==1||!['rest','off','wake'].includes(q.body.action))throw Error('Choose rest, off or wake');
+  if(q.body.action==='wake')runtime.dispatch({type:'activity'});else{runtime.dispatch({type:'display-timeout'});screenOffNow=q.body.action==='off';}
   debug.record('remote','display-'+q.body.action,{accepted:true});broadcast();r.json(phoneView());}
  catch(e){r.status(409).json({error:String(e.message).slice(0,180)});}
 });

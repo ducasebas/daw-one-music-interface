@@ -67,7 +67,7 @@ test('3.30.1: the remote view carries the Like state and whether the screen rest
  const view=remoteView(base);assert.deepEqual(view.like,{key:'b'.repeat(64),state:'partial',accounts:[{domain:'spotify',state:'saved'},{domain:'tidal',state:'no_match'}]});assert.equal(view.display.awake,false);
  assert.equal(remoteView({...base,musicLikes:{...base.musicLikes,available:false}}).like,null);
  assert.equal(remoteView({...base,bluetooth:{active:true,volume:5,limit:30}}).like,null);
- assert.equal(remoteView({...base,device:{displayAwake:true}}).display.awake,true);
+ assert.equal(remoteView({...base,device:{displayAwake:true}}).display.awake,true);assert.equal(view.display.off,false);assert.equal(remoteView({...base,screenOff:true}).display.off,true);
 });
 test('corrupt remote storage pairs nothing',()=>{
  const dir=temp();
@@ -198,6 +198,9 @@ test('HTTP: the remote listener pairs from the wall QR code and only reaches pla
   assert.equal((await call(remotePort,'/api/remote/event',{method:'POST',headers:guest,body:{type:'pause'}})).status,200);
   const rested=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'rest'}});assert.equal(rested.status,200);assert.equal(rested.json.display.awake,false);
   const woke=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'wake'}});assert.equal(woke.json.display.awake,true);
+  // 3.30.3: screen off now; a wake (or a touch) ends it.
+  const off=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'off'}});assert.equal(off.status,200);assert.equal(off.json.display.awake,false);assert.equal(off.json.display.off,true);
+  const back=await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'wake'}});assert.equal(back.json.display.awake,true);assert.equal(back.json.display.off,false);
   assert.equal((await call(remotePort,'/api/remote/display',{method:'POST',headers:phone,body:{action:'off',extra:1}})).status,409);
   // 3.30.2: an owner phone changes the TuneBox look; invalid looks are refused; the wall settings follow.
   const looked=await call(remotePort,'/api/remote/look',{method:'POST',headers:phone,body:{visualizer:'spectrum',effects:true}});assert.equal(looked.status,200);assert.deepEqual(looked.json.look,{visualizer:'spectrum',effects:true});

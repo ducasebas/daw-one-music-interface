@@ -25,6 +25,8 @@ test('an owner phone likes the playing song and rests the screen',async({browser
  await like.click();await expect.poll(()=>calls.filter(c=>c[0]==='like').map(c=>c[1])).toEqual([{key,target:{playerId:'room',revision:'d'.repeat(64)}}]);
  const rest=page.getByRole('button',{name:'Rest screen',exact:true});await expect(rest).toBeEnabled();await rest.click();
  await expect.poll(()=>calls.filter(c=>c[0]==='display').map(c=>c[1].action)).toEqual(['rest']);
+ // 3.30.3: the screen can also be turned off completely.
+ await page.getByRole('button',{name:'Screen off',exact:true}).click();await expect.poll(()=>calls.filter(c=>c[0]==='display').map(c=>c[1].action)).toEqual(['rest','off']);
  await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More'}).click();
  await expect(page.getByText('Owner phone',{exact:true})).toBeVisible();
  await expect(page.getByRole('switch',{name:/^Keep playing/})).toBeEnabled();await expect(page.getByRole('button',{name:'Invite a phone'})).toBeEnabled();
@@ -35,7 +37,7 @@ test('an owner phone likes the playing song and rests the screen',async({browser
 test('a guest phone controls the music but sees Like, Screen rest and settings greyed',async({browser})=>{
  const {page,calls,ctx}=await phone(browser,'guest');
  await expect(page.getByRole('button',{name:'Like this song',exact:true})).toBeDisabled();
- await expect(page.getByRole('button',{name:'Rest screen',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Rest screen',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Screen off',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Pause',exact:true})).toBeEnabled();
  await expect(page.getByText('Guests control the music. The owner can like songs, rest the screen and change settings.')).toBeVisible();
  await page.getByRole('navigation',{name:'Remote sections'}).getByRole('button',{name:'More'}).click();
