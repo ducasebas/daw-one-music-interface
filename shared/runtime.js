@@ -1,3 +1,4 @@
+import { balancedOrder } from "./queue-order.js";
 import {
   bootSettings,
   initialBootInputs,
@@ -20,6 +21,8 @@ export const eventTypes = [
   "queue-select",
   "queue-add",
   "queue-remove",
+  "queue-move",
+  "queue-shuffle",
   "volume",
   "mute",
   "play",
@@ -165,6 +168,20 @@ export class DeviceRuntime {
         }
         this.playback = { ...this.playback, queue };
       }
+    }
+    // 3.30.4: the simulator reorders its queue like Music Assistant does (the current song keeps its place).
+    if (e.type === "queue-move") {
+      const index = this.playback.queue.findIndex((t) => t.id === e.id), to = index + e.shift;
+      if (index < 0) throw Error("Track unavailable");
+      if (![-1, 1].includes(e.shift) || index <= this.playback.index || to <= this.playback.index || to >= this.playback.queue.length) throw Error("This song cannot move further.");
+      const queue = [...this.playback.queue];queue.splice(to, 0, queue.splice(index, 1)[0]);
+      this.playback = { ...this.playback, queue };
+    }
+    if (e.type === "queue-shuffle") {
+      const head = this.playback.queue.slice(0, this.playback.index + 1), rest = this.playback.queue.slice(this.playback.index + 1);
+      if (rest.length < 2) throw Error("There is nothing to shuffle yet.");
+      const ids = balancedOrder(rest.map((t) => ({ id: t.id, artist: t.artist, album: t.album })), { random: this.random || Math.random });
+      this.playback = { ...this.playback, queue: [...head, ...ids.map((id) => rest.find((t) => t.id === id))] };
     }
     if (e.type === "startup-signal") {
       this.bootInputs = setBootInput(this.bootInputs, e.key, e.value);

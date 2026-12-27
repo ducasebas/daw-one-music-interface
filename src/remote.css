@@ -221,3 +221,5 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-stepper{display:flex;align-items:center;justify-content:center;gap:16px}
 .remote-stepper button{width:52px;height:52px;min-height:52px;padding:0;font-size:24px}
 .remote-stepper output{min-width:64px;text-align:center;font-weight:600}
+.remote-shuffle{margin:0 0 12px}
+.remote-queue-actions{gap:4px}.remote-queue-actions .remote-icon{width:40px;height:40px;min-height:40px}

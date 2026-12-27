@@ -828,6 +828,8 @@ export function MusicShell({
               </span>
               {queueAdded.count>0&&<span className="m2-queue-added" role="status" key={queueAdded.at}>{translateFormat(queueAdded.by==='radio'?'+{count} added by track radio':queueAdded.by==='keep'?'+{count} added by keep playing':'+{count} added',{count:queueAdded.count})}</span>}
             </div>
+            {/* 3.30.4: a balanced shuffle of the waiting songs, written to Music Assistant's queue. */}
+            {!spotifyActive&&playback.queue.length-playback.index>2&&<button className="m2-queue-shuffle" disabled={!control||pending} aria-busy={pendingAction==='queue-shuffle'} onClick={()=>command({type:'queue-shuffle'})}><Icon name="shuffle" size={wall?26:18}/>{tr('Shuffle the queue')}</button>}
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list">
               {(wall?playback.queue:playback.queue.slice(offset, offset + 3)).map((t, i) => (
@@ -845,6 +847,11 @@ export function MusicShell({
                     <small>{t.artist}</small>
                   </button>}
                   <span>{tr(duration(t.duration))}</span>
+                  {/* 3.30.4: move a waiting song one step up or down (Music Assistant keeps the queue). */}
+                  {!spotifyActive&&((wall?i:offset+i)<=playback.index?<span className="m2-queue-move" aria-hidden="true"/>:<span className="m2-queue-move">
+                    <button aria-label={translateFormat('Move {name} up',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending||(wall?i:offset+i)-1<=playback.index} onClick={()=>command({type:'queue-move',id:t.id,shift:-1})}><Icon name="up" size={wall?26:16}/></button>
+                    <button aria-label={translateFormat('Move {name} down',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending||(wall?i:offset+i)>=playback.queue.length-1} onClick={()=>command({type:'queue-move',id:t.id,shift:1})}><Icon name="chevron" size={wall?26:16}/></button>
+                  </span>)}
                   {!spotifyActive&&((wall?i:offset+i)===playback.index?<span className="m2-queue-remove-spacer" aria-hidden="true"/>:<button
                     aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}

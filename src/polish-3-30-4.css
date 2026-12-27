@@ -1,0 +1,12 @@
+/* 3.30.4: move waiting songs up or down, and a balanced shuffle of the queue. */
+main.music2[data-panel="wall-16-10"] .m2-queue-row{grid-template-columns:44px minmax(0,1fr) 90px 128px 60px}
+.music2 .m2-queue-move{display:inline-flex;gap:8px;align-items:center;justify-content:flex-end;min-width:0}
+.music2 .m2-queue-move:empty{display:block}
+.music2 .m2-queue-move>button{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:14px;border:1px solid var(--divider,#ffffff22);background:transparent;color:inherit}
+main.music2[data-panel="wall-16-10"] .m2-queue-move>button{width:56px;height:56px}
+.music2 .m2-queue-move>button:disabled{opacity:.28}
+.music2 .m2-queue-move>button[aria-busy=true]{opacity:.6}
+.music2 .m2-queue-shuffle{display:inline-flex;align-items:center;gap:12px;margin:4px 0 12px;padding:0 22px;min-height:56px;border-radius:28px;border:1px solid var(--divider,#ffffff22);background:transparent;color:inherit;font:inherit;font-weight:600}
+main.music2[data-panel="wall-16-10"] .m2-queue-shuffle{min-height:68px;font-size:22px;padding:0 28px}
+.music2 .m2-queue-shuffle:disabled{opacity:.4}
+.music2 .m2-queue-shuffle[aria-busy=true]{opacity:.7}

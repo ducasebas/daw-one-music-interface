@@ -1,4 +1,4 @@
-const commands=new Set(['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','queue-add']);
+const commands=new Set(['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','queue-add','queue-move','queue-shuffle']);
 import {sourceSession} from './listening-sources.js';
 export const controlTarget=rooms=>rooms?.selectedId&&rooms?.revision?{playerId:rooms.selectedId,revision:rooms.revision}:null;
 export const controlScope=snapshot=>snapshot.spotify?.active?'spotify:'+snapshot.spotify.sessionId:snapshot.bluetooth?.active?'bluetooth:'+snapshot.bluetooth.sessionId:snapshot.controlTarget?JSON.stringify(snapshot.controlTarget):snapshot.mode||'simulation';
