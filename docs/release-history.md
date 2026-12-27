@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.4 LIKES — approved
+## GUI 3.30.4 LIKES — published
 
-Candidate `2026.12.27-likes.6`, cache 134, based on published 3.30.3 (main `f38ca2c`). Light path. Waiting songs move up or down, and a balanced shuffle writes its order through Music Assistant, on TuneBox and owner phones. Asked "Zal ik dit klaarzetten als update 3.30.4 en pushen?", the owner answered "Ja, zet 3.30.4 klaar en push maar" on 27 December 2026. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-4.md).
+Candidate `2026.12.27-likes.6`, cache 134, based on published 3.30.3 (main `f38ca2c`). Light path. Waiting songs move up or down, and a balanced shuffle writes its order through Music Assistant, on TuneBox and owner phones. Asked "Zal ik dit klaarzetten als update 3.30.4 en pushen?", the owner answered "Ja, zet 3.30.4 klaar en push maar" on 27 December 2026. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-4.md). PR #88, main `dc1f3f8`; published 27 December 2026 (Verify `52113568902`, Publish `52114303484`). Two CI fixes within scope: a queue test selector and the shuffle placed in the page row on the 1280×400 screen. Installation not yet confirmed.
 
 ## GUI 3.30.3 LIKES — published
 
