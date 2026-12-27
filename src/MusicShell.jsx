@@ -829,7 +829,7 @@ export function MusicShell({
               {queueAdded.count>0&&<span className="m2-queue-added" role="status" key={queueAdded.at}>{translateFormat(queueAdded.by==='radio'?'+{count} added by track radio':queueAdded.by==='keep'?'+{count} added by keep playing':'+{count} added',{count:queueAdded.count})}</span>}
             </div>
             {/* 3.30.4: a balanced shuffle of the waiting songs, written to Music Assistant's queue. */}
-            {!spotifyActive&&playback.queue.length-playback.index>2&&<button className="m2-queue-shuffle" disabled={!control||pending} aria-busy={pendingAction==='queue-shuffle'} onClick={()=>command({type:'queue-shuffle'})}><Icon name="shuffle" size={wall?26:18}/>{tr('Shuffle the queue')}</button>}
+            {wall&&!spotifyActive&&playback.queue.length-playback.index>2&&<button className="m2-queue-shuffle" disabled={!control||pending} aria-busy={pendingAction==='queue-shuffle'} onClick={()=>command({type:'queue-shuffle'})}><Icon name="shuffle" size={wall?26:18}/>{tr('Shuffle the queue')}</button>}
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list">
               {(wall?playback.queue:playback.queue.slice(offset, offset + 3)).map((t, i) => (
@@ -872,6 +872,8 @@ export function MusicShell({
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - 3))}
               >{tr("‹ Vorige")}</button>
+              {/* 3.30.4: on the short screen the shuffle sits in the page row, so the queue still fits. */}
+              {!spotifyActive&&playback.queue.length-playback.index>2&&<button className="m2-queue-shuffle-small" disabled={!control||pending} aria-busy={pendingAction==='queue-shuffle'} aria-label={tr('Shuffle the queue')} onClick={()=>command({type:'queue-shuffle'})}><Icon name="shuffle" size={16}/></button>}
               <span>
                 {tr(Math.floor(offset / 3) + 1)} /{tr(" ")}
                 {tr(Math.ceil(playback.queue.length / 3))}
