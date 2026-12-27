@@ -282,7 +282,7 @@ app.use('/api',(q,r,next)=>{
    if(!allowed)return r.status(403).json({error:'This setup connection only controls Wi-Fi'});
    if(mutating&&path!=='/setup/pair'&&security.session(q)?.role!=='provision')return r.status(423).json({error:'Scan the setup link shown on the TuneBox'});
   }
-   const admin=mutating&&(['/remote/pairing','/remote/forget','/remote/role','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile','/sources/select','/sources/spotify-upload','/sources/spotify-link'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','activity','display-timeout'].includes(q.body?.type));
+   const admin=mutating&&(['/remote/pairing','/remote/forget','/remote/role','/rest-photo','/device','/preferences','/music/keep-playing/check','/music/crossfade','/reset','/display','/audio/settings','/video','/video/upload','/video/timing','/video/youtube','/youtube/settings','/boot/settings','/debug','/measurement/profile','/sources/select','/sources/spotify-upload','/sources/spotify-link'].includes(path)||path==='/rooms'&&['group','leave','transfer','join'].includes(q.body?.action)||path==='/event'&&!['play','pause','next','previous','seek','volume','mute','queue-select','queue-remove','queue-move','queue-shuffle','activity','display-timeout'].includes(q.body?.type));
   if(admin&&!(q.provisioning&&path==='/device'&&provisionCommands.includes(q.body?.command)))security.requireAdmin(q);
   next();
  }catch(e){r.status(e.status||423).json({error:e.message});}
@@ -822,7 +822,7 @@ async function playbackEvent(body){
     if(spotify.status().active&&!['activity','display-timeout'].includes(body.type)){await spotify.control(body);broadcast();return;}
     const bt=bluetoothState();
     if(body.sourceId!==undefined&&body.sourceId!==bt.sessionId)throw Error('The audio source changed; adjust its current volume again.');
-    if(bt.active&&['play','pause','previous','next','seek','volume','mute','queue-select','queue-remove','queue-add'].includes(body.type)){
+    if(bt.active&&['play','pause','previous','next','seek','volume','mute','queue-select','queue-remove','queue-add','queue-move','queue-shuffle'].includes(body.type)){
       if(body.type!=='volume'||!Number.isInteger(body.value)||body.sourceId!==bt.sessionId||Object.keys(body).some(k=>!['type','value','sourceId'].includes(k)))throw Error('Control Bluetooth playback on your phone, or switch back to Music Assistant.');
       await manage({command:'bluetooth-volume',args:{value:body.value,sessionId:bt.sessionId}});broadcast();return;
     }
@@ -985,12 +985,15 @@ app.post('/api/remote/keep-playing',(q,r)=>{
 // 3.30.2: play a waiting song from the phone (any paired phone, like skipping) or remove one (owner phones).
 app.post('/api/remote/queue',async(q,r)=>{
  if(!remoteOnly(q,r))return;
- try{if(!q.body||Object.keys(q.body).some(k=>!['action','id','target'].includes(k))||!['play','remove'].includes(q.body.action)||typeof q.body.id!=='string')throw Error('Choose a song in the queue');
-  if(q.body.action==='remove'&&!remote.owner(q))return r.status(403).json({error:'Only the owner\'s phone can do this.',code:'owner-only'});
+ try{const action=q.body?.action,shuffle=action==='shuffle';
+  if(!q.body||Object.keys(q.body).some(k=>!['action','id','target'].includes(k))||!['play','remove','up','down','shuffle'].includes(action)||(shuffle?q.body.id!==undefined:typeof q.body.id!=='string'))throw Error('Choose a song in the queue');
+  // 3.30.4: moving songs and shuffling change the order for everyone, so they are for owner phones, like removing.
+  if(action!=='play'&&!remote.owner(q))return r.status(403).json({error:'Only the owner\'s phone can do this.',code:'owner-only'});
   const view=phoneView();if(!view.queueEditable)throw Error('The queue can be changed with Music Assistant only.');
-  if(!view.playback.queue.some(t=>t.id===q.body.id))throw Error('Queue selection expired. Refresh the queue.');
-  await playbackEvent({type:q.body.action==='play'?'queue-select':'queue-remove',id:q.body.id,...(q.body.target!==undefined?{target:q.body.target}:{})});
-  debug.record('remote','queue-'+q.body.action,{accepted:true});r.json(phoneView());}
+  if(!shuffle&&!view.playback.queue.some(t=>t.id===q.body.id))throw Error('Queue selection expired. Refresh the queue.');
+  const target=q.body.target!==undefined?{target:q.body.target}:{};
+  await playbackEvent(shuffle?{type:'queue-shuffle',...target}:action==='up'||action==='down'?{type:'queue-move',id:q.body.id,shift:action==='up'?-1:1,...target}:{type:action==='play'?'queue-select':'queue-remove',id:q.body.id,...target});
+  debug.record('remote','queue-'+action,{accepted:true});r.json(phoneView());}
  catch(e){r.status(409).json({error:String(e.message).slice(0,180),state:phoneView()});}
 });
 // 3.30.2: owner phones may Play along with a playing room or leave the group, through the same confirmed room actions.

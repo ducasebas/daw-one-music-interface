@@ -38,7 +38,7 @@ for(const action of ['queue-select','queue-remove'])test(`${action} marks only t
  let release;const held=new Promise(resolve=>{release=resolve;});
  await page.route('**/api/event',async route=>{await held;await route.fulfill({status:409,json:{error:'Queue changed. Choose a track again.'}});});
  try{
-  const rows=page.locator('.m2-queue-row'),row=rows.nth(1),button=row.locator(action==='queue-select'?'button:first-of-type':'button:last-child');
+  const rows=page.locator('.m2-queue-row'),row=rows.nth(1),button=row.locator(action==='queue-select'?':scope>button:first-of-type':':scope>button:last-child');
   await button.click();await expect(button).toHaveAttribute('aria-busy','true');await expect(button).toBeDisabled();
   await expect(page.locator('.m2-queue-row>button[aria-busy=true]')).toHaveCount(1);
   expect(await button.evaluate(n=>getComputedStyle(n,'::after').content)).toBe('""');

@@ -2966,5 +2966,17 @@
   "Owner phones may also like songs, rest the screen and change Keep playing. Phones paired with the Party code or an invitation are guests.": "Telefoons van de eigenaar kunnen ook nummers liken, het scherm laten rusten en Blijf spelen wijzigen. Telefoons die met de Party-code of een uitnodiging zijn gekoppeld, zijn gasten.",
   "Like and screen rest from the owner's phone; guest phones keep music control only. Clearer library bar and pages, a calmer brand, a tidier queue and settings, and Retro ride moved to Settings.": "Liken en scherm in rust vanaf de telefoon van de eigenaar; gasttelefoons bedienen alleen de muziek. Duidelijkere bibliotheekbalk en pagina's, een rustiger merk, een nettere wachtrij en instellingen, en Retro ride verplaatst naar Instellingen.",
   "On the phone remote: Play along, browse your library, play or remove waiting songs, and the visualizer, Retro ride and crossfade (owner phones). Spotify setup: TuneBox can download Spotify itself and a .tar file works.": "Op de telefoon: meespelen, je bibliotheek bladeren, wachtende nummers afspelen of weghalen, en de visualisatie, Retro ride en crossfade (telefoons van de eigenaar). Spotify instellen: de TuneBox kan Spotify zelf downloaden en een .tar-bestand werkt.",
-  "On the phone remote: Screen off turns the TuneBox screen off completely (owner phones). Music keeps playing; a touch wakes it.": "Op de telefoon-afstandsbediening: Scherm uit zet het TuneBox-scherm helemaal uit (telefoons van de eigenaar). De muziek speelt door; een tik wekt het scherm."
+  "On the phone remote: Screen off turns the TuneBox screen off completely (owner phones). Music keeps playing; a touch wakes it.": "Op de telefoon-afstandsbediening: Scherm uit zet het TuneBox-scherm helemaal uit (telefoons van de eigenaar). De muziek speelt door; een tik wekt het scherm.",
+  "Shuffle the queue": "Wachtrij shuffelen",
+  "Move {name} up": "{name} omhoog",
+  "Move {name} down": "{name} omlaag",
+  "This song is already on its way. It keeps its place.": "Dit nummer wordt al klaargezet. Het blijft op zijn plek.",
+  "This song is already last.": "Dit nummer staat al achteraan.",
+  "There is nothing to shuffle yet.": "Er is nog niets om te shuffelen.",
+  "The queue is already being shuffled.": "De wachtrij wordt al geshuffeld.",
+  "Start the queue before changing its order.": "Start de wachtrij voordat je de volgorde verandert.",
+  "The current song stays where it is.": "Het huidige nummer blijft waar het is.",
+  "Choose up or down": "Kies omhoog of omlaag",
+  "This song cannot move further.": "Dit nummer kan niet verder.",
+  "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Wachtrij: wachtende nummers omhoog of omlaag zetten, en een betere shuffle die artiesten en albums verspreidt en net gehoorde nummers achteraan zet. Ook op telefoons van de eigenaar."
 }

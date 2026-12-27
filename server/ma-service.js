@@ -1,3 +1,4 @@
+import {balancedOrder,frontMoves,queueShifts,shuffleRead,shuffleWindow} from '../shared/queue-order.js';
 import {trackGenres} from '../shared/automatic-dsp.js';
 import { mediaImage } from "../shared/media.js";
 import { EventEmitter } from "node:events";
@@ -14,6 +15,8 @@ const emptyTrack = {
   album: "",
   duration: null,
 };
+/** The stable key of a queue item (the same one the queue, Like and the shuffle memory use). */
+export const queueItemKey=item=>createHash('sha256').update(item?.media_item?.uri || item?.uri || JSON.stringify([item?.media_item?.name||item?.title||item?.name,item?.media_item?.artists||item?.artist,item?.media_item?.album?.name||item?.album,item?.duration])).digest('hex');
 export function seekCapabilities(features, queue, duration) {
   const list = Array.isArray(features) ? features.filter((f) => typeof f === "string") : [];
   if (!list.includes("seek") && queue && typeof queue.queue_id === "string" && duration) list.push("queue_seek");
@@ -31,7 +34,7 @@ export function normalizeMusic(
     : player.current_media;
   const convert = (item) => ({
     id: String(item?.queue_item_id || item?.uri || "current"),
-    mediaKey: createHash('sha256').update(item?.media_item?.uri || item?.uri || JSON.stringify([item?.media_item?.name||item?.title||item?.name,item?.media_item?.artists||item?.artist,item?.media_item?.album?.name||item?.album,item?.duration])).digest('hex'),
+    mediaKey: queueItemKey(item),
     title:
       item?.media_item?.name || item?.title || item?.name || "Unknown title",
     artist:
@@ -115,6 +118,7 @@ export class LiveMusicService extends EventEmitter {
     this.startPromise = null;
     this.pollTimer = null;
     this.queueIds = [];
+    this.recentKeys = [];this.queueIndex=null;this.queueBuffer=null;
     // Mute for players without native mute: the volume to restore, kept in memory only.
     this.softMute = null;
     // "Keep the music playing": what the owner wants, and the last request per queue (no loops).
@@ -286,9 +290,14 @@ export class LiveMusicService extends EventEmitter {
           const data = await this.transport.snapshot(selected);
           if (selected === this.playerId) {
             this.queueId = data.queue?.queue_id;
+            // 3.30.4: where the queue stands and what Music Assistant already buffers (moves must stay after it).
+            this.queueIndex=Number.isInteger(data.queue?.current_index)?data.queue.current_index:null;
+            this.queueBuffer=Number.isInteger(data.queue?.index_in_buffer)?data.queue.index_in_buffer:null;
             this.queueActive = !!data.queue && data.queue.active !== false;
             this.queueIds = Array.isArray(data.queueIds) ? data.queueIds : data.queue ? [data.queue.queue_id] : [];
             this.playback = normalizeMusic(data);
+            // 3.30.4: remember the last 50 songs heard here, so a shuffle puts them at the back.
+            const heard=this.playback.track?.mediaKey;if(heard&&this.playback.track.id!=='none'&&this.recentKeys.at(-1)!==heard){this.recentKeys=[...this.recentKeys.filter(k=>k!==heard),heard].slice(-50);}
             const rooms=normalizeRooms(players,this.localVolumeId),selectedRoom=rooms.find(p=>p.id===selected),local=this.localVolumeRoom(rooms);
             // 3.19: volume and mute always belong to this TuneBox's own player, also in a group or with
             // another room selected. Group and other-room levels stay in Rooms.
@@ -340,6 +349,38 @@ export class LiveMusicService extends EventEmitter {
     this.notify();
     this.emit('player-selected',this.playerId);
   }
+  /** 3.30.4: move one waiting song a step, or shuffle the waiting songs in a balanced order, with Music Assistant's own moves. */
+  async arrangeQueue(event){
+    if(!this.queueId)throw Error('The selected player has no Music Assistant queue.');
+    const player=this.players.find(p=>p.player_id===this.playerId),parent=player?.active_group||player?.synced_to;
+    if(parent&&parent!==this.playerId&&this.queueId!==parent)throw Error('Select the group leader to edit this queue.');
+    if(!Number.isInteger(this.queueIndex))throw Error('Start the queue before changing its order.');
+    // Items up to the buffered one are already on their way to the speaker; they keep their place.
+    const fixed=Math.max(0,(Number.isInteger(this.queueBuffer)?this.queueBuffer:this.queueIndex)-this.queueIndex);
+    if(event.type==='queue-move'){
+      const list=this.playback.queue,j=list.findIndex(t=>t.id===event.id);
+      if(typeof event.id!=='string'||j<0)throw Error('Queue selection expired. Refresh the queue.');
+      if(!queueShifts.has(event.shift))throw Error('Choose up or down');
+      if(j<=fixed||event.shift<0&&j-1<=fixed)throw Error(j===0?'The current song stays where it is.':'This song is already on its way. It keeps its place.');
+      const last=Number.isInteger(this.playback.upcoming)?this.playback.upcoming:list.length-1;
+      if(event.shift>0&&j>=last)throw Error('This song is already last.');
+      await this.transport.command('player_queues/move_item',{queue_id:this.queueId,queue_item_id:event.id,pos_shift:event.shift});
+      await this.refresh();return;
+    }
+    if(this.queueBusy)throw Error('The queue is already being shuffled.');
+    this.queueBusy=true;
+    try{
+      const start=this.queueIndex+1+fixed,raw=await this.transport.command('player_queues/items',{queue_id:this.queueId,limit:shuffleRead,offset:start});
+      const items=(Array.isArray(raw)?raw:[]).filter(i=>typeof i?.queue_item_id==='string').map(i=>({id:i.queue_item_id,artist:i.media_item?.artists?.[0]?.name||'',album:i.media_item?.album?.name||'',key:queueItemKey(i)}));
+      if(items.length<2)throw Error('There is nothing to shuffle yet.');
+      const order=balancedOrder(items,{random:this.random||Math.random,recent:new Set(this.recentKeys)}).slice(0,shuffleWindow);
+      const moves=frontMoves(items.map(i=>i.id),order);
+      for(const move of moves)await this.transport.command('player_queues/move_item',{queue_id:this.queueId,queue_item_id:move.id,pos_shift:move.shift});
+      await this.refresh();
+      return {shuffled:Math.min(items.length,shuffleWindow),moves:moves.length};
+    }catch(e){await this.refresh().catch(()=>{});throw e;}
+    finally{this.queueBusy=false;}
+  }
   async control(event) {
     if(this.roomCommandBusy)throw Error('Wait for the room change to finish.');
     if (
@@ -360,6 +401,7 @@ export class LiveMusicService extends EventEmitter {
         assertLocalVolumeSafe(this,outputs);
       }
     }
+    if(['queue-move','queue-shuffle'].includes(event.type))return this.arrangeQueue(event);
     if(['queue-select','queue-remove'].includes(event.type)) {
       if(typeof event.id!=='string'||event.id==='none'||!this.playback.queue.some(t=>t.id===event.id))throw Error('Queue selection expired. Refresh the queue.');
       if(!this.queueId)throw Error('The selected player has no Music Assistant queue.');
