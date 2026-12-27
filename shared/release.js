@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.27-likes.5",
-  label: "GUI 3.30.3 · LIKES",
+  id: "2026.12.27-likes.6",
+  label: "GUI 3.30.4 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "On the phone remote: Screen off turns the TuneBox screen off completely (owner phones). Music keeps playing; a touch wakes it."
+  notes: "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
