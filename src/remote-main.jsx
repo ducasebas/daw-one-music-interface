@@ -279,7 +279,7 @@ function LookSettings({view,owner,disabled,act}){
 }
 function QueueList({view,owner,disabled,act}){
  const p=view.playback,[note,setNote]=useState(''),list=useRef(null);
- const drag=useQueueDrag({items:(p.queue||[]).filter(item=>item.id),listRef:list,disabled:disabled||!owner||!view.queueEditable,onMove:(id,shift)=>{setNote('');return act('Move','/api/remote/queue',{action:'move',id,shift,...(view.controlTarget?{target:view.controlTarget}:{})});}});
+ const drag=useQueueDrag({items:p.queue||[],listRef:list,disabled:disabled||!owner||!view.queueEditable,onMove:(id,shift)=>{setNote('');return act('Move','/api/remote/queue',{action:'move',id,shift,...(view.controlTarget?{target:view.controlTarget}:{})});}});
  if(view.bluetooth)return <section className="remote-queue" aria-label={t('Queue')}><h2>{t('Queue')}</h2><p className="remote-note">{t('Bluetooth is playing. Choose and skip music on the connected phone; volume works here.')}</p></section>;
  return <section className="remote-queue" aria-label={t('Queue')}><h2>{t('Queue')}</h2>
   <p className="remote-queue-count">{p.upcoming?t(p.upcoming===1?'1 song waiting':'{count} songs waiting').replace('{count}',p.upcoming):t('Nothing is waiting in the queue')}{p.queueLeft>=60&&<span className="remote-queue-left">{' · '+t('{time} left').replace('{time}',p.queueLeft>=3600?`${Math.floor(p.queueLeft/3600)} h ${Math.round(p.queueLeft%3600/60)} min`:`${Math.round(p.queueLeft/60)} min`)}</span>}</p>

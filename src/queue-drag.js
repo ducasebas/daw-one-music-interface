@@ -37,7 +37,8 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   document.documentElement.removeAttribute('data-queue-dragging');
   if(!d.lifted||cancel||d.target===d.index){clear(true);return;}
   const ids=ordered.map(i=>i.id),[id]=ids.splice(d.index,1);ids.splice(d.target,0,id);
-  settle.current=true;setOverride(ids);
+  // The new order shows at once only when every row has an id; otherwise the player's next queue shows it.
+  if(ids.every(Boolean)){settle.current=true;setOverride(ids);}else clear(false);
   Promise.resolve(onMove(id,d.target-d.index)).then(ok=>{if(ok===false)setOverride(null);},()=>setOverride(null));
  };
  const update=()=>{
