@@ -33,6 +33,8 @@ import { presets } from "../shared/themes.js";
 import { themeVariables } from "../shared/themes.js";
 import { tracks } from "../shared/playback.js";
 import {SettingsPages} from './DeferredPanels.jsx';
+import {useQueueDrag} from "./queue-drag.js";
+import {preloadWhenIdle} from "./idle-preload.js";
 import { Icon } from "./Icon.jsx";
 import { StartupScreen } from "./StartupScreen.jsx";
 import { PlaybackSeekControl } from "./SeekControl.jsx";
@@ -172,6 +174,10 @@ export function MusicShell({
     [pendingItem,setPendingItem]=useState(null),
     [searchCycle,setSearchCycle]=useState(0);
   useEffect(()=>{if(firstPage.current){firstPage.current=false;return;}setNavigated(true);},[page,detail]);
+  // 3.30.5 (owner: "sommige animatie haperig"): a new page's first frame is the heavy one (render, layout, raster). Its
+  // entrance animations wait, paused on their first frame, until that frame is on screen, so the long frame no longer
+  // swallows the start of the movement and makes it jump. Set straight on the element: no extra render.
+  useLayoutEffect(()=>{const el=document.querySelector('main.music2');if(!el||firstPage.current)return;el.setAttribute('data-page-settling','');let b=0;const a=requestAnimationFrame(()=>{b=requestAnimationFrame(()=>el.removeAttribute('data-page-settling'));});return()=>{cancelAnimationFrame(a);cancelAnimationFrame(b);el.removeAttribute('data-page-settling');};},[page,detail]);
   const video=prefs.artwork==='video'&&!snapshot.spotify?.active&&snapshot.mode!=='standalone';
   // 3.16: on the wall's Now Playing page the header slides up after a few quiet seconds; a small tab brings it back.
   const headerOverride=(()=>{try{return localStorage.getItem('tunebox.headerAutoHide');}catch{return null;}})();
@@ -340,6 +346,9 @@ export function MusicShell({
   useLayoutFlip(playingRef,`${visualizerOn?prefs.visualizer:'off'}|${effectsOn}|${prefs.nowPlayingLook}`,page==='playing'&&prefs.animations!=='off'&&prefs.presentationProfile!=='pi3');
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
+  // 3.30.5: fetch what the next tap probably needs while the panel is idle (never during an install or rest).
+  const nextArt=playback.queue.slice(playback.index+1,playback.index+5).map(t=>t.artwork).join('\n');
+  useEffect(()=>{if(!wall)return;preloadWhenIdle({busy:installBusy||sleeping||prefs.lowPower===true||prefs.presentationProfile==='pi3',artwork:nextArt?nextArt.split('\n'):[]});},[wall,installBusy,sleeping,prefs.lowPower,prefs.presentationProfile,nextArt]);
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
   useEffect(()=>{setCoverFlipped(false);},[aboutKey]);
@@ -467,6 +476,9 @@ export function MusicShell({
       : page === "settings"
         ? "Instellingen"
         : sections.find((s) => s[0] === page)?.[1];
+  // 3.30.5: hold the grip (three lines) and drag to reorder the queue.
+  const queueList=useRef(null),queueShown=wall?playback.queue:playback.queue.slice(offset,offset+3);
+  const queueDrag=useQueueDrag({items:queueShown,listRef:queueList,firstMovable:Math.max(0,playback.index+1-(wall?0:offset)),disabled:!control||pending||spotifyActive,onMove:(id,shift)=>command({type:'queue-move',id,shift})});
   const cards = (list = tracks) => (
     <div className="m2-cards">
       {list.map((t, i) => (
@@ -831,9 +843,9 @@ export function MusicShell({
             {/* 3.30.4: a balanced shuffle of the waiting songs, written to Music Assistant's queue. */}
             {wall&&!spotifyActive&&playback.queue.length-playback.index>2&&<button className="m2-queue-shuffle" disabled={!control||pending} aria-busy={pendingAction==='queue-shuffle'} onClick={()=>command({type:'queue-shuffle'})}><Icon name="shuffle" size={wall?26:18}/>{tr('Shuffle the queue')}</button>}
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
-            <div className="m2-list">
-              {(wall?playback.queue:playback.queue.slice(offset, offset + 3)).map((t, i) => (
-                <div className="m2-queue-row" key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
+            <div className="m2-list" ref={queueList}>
+              {queueDrag.ordered.map((t, i) => (
+                <div className="m2-queue-row" data-queue-row key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
                   <span>
                     {tr(offset + i === playback.index
                       ? "▶"
@@ -847,11 +859,8 @@ export function MusicShell({
                     <small>{t.artist}</small>
                   </button>}
                   <span>{tr(duration(t.duration))}</span>
-                  {/* 3.30.4: move a waiting song one step up or down (Music Assistant keeps the queue). */}
-                  {!spotifyActive&&((wall?i:offset+i)<=playback.index?<span className="m2-queue-move" aria-hidden="true"/>:<span className="m2-queue-move">
-                    <button aria-label={translateFormat('Move {name} up',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending||(wall?i:offset+i)-1<=playback.index} onClick={()=>command({type:'queue-move',id:t.id,shift:-1})}><Icon name="up" size={wall?26:16}/></button>
-                    <button aria-label={translateFormat('Move {name} down',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending||(wall?i:offset+i)>=playback.queue.length-1} onClick={()=>command({type:'queue-move',id:t.id,shift:1})}><Icon name="chevron" size={wall?26:16}/></button>
-                  </span>)}
+                  {/* 3.30.5: a grip of three lines; hold it and drag the song to its new place. */}
+                  {!spotifyActive&&((wall?i:offset+i)<=playback.index?<span className="m2-queue-grip" aria-hidden="true"/>:<button className="m2-queue-grip" aria-label={translateFormat('Hold and drag to move {name}',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending} {...queueDrag.grip(i,t)}><Icon name="grip" size={wall?30:18}/></button>)}
                   {!spotifyActive&&((wall?i:offset+i)===playback.index?<span className="m2-queue-remove-spacer" aria-hidden="true"/>:<button
                     aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}

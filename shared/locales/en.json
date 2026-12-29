@@ -2976,7 +2976,9 @@
   "The queue is already being shuffled.": "The queue is already being shuffled.",
   "Start the queue before changing its order.": "Start the queue before changing its order.",
   "The current song stays where it is.": "The current song stays where it is.",
-  "Choose up or down": "Choose up or down",
   "This song cannot move further.": "This song cannot move further.",
-  "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones."
+  "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.",
+  "Choose where the song goes": "Choose where the song goes",
+  "Hold and drag to move {name}": "Hold and drag to move {name}",
+  "Gedeelde simulatorwachtrij": "Shared simulator queue"
 }

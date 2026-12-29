@@ -223,3 +223,11 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-stepper output{min-width:64px;text-align:center;font-weight:600}
 .remote-shuffle{margin:0 0 12px}
 .remote-queue-actions{gap:4px}.remote-queue-actions .remote-icon{width:40px;height:40px;min-height:40px}
+/* 3.30.5: hold the three lines and drag to move a waiting song. */
+.remote-queue-list li{position:relative;transition:transform 170ms cubic-bezier(.2,.8,.2,1)}
+.remote-queue-list li[data-dragging]{z-index:5;transition:none;background:var(--remote-panel);box-shadow:0 12px 30px rgb(0 0 0/.4);border-radius:14px}
+.remote .remote-grip{touch-action:none;background:transparent;border-color:transparent;color:var(--remote-muted)}
+.remote-queue-list li[data-dragging] .remote-grip{color:var(--remote-accent,currentColor)}
+.remote-queue-list li{grid-template-columns:52px minmax(0,1fr) auto auto}
+@media (prefers-reduced-motion: reduce){.remote-queue-list li{transition:none}}
+.remote-queue-list li[data-dragging],.remote-queue-list li[data-shifted]{animation:none!important}

@@ -1,0 +1,83 @@
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+
+/**
+ * 3.30.5 (owner, 29 December 2026: "liever een drietal horizontale - ingedrukt houden en slepen"): reorder the queue by
+ * holding the grip (three lines) and dragging. Shared by the wall and the phone remote.
+ *
+ * The lifted row follows the finger with a transform; the rows it passes slide aside. Nothing re-renders per frame. On
+ * release the new order shows at once (optimistic) and `onMove(id, shift)` asks Music Assistant for the same move; when
+ * the queue arrives from the player, its order wins again.
+ */
+const liftMs=180,startPx=6,edge=72;
+function scroller(node){
+ for(let n=node?.parentElement;n;n=n.parentElement){const s=getComputedStyle(n);if(/(auto|scroll)/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+1)return n;}
+ return document.scrollingElement||document.documentElement;
+}
+export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false}){
+ const [override,setOverride]=useState(null),drag=useRef(null),settle=useRef(false);
+ const key=items.map(i=>i.id).join('\n');
+ // The player's own order wins as soon as it changes.
+ useEffect(()=>{setOverride(null);},[key]);
+ useEffect(()=>{if(!override)return;const t=setTimeout(()=>setOverride(null),3500);return()=>clearTimeout(t);},[override]);
+ const ordered=override&&override.length===items.length?override.map(id=>items.find(i=>i.id===id)).filter(Boolean):items;
+ // After the optimistic order is painted, the temporary transforms go without an animation.
+ useLayoutEffect(()=>{if(!settle.current)return;settle.current=false;for(const row of listRef.current?.querySelectorAll('[data-queue-row]')||[]){row.style.transition='none';row.style.transform='';row.removeAttribute('data-dragging');row.removeAttribute('data-shifted');void row.offsetHeight;row.style.transition='';}});
+ const clear=useCallback((animate)=>{
+  for(const row of listRef.current?.querySelectorAll('[data-queue-row]')||[]){if(!animate)row.style.transition='none';row.style.transform='';row.removeAttribute('data-dragging');row.removeAttribute('data-shifted');if(!animate){void row.offsetHeight;row.style.transition='';}}
+ },[listRef]);
+ const stop=(e,cancel)=>{
+  const d=drag.current;if(!d||d.pointer!==e.pointerId)return;drag.current=null;
+  clearTimeout(d.timer);cancelAnimationFrame(d.frame);
+  try{d.grip.releasePointerCapture(d.pointer);}catch{}
+  document.documentElement.removeAttribute('data-queue-dragging');
+  if(!d.lifted||cancel||d.target===d.index){clear(true);return;}
+  const ids=ordered.map(i=>i.id),[id]=ids.splice(d.index,1);ids.splice(d.target,0,id);
+  settle.current=true;setOverride(ids);
+  Promise.resolve(onMove(id,d.target-d.index)).then(ok=>{if(ok===false)setOverride(null);},()=>setOverride(null));
+ };
+ const update=()=>{
+  const d=drag.current;if(!d?.lifted)return;
+  const scrolled=d.scroll.scrollTop-d.scrollStart,dy=d.y-d.startY+scrolled;
+  d.row.style.transform=`translateY(${dy}px)`;
+  const center=d.centers[d.index]+dy;
+  let target=d.index;
+  for(let k=d.index+1;k<d.centers.length;k++)if(center>d.centers[k])target=k;
+  for(let k=d.index-1;k>=d.min;k--)if(center<d.centers[k])target=k;
+  target=Math.max(d.min,Math.min(d.centers.length-1,target));d.target=target;
+  d.rows.forEach((row,k)=>{if(k===d.index)return;const shift=k>d.index&&k<=target?-d.height:k<d.index&&k>=target?d.height:0;row.style.transform=shift?`translateY(${shift}px)`:'';row.toggleAttribute('data-shifted',!!shift);});
+ };
+ const tick=()=>{
+  const d=drag.current;if(!d?.lifted)return;
+  const box=d.scroll===document.scrollingElement||d.scroll===document.documentElement?{top:0,bottom:innerHeight}:d.scroll.getBoundingClientRect();
+  const speed=d.y<box.top+edge?-Math.ceil((box.top+edge-d.y)/6):d.y>box.bottom-edge?Math.ceil((d.y-box.bottom+edge)/6):0;
+  if(speed){d.scroll.scrollTop+=speed;update();}
+  d.frame=requestAnimationFrame(tick);
+ };
+ const lift=()=>{
+  const d=drag.current;if(!d||d.lifted)return;d.lifted=true;
+  d.rows=[...listRef.current.querySelectorAll('[data-queue-row]')];
+  d.centers=d.rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2;});
+  d.row=d.rows[d.index];d.height=d.row.getBoundingClientRect().height;
+  d.row.setAttribute('data-dragging','');document.documentElement.setAttribute('data-queue-dragging','');
+  navigator.vibrate?.(8);update();d.frame=requestAnimationFrame(tick);
+ };
+ /** Props for the grip of the row at `index` (in the shown order). */
+ const grip=(index,item)=>({
+  'data-queue-grip':'',
+  onPointerDown:e=>{
+   if(disabled||drag.current||index<firstMovable||!e.isPrimary||e.button!==0)return;
+   e.preventDefault();e.stopPropagation();
+   const scroll=scroller(listRef.current);
+   drag.current={pointer:e.pointerId,id:item.id,index,target:index,min:firstMovable,grip:e.currentTarget,startY:e.clientY,y:e.clientY,scroll,scrollStart:scroll.scrollTop,lifted:false};
+   try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}
+   drag.current.timer=setTimeout(lift,liftMs);
+  },
+  onPointerMove:e=>{const d=drag.current;if(!d||d.pointer!==e.pointerId)return;d.y=e.clientY;if(!d.lifted&&Math.abs(d.y-d.startY)>=startPx){clearTimeout(d.timer);lift();}update();},
+  onPointerUp:e=>stop(e,false),
+  onPointerCancel:e=>stop(e,true),
+  onLostPointerCapture:e=>stop(e,true),
+  onClick:e=>e.stopPropagation(),
+ });
+ useEffect(()=>()=>{const d=drag.current;if(d){clearTimeout(d.timer);cancelAnimationFrame(d.frame);document.documentElement.removeAttribute('data-queue-dragging');}},[]);
+ return {ordered,grip,dragging:()=>!!drag.current?.lifted};
+}

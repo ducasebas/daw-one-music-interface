@@ -59,6 +59,7 @@ const paths = {
   back: "M15 4l-8 8 8 8",
   chevron: "M5 9l7 7 7-7",
   up: "M5 15l7-7 7 7",
+  grip: "M4 8h16M4 12h16M4 16h16",
   shuffle: "M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3",
   close: "M6 6l12 12M18 6L6 18",
   expand: "M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6",

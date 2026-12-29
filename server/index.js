@@ -986,13 +986,13 @@ app.post('/api/remote/keep-playing',(q,r)=>{
 app.post('/api/remote/queue',async(q,r)=>{
  if(!remoteOnly(q,r))return;
  try{const action=q.body?.action,shuffle=action==='shuffle';
-  if(!q.body||Object.keys(q.body).some(k=>!['action','id','target'].includes(k))||!['play','remove','up','down','shuffle'].includes(action)||(shuffle?q.body.id!==undefined:typeof q.body.id!=='string'))throw Error('Choose a song in the queue');
+  if(!q.body||Object.keys(q.body).some(k=>!['action','id','target','shift'].includes(k))||!['play','remove','up','down','move','shuffle'].includes(action)||(shuffle?q.body.id!==undefined:typeof q.body.id!=='string')||(action==='move')!==(q.body.shift!==undefined))throw Error('Choose a song in the queue');
   // 3.30.4: moving songs and shuffling change the order for everyone, so they are for owner phones, like removing.
   if(action!=='play'&&!remote.owner(q))return r.status(403).json({error:'Only the owner\'s phone can do this.',code:'owner-only'});
   const view=phoneView();if(!view.queueEditable)throw Error('The queue can be changed with Music Assistant only.');
   if(!shuffle&&!view.playback.queue.some(t=>t.id===q.body.id))throw Error('Queue selection expired. Refresh the queue.');
   const target=q.body.target!==undefined?{target:q.body.target}:{};
-  await playbackEvent(shuffle?{type:'queue-shuffle',...target}:action==='up'||action==='down'?{type:'queue-move',id:q.body.id,shift:action==='up'?-1:1,...target}:{type:action==='play'?'queue-select':'queue-remove',id:q.body.id,...target});
+  await playbackEvent(shuffle?{type:'queue-shuffle',...target}:action==='move'||action==='up'||action==='down'?{type:'queue-move',id:q.body.id,shift:action==='move'?q.body.shift:action==='up'?-1:1,...target}:{type:action==='play'?'queue-select':'queue-remove',id:q.body.id,...target});
   debug.record('remote','queue-'+action,{accepted:true});r.json(phoneView());}
  catch(e){r.status(409).json({error:String(e.message).slice(0,180),state:phoneView()});}
 });

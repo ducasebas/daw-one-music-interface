@@ -2976,7 +2976,9 @@
   "The queue is already being shuffled.": "De wachtrij wordt al geshuffeld.",
   "Start the queue before changing its order.": "Start de wachtrij voordat je de volgorde verandert.",
   "The current song stays where it is.": "Het huidige nummer blijft waar het is.",
-  "Choose up or down": "Kies omhoog of omlaag",
   "This song cannot move further.": "Dit nummer kan niet verder.",
-  "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Wachtrij: wachtende nummers omhoog of omlaag zetten, en een betere shuffle die artiesten en albums verspreidt en net gehoorde nummers achteraan zet. Ook op telefoons van de eigenaar."
+  "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Wachtrij: wachtende nummers omhoog of omlaag zetten, en een betere shuffle die artiesten en albums verspreidt en net gehoorde nummers achteraan zet. Ook op telefoons van de eigenaar.",
+  "Choose where the song goes": "Kies waar het nummer heen gaat",
+  "Hold and drag to move {name}": "Vasthouden en slepen om {name} te verplaatsen",
+  "Gedeelde simulatorwachtrij": "Gedeelde simulatorwachtrij"
 }

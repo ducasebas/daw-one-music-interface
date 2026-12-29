@@ -54,3 +54,21 @@ test('3.28.5: mute lives in the pop-up and the footer says Muted',async({page})=
  await expect(popup(page)).toBeHidden({timeout:4000});
  await expect(footer(page).locator('.touch-volume-status')).toContainText('Muted');
 });
+test('3.30.5: dragging the pop-up slider keeps the thumb under the finger, also with gentle speakers',async({page})=>{
+ const token=(await(await page.request.get('/api/updates')).json()).controlToken,headers={'X-TuneBox-Control':token};
+ await setup(page,{volumePopupMs:8000,volumeDragLimit:100});
+ const p=await(await page.request.get('/api/preferences')).json(),before=p.speakers?.sensitivity;
+ const sensitivity=async value=>{const q=await(await page.request.get('/api/preferences')).json();await page.request.post('/api/preferences',{headers,data:{revision:q.revision,patch:{speakers:{...q.speakers,sensitivity:value}}}});};
+ await sensitivity('gentle');
+ try{
+ await footer(page).getByRole('button',{name:'Volume down'}).click();
+ const thumb=popup(page).locator('.touch-volume-track>i');await expect(thumb).toBeVisible();
+ const a=await thumb.boundingBox(),x=a.x+a.width/2,y=a.y+a.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();
+ for(const dx of [-40,-80,-121,-163]){
+  await page.mouse.move(x+dx,y,{steps:4});
+  const b=await thumb.boundingBox();expect(Math.abs(b.x+b.width/2-(x+dx))).toBeLessThan(3);
+ }
+ await page.mouse.up();
+ }finally{await sensitivity(before??'normal');}
+});
