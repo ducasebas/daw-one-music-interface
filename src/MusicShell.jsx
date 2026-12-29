@@ -347,7 +347,7 @@ export function MusicShell({
   // 3.28.7: Visual effects. Stopped during an update install, in screen rest and while asleep (installs must stay calm).
   const installBusy=['preparing','downloading','verifying','installing','restarting','checking-health','rolling-back'].includes(deviceUpdates?.info?.status);
   // 3.30.5: fetch what the next tap probably needs while the panel is idle (never during an install or rest).
-  const nextArt=playback.queue.slice(playback.index+1,playback.index+5).map(t=>t.artwork).join('\n');
+  const nextArt=playback.queue.slice(playback.index+1,playback.index+25).map(t=>t.artwork).join('\n');
   useEffect(()=>{if(!wall)return;preloadWhenIdle({busy:installBusy||sleeping||prefs.lowPower===true||prefs.presentationProfile==='pi3',artwork:nextArt?nextArt.split('\n'):[]});},[wall,installBusy,sleeping,prefs.lowPower,prefs.presentationProfile,nextArt]);
   const videoLabel=prefs.lowPower ? prefs.presentationProfile==='smooth'?"Video off · Smooth graphics":"Video uit · Pi 3 modus" : "Video Artwork";
   const [coverFlipped,setCoverFlipped]=useState(false),aboutKey=shown.mediaKey||shown.id;
@@ -415,7 +415,8 @@ export function MusicShell({
     }, "back");
   };
   async function command(event) {
-    if (lock.current) return;
+    if (lock.current) return false;
+    let ok=true;
     lock.current = true;
     // Skipping: keep showing this track with a loading state until the new one arrives (no flash back).
     if(['next','previous'].includes(event.type))setSkipHold(startSkipHold(current,Date.now()));
@@ -424,12 +425,24 @@ export function MusicShell({
     try {
       // 3.26: with Bluetooth as the source, play/pause/next/previous go to the connected device (AVRCP).
       if(bluetoothActive)await deviceUpdates.action('bluetooth-media',{action:event.type}).catch(e=>setMessage(e.message));
-      else await send(event);
+      else ok=await send(event)!==false;
     } finally {
       lock.current = false;
       setPending(false);setPendingAction(null);setPendingItem(null);
     }
+    return ok;
   }
+  // 3.30.5 (owner: "Ongedaan maken" after removing or moving a waiting song). A removal waits five seconds before it is
+  // sent, with the row already gone, so Undo needs nothing from Music Assistant; a move is undone by the reverse move.
+  const commandRef=useRef(command);commandRef.current=command;
+  const [queueUndo,setQueueUndo]=useState(null),undoState=useRef(null),undoTimer=useRef(null);
+  const flushUndo=useCallback(()=>{const u=undoState.current;clearTimeout(undoTimer.current);undoState.current=null;setQueueUndo(null);return u?.kind==='remove'?commandRef.current({type:'queue-remove',id:u.id}):Promise.resolve(true);},[]);
+  const offerUndo=useCallback(u=>{undoState.current=u;setQueueUndo(u);clearTimeout(undoTimer.current);undoTimer.current=setTimeout(flushUndo,5000);},[flushUndo]);
+  const removeLater=useCallback(async t=>{await flushUndo();offerUndo({kind:'remove',id:t.id,title:t.title});},[flushUndo,offerUndo]);
+  const undoQueue=()=>{const u=undoState.current;clearTimeout(undoTimer.current);undoState.current=null;setQueueUndo(null);if(u?.kind==='move')commandRef.current({type:'queue-move',id:u.id,shift:-u.shift});};
+  // Leaving the queue page sends a waiting removal at once.
+  useEffect(()=>{if(page!=='queue'&&undoState.current)flushUndo();},[page,flushUndo]);
+  useEffect(()=>()=>{if(undoState.current?.kind==='remove')commandRef.current({type:'queue-remove',id:undoState.current.id});clearTimeout(undoTimer.current);},[]);
   // 3.28.5 (owner, 7 December 2026): Keep playing left the footer; it is set in Settings → Playback, and the queue says when it added songs.
   const visualizerWorking=useRef(false),[visualizerPending,setVisualizerPending]=useState(false);
   async function toggleVisualizer(){
@@ -477,8 +490,10 @@ export function MusicShell({
         ? "Instellingen"
         : sections.find((s) => s[0] === page)?.[1];
   // 3.30.5: hold the grip (three lines) and drag to reorder the queue.
+  // 3.30.5: time left in the queue: the rest of this song plus every waiting song (songs being removed do not count).
+  const queueLeft=page==='queue'?Math.max(0,(current?.duration||0)-(playback.position||0))+playback.queue.slice(playback.index+1).reduce((sum,t)=>sum+(queueUndo?.kind==='remove'&&queueUndo.id===t.id?0:Number(t.duration)||0),0):0;
   const queueList=useRef(null),queueShown=wall?playback.queue:playback.queue.slice(offset,offset+3);
-  const queueDrag=useQueueDrag({items:queueShown,listRef:queueList,firstMovable:Math.max(0,playback.index+1-(wall?0:offset)),disabled:!control||pending||spotifyActive,onMove:(id,shift)=>command({type:'queue-move',id,shift})});
+  const queueDrag=useQueueDrag({items:queueShown,listRef:queueList,firstMovable:Math.max(0,playback.index+1-(wall?0:offset)),disabled:!control||pending||spotifyActive||queueUndo?.kind==='remove',onMove:async(id,shift)=>{await flushUndo();const ok=await command({type:'queue-move',id,shift});if(ok&&wall){const t=playback.queue.find(x=>x.id===id);offerUndo({kind:'move',id,shift,title:t?.title||''});}return ok;}});
   const cards = (list = tracks) => (
     <div className="m2-cards">
       {list.map((t, i) => (
@@ -832,7 +847,7 @@ export function MusicShell({
         ) : page === "queue" ? (
           <div className="m2-queue">
             <div className="m2-section-label">
-              {tr(playback.queue.length)}{tr(" nummers")}{tr(" ")}
+              {tr(playback.queue.length-(queueUndo?.kind==='remove'?1:0))}{tr(" nummers")}{queueLeft>=60&&<b className="m2-queue-left">{translateFormat('{time} left',{time:queueLeft>=3600?`${Math.floor(queueLeft/3600)} h ${Math.round(queueLeft%3600/60)} min`:`${Math.round(queueLeft/60)} min`})}</b>}{tr(" ")}
               <span>
                 {tr(simulated
                   ? "Gedeelde simulatorwachtrij"
@@ -845,7 +860,7 @@ export function MusicShell({
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list" ref={queueList}>
               {queueDrag.ordered.map((t, i) => (
-                <div className="m2-queue-row" data-queue-row {...((wall?i:offset+i)>playback.index&&!spotifyActive&&control&&!pending?queueDrag.row(i,t):{})} key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
+                <div className="m2-queue-row" data-removing={queueUndo?.kind==='remove'&&queueUndo.id===t.id||undefined} data-queue-row {...((wall?i:offset+i)>playback.index&&!spotifyActive&&control&&!pending?queueDrag.row(i,t):{})} key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
                   <span>
                     {tr(offset + i === playback.index
                       ? "▶"
@@ -869,13 +884,15 @@ export function MusicShell({
                       (wall?i:offset+i) === playback.index ||
                       pending
                     }
-                    onClick={() => command({ type: "queue-remove", id: t.id })}
+                    onClick={() => wall?removeLater(t):command({ type: "queue-remove", id: t.id })}
                   >
                     <Icon name="close" size={wall?26:16} />
                   </button>)}
                 </div>
               ))}
             </div>
+            {/* 3.30.5: Undo for a removed or moved song, a few seconds long. Below the list and sticky, so it never shifts the rows under a finger. */}
+            {queueUndo&&<div className="m2-queue-undo" role="status"><span>{translateFormat(queueUndo.kind==='remove'?'Removed {name}':'Moved {name}',{name:queueUndo.title})}</span><button onClick={undoQueue}><Icon name="undo" size={wall?24:16}/>{tr('Undo')}</button></div>}
             {!wall&&<div className="m2-pagination">
               <button
                 disabled={offset === 0}

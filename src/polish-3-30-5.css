@@ -27,3 +27,16 @@
 /* Smoother page changes: entrance animations of a new page wait on their first frame until that page is painted
    (data-page-settling is set for two frames by the shell), so the heavy first frame does not eat the start. */
 main.music2[data-page-settling] :is(.m2-content,.m2-content *){animation-play-state:paused!important}
+/* Queue: time left beside the count, a row being removed is gone at once, and the Undo strip. */
+.music2 .m2-queue-left{margin-left:6px;font-weight:450;color:var(--muted)}
+.music2 .m2-queue-left::before{content:"·";margin-right:8px}
+.music2 .m2-queue-row[data-removing]{display:none}
+.music2 .m2-queue-undo{position:sticky;bottom:8px;z-index:6;display:flex;align-items:center;gap:16px;margin:10px 0 0;box-shadow:0 10px 30px rgb(0 0 0/.45);padding:8px 8px 8px 20px;border:2px solid var(--accent);border-radius:var(--radius,14px);background:color-mix(in srgb,var(--accent) 12%,var(--surface,#1b2022))}
+.music2 .m2-queue-undo>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music2 .m2-queue-undo>button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border:0;border-radius:calc(var(--radius,14px) - 4px);background:var(--accent);color:var(--on-accent,#111);font:inherit;font-weight:650}
+main.music2[data-panel="wall-16-10"] .m2-queue-undo{font-size:21px;min-height:68px}
+main.music2[data-panel="wall-16-10"] .m2-queue-undo>button{min-height:56px;padding:0 24px}
+.music2[data-animations="on"] .m2-queue-undo{animation:tb-status-in 220ms cubic-bezier(.2,.8,.2,1) both}
+/* Covers that still have to arrive fade in calmly once loaded. */
+.real-artwork img[data-wait]{opacity:0}
+.music2[data-animations="on"] .real-artwork img:not(.artwork-fade-in){transition:opacity 260ms ease}

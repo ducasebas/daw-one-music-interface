@@ -25,6 +25,9 @@ export function Artwork({ src, alt = "", className = "", loading = false, back =
           key={shownSrc}
           className={fresh?"artwork-fade-in":undefined}
           onAnimationEnd={()=>setFresh(false)}
+          // 3.30.5: a cover that still has to arrive fades in once it is there, instead of popping in piece by piece.
+          ref={img=>{if(img&&!img.complete&&!img.dataset.wait)img.dataset.wait='';}}
+          onLoad={e=>{e.currentTarget.removeAttribute('data-wait');}}
           src={shownSrc}
           alt={tr(alt)}
           decoding="async"

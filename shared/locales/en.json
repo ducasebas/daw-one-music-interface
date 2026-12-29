@@ -2980,5 +2980,10 @@
   "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.": "Queue: move waiting songs up or down, and a better shuffle that spreads artists and albums and puts songs you just heard last. Also on owner phones.",
   "Choose where the song goes": "Choose where the song goes",
   "Hold and drag to move {name}": "Hold and drag to move {name}",
-  "Gedeelde simulatorwachtrij": "Shared simulator queue"
+  "Gedeelde simulatorwachtrij": "Shared simulator queue",
+  "{time} left": "{time} left",
+  "Removed {name}": "Removed {name}",
+  "Moved {name}": "Moved {name}",
+  "Undo": "Undo",
+  "Queue: hold the three lines (or a row) and drag a song to its place, with Undo after removing or moving, and the time left. The volume slider follows your finger exactly, text is larger and better aligned, and pages open more smoothly because TuneBox prepares them while idle.": "Queue: hold the three lines (or a row) and drag a song to its place, with Undo after removing or moving, and the time left. The volume slider follows your finger exactly, text is larger and better aligned, and pages open more smoothly because TuneBox prepares them while idle."
 }

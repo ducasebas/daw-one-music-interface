@@ -2,9 +2,13 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.30.5 LIKES — approved
+
+Candidate `2026.12.29-likes.7`, cache 135, based on published 3.30.4 (main `dc1f3f8`). Light path. Queue reordering by holding a three-line grip or a row and dragging (Music Assistant `move_item` with any shift), Undo after removing or moving, the time left in the queue; the volume slider follows the finger exactly; larger and better aligned text; page entrances that wait for the first painted frame; idle preloading of Settings code and queue covers (never during an install, rest or low power). Asked "Welke wil je erbij, en mag ik daarna 3.30.5 klaarzetten en pushen?", the owner answered "Ja alle drie toevoegen, daarna klaarzetten en pushen" on 29 December 2026 (Undo, time left, cover preloading). This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-5.md).
+
 ## GUI 3.30.4 LIKES — published
 
-Candidate `2026.12.27-likes.6`, cache 134, based on published 3.30.3 (main `f38ca2c`). Light path. Waiting songs move up or down, and a balanced shuffle writes its order through Music Assistant, on TuneBox and owner phones. Asked "Zal ik dit klaarzetten als update 3.30.4 en pushen?", the owner answered "Ja, zet 3.30.4 klaar en push maar" on 27 December 2026. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-4.md). PR #88, main `dc1f3f8`; published 27 December 2026 (Verify `52113568902`, Publish `52114303484`). Two CI fixes within scope: a queue test selector and the shuffle placed in the page row on the 1280×400 screen. Installation not yet confirmed.
+Candidate `2026.12.27-likes.6`, cache 134, based on published 3.30.3 (main `f38ca2c`). Light path. Waiting songs move up or down, and a balanced shuffle writes its order through Music Assistant, on TuneBox and owner phones. Asked "Zal ik dit klaarzetten als update 3.30.4 en pushen?", the owner answered "Ja, zet 3.30.4 klaar en push maar" on 27 December 2026. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-4.md). PR #88, main `dc1f3f8`; published 27 December 2026 (Verify `52113568902`, Publish `52114303484`). Two CI fixes within scope: a queue test selector and the shuffle placed in the page row on the 1280×400 screen. On 29 December 2026 the owner reported it installed and working ("Geïnstalleerd, werkt"), asking for dragging instead of arrows, larger and better aligned text, an exact volume slider and smoother animations (3.30.5).
 
 ## GUI 3.30.3 LIKES — published
 
