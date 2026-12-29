@@ -76,6 +76,12 @@ export function remoteAddress(interfaces=networkInterfaces()){
 }
 
 const text=(v,max=120)=>typeof v==='string'?v.slice(0,max):'';
+// 3.30.5: seconds of music left: the rest of this song plus every waiting song.
+function queueLeft(p,bluetooth){
+ if(bluetooth||!Array.isArray(p.queue))return 0;
+ const i=p.index||0,current=p.queue[i],seconds=t=>Number.isFinite(Number(t?.duration))&&Number(t.duration)>0?Number(t.duration):0;
+ return Math.round(Math.max(0,seconds(current)-(Number(p.position)||0))+p.queue.slice(i+1).reduce((sum,t)=>sum+seconds(t),0));
+}
 function remoteQueue(p,bluetooth){
  if(bluetooth||!Array.isArray(p.queue))return [];
  return p.queue.slice((p.index||0)+1,(p.index||0)+1+remoteQueueLength).filter(t=>typeof t?.title==='string').map(t=>({...(typeof t.id==='string'&&t.id.length<=200?{id:t.id}:{}),title:text(t.title),artist:text(t.artist),...(typeof t.artwork==='string'&&t.artwork.startsWith('/api/artwork/')?{artwork:t.artwork}:{})}));
@@ -134,7 +140,7 @@ export function remoteView(snapshot,{notifications=[],rooms=null}={}){
    // GUI 3.11: the same calm presentation as the wall: what plays next and the source quality.
    next:remoteNext(p,bluetooth),quality:bluetooth?null:sourceQuality(p.sourceFormat),
    seekable:!bluetooth&&(p.capabilities||[]).includes('seek')&&Number.isFinite(track?.duration)&&track.duration>0&&snapshot?.preferences?.prefs?.seekEnabled!==false,
-   queue:remoteQueue(p,bluetooth),upcoming:bluetooth?0:Number.isInteger(p.upcoming)?p.upcoming:Math.max(0,(Array.isArray(p.queue)?p.queue.length:0)-1-(p.index||0)),
+   queue:remoteQueue(p,bluetooth),queueLeft:queueLeft(p,bluetooth),upcoming:bluetooth?0:Number.isInteger(p.upcoming)?p.upcoming:Math.max(0,(Array.isArray(p.queue)?p.queue.length:0)-1-(p.index||0)),
    radio:p.radio===true,genre:Array.isArray(track?.genres)?track.genres.filter(g=>typeof g==='string').slice(0,3).map(g=>g.slice(0,40)):[]},
   // Start track radio from the current song: Music Assistant only, never for Bluetooth or Spotify.
   radioAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth&&listeningSource(snapshot)!=='spotify'&&typeof track?.mediaKey==='string'&&track.mediaKey.length>0,

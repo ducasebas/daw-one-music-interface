@@ -163,7 +163,8 @@ export function TouchVolume({
         aria-disabled={disabled}
         tabIndex={disabled ? -1 : 0}
         style={{
-          "--touch-volume-progress": `${max ? (clipped / max) * 100 : 0}%`,
+          // 3.30.5: while a finger drags, the thumb keeps its exact place; a re-render must not snap it to a whole percent.
+          "--touch-volume-progress": `${max ? ((gesture.current?.changed && mode !== "circular" ? Math.max(0, Math.min(max, gesture.current.value)) : clipped) / max) * 100 : 0}%`,
           "--touch-volume-angle": `${max ? (clipped / max) * 270 - 135 : -135}deg`,
         }}
         onPointerDown={(e) => {
@@ -172,7 +173,10 @@ export function TouchVolume({
           const rect = e.currentTarget.getBoundingClientRect(),
             angle = knobAngle(e.clientX, e.clientY, rect);
           const scale = rect.width / e.currentTarget.offsetWidth;
-          const inset = 12 * scale;
+          // 3.30.5: measure the real track (its inset differs per place: 12, 18 or 28 px), so the thumb stays under the finger.
+          const track = e.currentTarget.querySelector('.touch-volume-track')?.getBoundingClientRect();
+          const inset = mode === "vertical" || !track?.width ? 12 * scale : Math.max(0, track.left - rect.left);
+          const span = mode === "vertical" || !track?.width ? null : track.width;
           const centerDrag =
             mode === "circular" &&
             Math.hypot(
@@ -185,7 +189,7 @@ export function TouchVolume({
           cancelFade();
           const along = mode === "vertical"
             ? (rect.bottom - inset - e.clientY) / Math.max(1, rect.height - 2 * inset)
-            : (e.clientX - rect.left - inset) / Math.max(1, rect.width - 2 * inset);
+            : (e.clientX - rect.left - inset) / Math.max(1, span ?? rect.width - 2 * inset);
           const tapValue = mode === "circular" ? v : clampVolume(Math.max(0, Math.min(1, along)) * max, max);
           const direction = Math.abs(tapValue - v) < Math.max(2, max * 0.03) ? 0 : Math.sign(tapValue - v);
           gesture.current = {
@@ -194,6 +198,7 @@ export function TouchVolume({
             centerDrag,
             scale,
             inset,
+            span,
             startY: e.clientY,
             startX: e.clientX,
             startValue: v,
@@ -201,7 +206,8 @@ export function TouchVolume({
             angle,
             value: v,
             changed: false,
-            gain: sensitivity==='gentle'?.5:1,
+            // A straight slider stays under the finger (3.30.5); only the knob and vertical modes may be gentle.
+            gain: sensitivity==='gentle'&&mode!=='linear'?.5:1,
             sentAt: 0,
             tapValue,
             direction,
@@ -240,7 +246,7 @@ export function TouchVolume({
               ? rotateVolume(g.value, g.angle, a, max, g.gain)
               : mode === "vertical"
                 ? Math.max(0,Math.min(max,g.startValue+(g.startY-e.clientY)/Math.max(1,g.rect.height-2*g.inset)*max*g.gain))
-                : Math.max(0,Math.min(max,g.startValue+(e.clientX-g.startX)/Math.max(1,g.rect.width-2*g.inset)*max*g.gain));
+                : Math.max(0,Math.min(max,g.startValue+(e.clientX-g.startX)/Math.max(1,g.span??g.rect.width-2*g.inset)*max*g.gain));
           if (g.value > ceiling(g.startValue)) { g.value = ceiling(g.startValue); if (!g.capped) { g.capped = true; noteCap(); } }
           g.angle = a;
           g.changed = true;

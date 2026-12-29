@@ -1,4 +1,4 @@
-import { balancedOrder } from "./queue-order.js";
+import { balancedOrder, validShift } from "./queue-order.js";
 import {
   bootSettings,
   initialBootInputs,
@@ -173,7 +173,7 @@ export class DeviceRuntime {
     if (e.type === "queue-move") {
       const index = this.playback.queue.findIndex((t) => t.id === e.id), to = index + e.shift;
       if (index < 0) throw Error("Track unavailable");
-      if (![-1, 1].includes(e.shift) || index <= this.playback.index || to <= this.playback.index || to >= this.playback.queue.length) throw Error("This song cannot move further.");
+      if (!validShift(e.shift) || index <= this.playback.index || to <= this.playback.index || to >= this.playback.queue.length) throw Error("This song cannot move further.");
       const queue = [...this.playback.queue];queue.splice(to, 0, queue.splice(index, 1)[0]);
       this.playback = { ...this.playback, queue };
     }

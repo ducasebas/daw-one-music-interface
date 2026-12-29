@@ -49,7 +49,7 @@ test('3.30.4: moving a waiting song uses Music Assistant move_item, never the cu
  await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q5',shift:-1}),/already on its way|current/);
  await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q9',shift:1}),/already last/);
  await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q4',shift:1}),/current song/);
- await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q6',shift:2}),/up or down/);
+ await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q6',shift:0}),/where the song goes/);await s.arrangeQueue({type:'queue-move',id:'q6',shift:3});assert.deepEqual(calls.at(-1),['player_queues/move_item',{queue_id:'pi',queue_item_id:'q6',pos_shift:3}]);await assert.rejects(s.arrangeQueue({type:'queue-move',id:'q6',shift:4}),/already last/);
  const b=service({buffer:5});await assert.rejects(b.s.arrangeQueue({type:'queue-move',id:'q6',shift:-1}),/on its way/);
 });
 test('3.30.4: the shuffle reads the waiting songs after the buffered one and only moves existing items',async()=>{

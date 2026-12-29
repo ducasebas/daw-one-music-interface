@@ -65,5 +65,5 @@ export function frontMoves(ids,front){
  return moves;
 }
 
-/** One step up or down for the wall and the phone. */
-export const queueShifts=new Set([-1,1]);
+/** 3.30.5: a move by dragging, any number of places up (negative) or down; at most the read window. */
+export const validShift=n=>Number.isInteger(n)&&n!==0&&Math.abs(n)<=shuffleRead;

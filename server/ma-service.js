@@ -1,4 +1,4 @@
-import {balancedOrder,frontMoves,queueShifts,shuffleRead,shuffleWindow} from '../shared/queue-order.js';
+import {balancedOrder,frontMoves,validShift,shuffleRead,shuffleWindow} from '../shared/queue-order.js';
 import {trackGenres} from '../shared/automatic-dsp.js';
 import { mediaImage } from "../shared/media.js";
 import { EventEmitter } from "node:events";
@@ -360,10 +360,10 @@ export class LiveMusicService extends EventEmitter {
     if(event.type==='queue-move'){
       const list=this.playback.queue,j=list.findIndex(t=>t.id===event.id);
       if(typeof event.id!=='string'||j<0)throw Error('Queue selection expired. Refresh the queue.');
-      if(!queueShifts.has(event.shift))throw Error('Choose up or down');
-      if(j<=fixed||event.shift<0&&j-1<=fixed)throw Error(j===0?'The current song stays where it is.':'This song is already on its way. It keeps its place.');
+      if(!validShift(event.shift))throw Error('Choose where the song goes');
+      if(j<=fixed||j+event.shift<=fixed)throw Error(j===0?'The current song stays where it is.':'This song is already on its way. It keeps its place.');
       const last=Number.isInteger(this.playback.upcoming)?this.playback.upcoming:list.length-1;
-      if(event.shift>0&&j>=last)throw Error('This song is already last.');
+      if(j+event.shift>last)throw Error('This song is already last.');
       await this.transport.command('player_queues/move_item',{queue_id:this.queueId,queue_item_id:event.id,pos_shift:event.shift});
       await this.refresh();return;
     }

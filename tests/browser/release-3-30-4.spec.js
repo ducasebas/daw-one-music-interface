@@ -14,12 +14,24 @@ test.describe('wall panel',()=>{
   await page.goto(url);await expect(page.locator('.m2-player .m2-play')).toBeVisible();
   await page.getByRole('navigation',{name:'Music navigation'}).getByRole('button',{name:'Queue',exact:true}).click();
   const rows=page.locator('.m2-queue-row');await expect(rows.first()).toHaveAttribute('data-current','true');
-  await expect(rows.first().getByRole('button',{name:/^Move .* (up|down)$/})).toHaveCount(0);
-  await expect(rows.nth(1).getByRole('button',{name:/ up$/})).toBeDisabled();
-  const title=async i=>(await rows.nth(i).locator('strong').textContent()).trim();
+  // 3.30.5: a grip of three lines; hold it and drag. The playing song has none.
+  await expect(rows.first().getByRole('button',{name:/^Hold and drag/})).toHaveCount(0);
+  const title=async i=>(await rows.nth(i).locator('strong').first().textContent()).trim();
   const second=await title(2);
-  await rows.nth(2).getByRole('button',{name:/ up$/}).click();
+  const drag=async(from,toY)=>{const g=await rows.nth(from).getByRole('button',{name:/^Hold and drag/}).boundingBox();await page.mouse.move(g.x+g.width/2,g.y+g.height/2);await page.mouse.down();await page.waitForTimeout(250);await page.mouse.move(g.x+g.width/2,toY,{steps:8});};
+  await drag(2,(await rows.nth(1).boundingBox()).y+8);
+  await expect(rows.nth(2)).toHaveAttribute('data-dragging','');
+  await page.mouse.up();
   await expect.poll(()=>title(1)).toBe(second);
+  // Above the playing song is not possible.
+  await drag(1,(await rows.nth(0).boundingBox()).y-20);await page.mouse.up();
+  await page.waitForTimeout(400);expect(await title(1)).toBe(second);
+  // 3.30.5: a long press anywhere on a waiting row lifts it too; a quick tap does not.
+  const third=await title(2),rb=await rows.nth(2).boundingBox(),r1=await rows.nth(1).boundingBox();
+  await page.mouse.move(rb.x+300,rb.y+rb.height/2);await page.mouse.down();await page.waitForTimeout(600);
+  await expect(rows.nth(2)).toHaveAttribute('data-dragging','');
+  await page.mouse.move(rb.x+300,r1.y+8,{steps:8});await page.mouse.up();
+  await expect.poll(()=>title(1)).toBe(third);
   const before=await page.locator('.m2-queue-row strong').allTextContents();
   await page.getByRole('button',{name:'Shuffle the queue'}).click();
   await expect.poll(async()=>(await page.locator('.m2-queue-row strong').allTextContents()).slice().sort().join('|')).toBe(before.slice().sort().join('|'));
@@ -44,18 +56,18 @@ async function phone(browser,role){
 }
 test('an owner phone moves waiting songs and shuffles the queue',async({browser})=>{
  const {page,calls,ctx}=await phone(browser,'owner');
- await expect(page.getByRole('button',{name:'Move up: Two'})).toBeDisabled();
- await page.getByRole('button',{name:'Move down: Two'}).click();
- await expect(page.getByRole('button',{name:'Move down: Four'})).toBeDisabled();
+ const grip=await page.getByRole('button',{name:'Hold and drag to move: Two'}).boundingBox(),four=await page.locator('.remote-queue-list li').nth(2).boundingBox();
+ await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.waitForTimeout(250);
+ await page.mouse.move(grip.x+grip.width/2,four.y+four.height-6,{steps:8});await page.mouse.up();
  await page.getByRole('button',{name:'Shuffle the queue'}).click();
- await expect.poll(()=>calls).toEqual([{action:'down',id:'q2',target},{action:'shuffle',target}]);
+ await expect.poll(()=>calls).toEqual([{action:'move',id:'q2',shift:2,target},{action:'shuffle',target}]);
  await expect(page.getByText('Shuffled: artists and albums are spread out, songs you just heard come last.')).toBeVisible();
  await ctx.close();
 });
 test('a guest phone sees moving and shuffling greyed',async({browser})=>{
  const {page,ctx}=await phone(browser,'guest');
  await expect(page.getByRole('button',{name:'Shuffle the queue'})).toBeDisabled();
- await expect(page.getByRole('button',{name:'Move down: Two'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Hold and drag to move: Two'})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Play this song: Two'})).toBeEnabled();
  await ctx.close();
 });

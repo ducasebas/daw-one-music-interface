@@ -1,12 +1,18 @@
 /* 3.30.4: move waiting songs up or down, and a balanced shuffle of the queue. */
-main.music2[data-panel="wall-16-10"] .m2-queue-row{grid-template-columns:44px minmax(0,1fr) 90px 128px 60px}
-.music2 .m2-queue-move{display:inline-flex;gap:8px;align-items:center;justify-content:flex-end;min-width:0}
-.music2 .m2-queue-move:empty{display:block}
-.music2 .m2-queue-move>button{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:14px;border:1px solid var(--divider,#ffffff22);background:transparent;color:inherit}
-main.music2[data-panel="wall-16-10"] .m2-queue-move>button{width:56px;height:56px}
-.music2 .m2-queue-move>button:disabled{opacity:.28}
-.music2 .m2-queue-move>button[aria-busy=true]{opacity:.6}
+/* 3.30.5: a grip of three lines replaces the arrows; hold it and drag the song to its place. */
+.music2 .m2-queue-grip{display:inline-grid;place-items:center;width:40px;height:32px;padding:0;border:0;background:transparent;color:var(--muted,inherit);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+main.music2[data-panel="wall-16-10"] .m2-queue-grip{width:72px;height:72px}
+.music2 span.m2-queue-grip{display:block}
+.music2 .m2-queue-grip:disabled{opacity:.3}
+.music2 .m2-queue-row{position:relative;transition:transform 170ms cubic-bezier(.2,.8,.2,1)}
+.music2 .m2-queue-row[data-dragging]{z-index:5;transition:none;background:var(--surface,#1b2022);box-shadow:0 14px 36px rgb(0 0 0/.45);border-radius:var(--radius,12px);will-change:transform}
+.music2 .m2-queue-row[data-dragging],.music2 .m2-queue-row[data-shifted]{animation:none!important}
+.music2 .m2-queue-row[data-dragging] .m2-queue-grip{color:var(--accent);cursor:grabbing}
+:root[data-queue-dragging],:root[data-queue-dragging] *{-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion: reduce){.music2 .m2-queue-row{transition:none}}
+main.music2[data-panel="wall-16-10"] .m2-queue-row{grid-template-columns:44px minmax(0,1fr) 90px 72px 60px}
 .music2 .m2-queue-shuffle{display:inline-flex;align-items:center;gap:12px;margin:4px 0 12px;padding:0 22px;min-height:56px;border-radius:28px;border:1px solid var(--divider,#ffffff22);background:transparent;color:inherit;font:inherit;font-weight:600}
 main.music2[data-panel="wall-16-10"] .m2-queue-shuffle{min-height:68px;font-size:22px;padding:0 28px}
 .music2 .m2-queue-shuffle:disabled{opacity:.4}
 .music2 .m2-queue-shuffle[aria-busy=true]{opacity:.7}
+.music2 .m2-queue-row{-webkit-touch-callout:none}

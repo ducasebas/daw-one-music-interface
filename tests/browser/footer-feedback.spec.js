@@ -39,7 +39,10 @@ for(const action of ['queue-select','queue-remove'])test(`${action} marks only t
  await page.route('**/api/event',async route=>{await held;await route.fulfill({status:409,json:{error:'Queue changed. Choose a track again.'}});});
  try{
   const rows=page.locator('.m2-queue-row'),row=rows.nth(1),button=row.locator(action==='queue-select'?':scope>button:first-of-type':':scope>button:last-child');
-  await button.click();await expect(button).toHaveAttribute('aria-busy','true');await expect(button).toBeDisabled();
+  await button.click();
+  // 3.30.5: on the wall a removal first offers Undo for five seconds, with the row hidden; then it is sent.
+  if(action==='queue-remove'){await expect(page.getByRole('button',{name:'Undo'})).toBeVisible();await expect(row).toBeHidden();await expect(page.getByRole('button',{name:'Undo'})).toHaveCount(0,{timeout:8000});await expect(row).toBeVisible();}
+  await expect(button).toHaveAttribute('aria-busy','true');await expect(button).toBeDisabled();
   await expect(page.locator('.m2-queue-row>button[aria-busy=true]')).toHaveCount(1);
   expect(await button.evaluate(n=>getComputedStyle(n,'::after').content)).toBe('""');
   release();await expect(button).toHaveAttribute('aria-busy','false');await expect(button).toBeEnabled();
