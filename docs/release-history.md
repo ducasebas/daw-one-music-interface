@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.5 LIKES — approved
+## GUI 3.30.5 LIKES — published
 
-Candidate `2026.12.29-likes.7`, cache 135, based on published 3.30.4 (main `dc1f3f8`). Light path. Queue reordering by holding a three-line grip or a row and dragging (Music Assistant `move_item` with any shift), Undo after removing or moving, the time left in the queue; the volume slider follows the finger exactly; larger and better aligned text; page entrances that wait for the first painted frame; idle preloading of Settings code and queue covers (never during an install, rest or low power). Asked "Welke wil je erbij, en mag ik daarna 3.30.5 klaarzetten en pushen?", the owner answered "Ja alle drie toevoegen, daarna klaarzetten en pushen" on 29 December 2026 (Undo, time left, cover preloading). This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-5.md). PR #89. One CI fix within scope: the phone queue hid songs without an id.
+Candidate `2026.12.29-likes.7`, cache 135, based on published 3.30.4 (main `dc1f3f8`). Light path. Queue reordering by holding a three-line grip or a row and dragging (Music Assistant `move_item` with any shift), Undo after removing or moving, the time left in the queue; the volume slider follows the finger exactly; larger and better aligned text; page entrances that wait for the first painted frame; idle preloading of Settings code and queue covers (never during an install, rest or low power). Asked "Welke wil je erbij, en mag ik daarna 3.30.5 klaarzetten en pushen?", the owner answered "Ja alle drie toevoegen, daarna klaarzetten en pushen" on 29 December 2026 (Undo, time left, cover preloading). This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-5.md). PR #89, main `e87e92e`; published 29 December 2026 (Verify `52586511522`, Publish `52587663565`). One CI fix within scope: the phone queue hid songs without an id. Installation not yet confirmed.
 
 ## GUI 3.30.4 LIKES — published
 
