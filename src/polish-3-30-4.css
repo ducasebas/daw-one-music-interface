@@ -1,6 +1,6 @@
 /* 3.30.4: move waiting songs up or down, and a balanced shuffle of the queue. */
 /* 3.30.5: a grip of three lines replaces the arrows; hold it and drag the song to its place. */
-.music2 .m2-queue-grip{display:inline-grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:transparent;color:var(--muted,inherit);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.music2 .m2-queue-grip{display:inline-grid;place-items:center;width:40px;height:32px;padding:0;border:0;background:transparent;color:var(--muted,inherit);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 main.music2[data-panel="wall-16-10"] .m2-queue-grip{width:72px;height:72px}
 .music2 span.m2-queue-grip{display:block}
 .music2 .m2-queue-grip:disabled{opacity:.3}
@@ -15,3 +15,4 @@ main.music2[data-panel="wall-16-10"] .m2-queue-row{grid-template-columns:44px mi
 main.music2[data-panel="wall-16-10"] .m2-queue-shuffle{min-height:68px;font-size:22px;padding:0 28px}
 .music2 .m2-queue-shuffle:disabled{opacity:.4}
 .music2 .m2-queue-shuffle[aria-busy=true]{opacity:.7}
+.music2 .m2-queue-row{-webkit-touch-callout:none}

@@ -26,6 +26,12 @@ test.describe('wall panel',()=>{
   // Above the playing song is not possible.
   await drag(1,(await rows.nth(0).boundingBox()).y-20);await page.mouse.up();
   await page.waitForTimeout(400);expect(await title(1)).toBe(second);
+  // 3.30.5: a long press anywhere on a waiting row lifts it too; a quick tap does not.
+  const third=await title(2),rb=await rows.nth(2).boundingBox(),r1=await rows.nth(1).boundingBox();
+  await page.mouse.move(rb.x+300,rb.y+rb.height/2);await page.mouse.down();await page.waitForTimeout(600);
+  await expect(rows.nth(2)).toHaveAttribute('data-dragging','');
+  await page.mouse.move(rb.x+300,r1.y+8,{steps:8});await page.mouse.up();
+  await expect.poll(()=>title(1)).toBe(third);
   const before=await page.locator('.m2-queue-row strong').allTextContents();
   await page.getByRole('button',{name:'Shuffle the queue'}).click();
   await expect.poll(async()=>(await page.locator('.m2-queue-row strong').allTextContents()).slice().sort().join('|')).toBe(before.slice().sort().join('|'));

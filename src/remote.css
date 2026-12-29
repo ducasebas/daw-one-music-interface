@@ -231,3 +231,4 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 .remote-queue-list li{grid-template-columns:52px minmax(0,1fr) auto auto}
 @media (prefers-reduced-motion: reduce){.remote-queue-list li{transition:none}}
 .remote-queue-list li[data-dragging],.remote-queue-list li[data-shifted]{animation:none!important}
+.remote-queue-list li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

@@ -7,7 +7,7 @@
  * low-power profile, and a job only starts when the browser reports at least 12 ms of free time.
  */
 const modules=[
- ()=>import('./SettingsPages.jsx'),
+ ()=>import('./DeferredPanels.jsx').then(m=>m.SettingsPages.preload()),
  ()=>import('./SourceSetup.jsx'),
  ()=>import('./SetupJourneys.jsx'),
 ];

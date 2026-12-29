@@ -8,7 +8,9 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
  * release the new order shows at once (optimistic) and `onMove(id, shift)` asks Music Assistant for the same move; when
  * the queue arrives from the player, its order wins again.
  */
-const liftMs=180,startPx=6,edge=72;
+const liftMs=180,startPx=6,edge=72,holdMs=450,holdSlop=10;
+const noScroll=e=>{if(e.cancelable)e.preventDefault();};
+const eatClick=e=>{e.preventDefault();e.stopPropagation();};
 function scroller(node){
  for(let n=node?.parentElement;n;n=n.parentElement){const s=getComputedStyle(n);if(/(auto|scroll)/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+1)return n;}
  return document.scrollingElement||document.documentElement;
@@ -29,6 +31,9 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   const d=drag.current;if(!d||d.pointer!==e.pointerId)return;drag.current=null;
   clearTimeout(d.timer);cancelAnimationFrame(d.frame);
   try{d.grip.releasePointerCapture(d.pointer);}catch{}
+  document.removeEventListener('touchmove',noScroll);
+  // After a long-press drag the row's own tap (play) must not fire.
+  if(d.lifted&&d.hold){document.addEventListener('click',eatClick,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eatClick,{capture:true}),400);}
   document.documentElement.removeAttribute('data-queue-dragging');
   if(!d.lifted||cancel||d.target===d.index){clear(true);return;}
   const ids=ordered.map(i=>i.id),[id]=ids.splice(d.index,1);ids.splice(d.target,0,id);
@@ -59,6 +64,7 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   d.centers=d.rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2;});
   d.row=d.rows[d.index];d.height=d.row.getBoundingClientRect().height;
   d.row.setAttribute('data-dragging','');document.documentElement.setAttribute('data-queue-dragging','');
+  if(d.hold){try{d.grip.setPointerCapture(d.pointer);}catch{}document.addEventListener('touchmove',noScroll,{passive:false});}
   navigator.vibrate?.(8);update();d.frame=requestAnimationFrame(tick);
  };
  /** Props for the grip of the row at `index` (in the shown order). */
@@ -78,6 +84,20 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   onLostPointerCapture:e=>stop(e,true),
   onClick:e=>e.stopPropagation(),
  });
- useEffect(()=>()=>{const d=drag.current;if(d){clearTimeout(d.timer);cancelAnimationFrame(d.frame);document.documentElement.removeAttribute('data-queue-dragging');}},[]);
- return {ordered,grip,dragging:()=>!!drag.current?.lifted};
+ /** 3.30.5: a long press anywhere on a waiting row lifts it too; moving before that scrolls as usual. */
+ const row=(index,item)=>({
+  onPointerDown:e=>{
+   if(disabled||drag.current||index<firstMovable||!e.isPrimary||e.button!==0||e.target.closest('[data-queue-grip],[data-no-hold]'))return;
+   const scroll=scroller(listRef.current);
+   drag.current={pointer:e.pointerId,id:item.id,index,target:index,min:firstMovable,grip:e.currentTarget,startY:e.clientY,startX:e.clientX,y:e.clientY,scroll,scrollStart:scroll.scrollTop,lifted:false,hold:true};
+   drag.current.timer=setTimeout(lift,holdMs);
+  },
+  onPointerMove:e=>{const d=drag.current;if(!d?.hold||d.pointer!==e.pointerId)return;d.y=e.clientY;if(!d.lifted){if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>holdSlop){clearTimeout(d.timer);drag.current=null;}return;}update();},
+  onPointerUp:e=>{if(drag.current?.hold)stop(e,false);},
+  onPointerCancel:e=>{if(drag.current?.hold)stop(e,true);},
+  onLostPointerCapture:e=>{if(drag.current?.hold&&drag.current.lifted)stop(e,true);},
+  onContextMenu:e=>{if(drag.current?.hold)e.preventDefault();},
+ });
+ useEffect(()=>()=>{const d=drag.current;if(d){clearTimeout(d.timer);cancelAnimationFrame(d.frame);document.documentElement.removeAttribute('data-queue-dragging');document.removeEventListener('touchmove',noScroll);}},[]);
+ return {ordered,grip,row,dragging:()=>!!drag.current?.lifted};
 }

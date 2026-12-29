@@ -845,7 +845,7 @@ export function MusicShell({
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list" ref={queueList}>
               {queueDrag.ordered.map((t, i) => (
-                <div className="m2-queue-row" data-queue-row key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
+                <div className="m2-queue-row" data-queue-row {...((wall?i:offset+i)>playback.index&&!spotifyActive&&control&&!pending?queueDrag.row(i,t):{})} key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
                   <span>
                     {tr(offset + i === playback.index
                       ? "▶"
@@ -862,7 +862,7 @@ export function MusicShell({
                   {/* 3.30.5: a grip of three lines; hold it and drag the song to its new place. */}
                   {!spotifyActive&&((wall?i:offset+i)<=playback.index?<span className="m2-queue-grip" aria-hidden="true"/>:<button className="m2-queue-grip" aria-label={translateFormat('Hold and drag to move {name}',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending} {...queueDrag.grip(i,t)}><Icon name="grip" size={wall?30:18}/></button>)}
                   {!spotifyActive&&((wall?i:offset+i)===playback.index?<span className="m2-queue-remove-spacer" aria-hidden="true"/>:<button
-                    aria-label={translateFormat('Remove {name}',{name:t.title})}
+                    data-no-hold aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}
                     disabled={
                       !control ||
