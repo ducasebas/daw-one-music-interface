@@ -90,6 +90,8 @@ export function normalizeMusic(
     radio: activeQueue && Array.isArray(queue.radio_source) ? queue.radio_source.length > 0 : null,
     // 3.22: how many songs follow the current one in the whole queue (the list above is only a window).
     upcoming: activeQueue && Number.isInteger(queue.items) && queue.items >= 0 ? Math.max(0, queue.items - (Number.isInteger(queue.current_index) ? queue.current_index + 1 : 1)) : null,
+    // 3.30.6: waiting songs Music Assistant already sends to the speaker; they keep their place, so no grip is shown.
+    locked: activeQueue && Number.isInteger(queue.index_in_buffer) && Number.isInteger(queue.current_index) ? Math.max(0, Math.min(3, queue.index_in_buffer - queue.current_index)) : 0,
     // 3.21: the song or artist the track radio started from, for the "Track radio" label.
     radioSeed: activeQueue && Array.isArray(queue.radio_source) && typeof queue.radio_source[0]?.name === "string" ? queue.radio_source[0].name.slice(0, 120) : null,
     source: "music-assistant",
