@@ -493,7 +493,10 @@ export function MusicShell({
   // 3.30.5: time left in the queue: the rest of this song plus every waiting song (songs being removed do not count).
   const queueLeft=page==='queue'?Math.max(0,(current?.duration||0)-(playback.position||0))+playback.queue.slice(playback.index+1).reduce((sum,t)=>sum+(queueUndo?.kind==='remove'&&queueUndo.id===t.id?0:Number(t.duration)||0),0):0;
   const queueList=useRef(null),queueShown=wall?playback.queue:playback.queue.slice(offset,offset+3);
-  const queueDrag=useQueueDrag({items:queueShown,listRef:queueList,firstMovable:Math.max(0,playback.index+1-(wall?0:offset)),disabled:!control||pending||spotifyActive||queueUndo?.kind==='remove',onMove:async(id,shift)=>{await flushUndo();const ok=await command({type:'queue-move',id,shift});if(ok&&wall){const t=playback.queue.find(x=>x.id===id);offerUndo({kind:'move',id,shift,title:t?.title||''});}return ok;}});
+  // 3.30.6: songs Music Assistant already sends to the speaker keep their place (the server refuses to move them), so
+  // they get no grip and nothing can be dropped above them.
+  const queueFixed=playback.index+(Number.isInteger(playback.locked)?playback.locked:0);
+  const queueDrag=useQueueDrag({items:queueShown,listRef:queueList,firstMovable:Math.max(0,queueFixed+1-(wall?0:offset)),disabled:!control||pending||spotifyActive||queueUndo?.kind==='remove',onMove:async(id,shift)=>{await flushUndo();const ok=await command({type:'queue-move',id,shift});if(ok&&wall){const t=playback.queue.find(x=>x.id===id);offerUndo({kind:'move',id,shift,title:t?.title||''});}return ok;}});
   const cards = (list = tracks) => (
     <div className="m2-cards">
       {list.map((t, i) => (
@@ -860,7 +863,7 @@ export function MusicShell({
             {spotifyActive&&<p className="spotify-queue-info">{tr("Manage the Spotify queue in the Spotify app. Available transport controls remain below.")}</p>}
             <div className="m2-list" ref={queueList}>
               {queueDrag.ordered.map((t, i) => (
-                <div className="m2-queue-row" data-removing={queueUndo?.kind==='remove'&&queueUndo.id===t.id||undefined} data-queue-row {...((wall?i:offset+i)>playback.index&&!spotifyActive&&control&&!pending?queueDrag.row(i,t):{})} key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
+                <div className="m2-queue-row" data-removing={queueUndo?.kind==='remove'&&queueUndo.id===t.id||undefined} data-queue-row {...((wall?i:offset+i)>queueFixed&&!spotifyActive&&control&&!pending?queueDrag.row(i,t):{})} key={t.id} data-current={(wall?i:offset+i)===playback.index} data-added={queueAdded.ids.has(t.id)||undefined}>
                   <span>
                     {tr(offset + i === playback.index
                       ? "▶"
@@ -875,7 +878,7 @@ export function MusicShell({
                   </button>}
                   <span>{tr(duration(t.duration))}</span>
                   {/* 3.30.5: a grip of three lines; hold it and drag the song to its new place. */}
-                  {!spotifyActive&&((wall?i:offset+i)<=playback.index?<span className="m2-queue-grip" aria-hidden="true"/>:<button className="m2-queue-grip" aria-label={translateFormat('Hold and drag to move {name}',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending} {...queueDrag.grip(i,t)}><Icon name="grip" size={wall?30:18}/></button>)}
+                  {!spotifyActive&&((wall?i:offset+i)<=queueFixed?<span className="m2-queue-grip" aria-hidden="true" title={(wall?i:offset+i)>playback.index?tr('This song is already on its way. It keeps its place.'):undefined}/>:<button className="m2-queue-grip" aria-label={translateFormat('Hold and drag to move {name}',{name:t.title})} aria-busy={pendingAction==='queue-move'&&pendingItem===t.id} disabled={!control||pending} {...queueDrag.grip(i,t)}><Icon name="grip" size={wall?30:18}/></button>)}
                   {!spotifyActive&&((wall?i:offset+i)===playback.index?<span className="m2-queue-remove-spacer" aria-hidden="true"/>:<button
                     data-no-hold aria-label={translateFormat('Remove {name}',{name:t.title})}
                     aria-busy={pendingAction==='queue-remove'&&pendingItem===t.id}

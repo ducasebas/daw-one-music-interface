@@ -141,6 +141,7 @@ export function remoteView(snapshot,{notifications=[],rooms=null}={}){
    next:remoteNext(p,bluetooth),quality:bluetooth?null:sourceQuality(p.sourceFormat),
    seekable:!bluetooth&&(p.capabilities||[]).includes('seek')&&Number.isFinite(track?.duration)&&track.duration>0&&snapshot?.preferences?.prefs?.seekEnabled!==false,
    queue:remoteQueue(p,bluetooth),queueLeft:queueLeft(p,bluetooth),upcoming:bluetooth?0:Number.isInteger(p.upcoming)?p.upcoming:Math.max(0,(Array.isArray(p.queue)?p.queue.length:0)-1-(p.index||0)),
+   locked:bluetooth?0:Number.isInteger(p.locked)?Math.max(0,Math.min(3,p.locked)):0,
    radio:p.radio===true,genre:Array.isArray(track?.genres)?track.genres.filter(g=>typeof g==='string').slice(0,3).map(g=>g.slice(0,40)):[]},
   // Start track radio from the current song: Music Assistant only, never for Bluetooth or Spotify.
   radioAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth&&listeningSource(snapshot)!=='spotify'&&typeof track?.mediaKey==='string'&&track.mediaKey.length>0,

@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.29-likes.7",
-  label: "GUI 3.30.5 · LIKES",
+  id: "2026.12.29-likes.8",
+  label: "GUI 3.30.6 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Queue: hold the three lines (or a row) and drag a song to its place, with Undo after removing or moving, and the time left. The volume slider follows your finger exactly, text is larger and better aligned, and pages open more smoothly because TuneBox prepares them while idle."
+  notes: "Queue: while you drag a song on a phone, the page now stays still instead of scrolling away under it, and a song that is already on its way to the speaker shows no three lines, so it is no longer dragged and then refused."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
