@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Candidate (not yet approved): GUI 3.30.6 LIKES** (`2026.12.29-likes.8`, cache 136), based on published 3.30.5 (main `e87e92e`). Queue drag fix after the owner's "De queu besturen op die streepjes werkt niet goed": a lifted row holds the page still on iPhone (the `touchmove` listener is on the list from the start), and buffered waiting songs (`locked`) get no grip. Light path. [Scope](docs/update-3-30-6.md).
+- **Approved candidate: GUI 3.30.6 LIKES** (`2026.12.29-likes.8`, cache 136), based on published 3.30.5 (main `e87e92e`). Queue drag fix after the owner's "De queu besturen op die streepjes werkt niet goed": a lifted row holds the page still on iPhone (the `touchmove` listener is on the list from the start), and buffered waiting songs (`locked`) get no grip. Light path. Approved by the owner on 30 December 2026 ("Ja, alles zodra groen": push, merge and publish once CI passes). [Scope](docs/update-3-30-6.md).
 
 - **Published preview: GUI 3.30.5 LIKES** (`2026.12.29-likes.7`, cache 135), based on published 3.30.4 (main `dc1f3f8`), which the owner reported installed and working on 29 December 2026. Queue: hold the grip or a row and drag (any `move_item` shift), Undo after remove/move, time left; exact volume slider; larger, aligned text; smoother page entrances; idle preloading. Light path. Approved by the owner on 29 December 2026 ("Ja alle drie toevoegen, daarna klaarzetten en pushen"). PR #89, main `e87e92e`; published 29 December 2026 (Verify `52586511522`, Publish `52587663565`); installation not yet confirmed. [Scope](docs/update-3-30-5.md).
 
