@@ -2,9 +2,13 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.7 LIKES — approved
+## GUI 3.30.8 LIKES — local candidate
 
-Candidate `2026.12.30-likes.9`, cache 137, based on published 3.30.6 (main `417fb0e`). Light path. A livelier volume slider, a clearer player bar, the last missing transitions, and less scrolling and one alignment on every screen, after the owner's "We gaan de gui nu echt afmaken" on 30 December 2026. Asked how it stood, the owner answered "daarna pushen" on 30 December 2026 (push once the browser tests pass); asked whether it may also be merged, which publishes it automatically, the owner answered "zeker". This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-7.md).
+Candidate `2026.12.30-likes.10`, cache 138, based on published 3.30.7 (main `c66379d`). Light path. The owner asked whether the number in the volume knob was aligned and styled ("is het getal in het midden van het rondje wel uitgelijnd en gestijld?"): it sat 8 px right of centre (an inherited 10 px left margin) and the safe-level mark showed through the knob. Not yet approved. [Scope](update-3-30-8.md).
+
+## GUI 3.30.7 LIKES — published
+
+Candidate `2026.12.30-likes.9`, cache 137, based on published 3.30.6 (main `417fb0e`). Light path. A livelier volume slider, a clearer player bar, the last missing transitions, and less scrolling and one alignment on every screen, after the owner's "We gaan de gui nu echt afmaken" on 30 December 2026. Asked how it stood, the owner answered "daarna pushen" on 30 December 2026 (push once the browser tests pass); asked whether it may also be merged, which publishes it automatically, the owner answered "zeker". This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-7.md). PR #91, main `c66379d`; published 30 December 2026 (Verify `52788980164`, Publish `52790060561`). One CI fix within scope: the offline Settings overview kept its layout. Installation not yet confirmed.
 
 ## GUI 3.30.6 LIKES — published
 
