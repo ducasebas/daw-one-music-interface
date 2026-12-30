@@ -111,10 +111,10 @@ main.music2[data-panel="wall-16-10"] .settings-hub-v2 .settings-page-heading>.se
 /* With the player bar hidden (the Settings default) the save row is lower (52 px instead of 76 px) and sits just above
    the "Now Playing" row and the swipe strip, which gives every settings page about 40 px more room. It stays clear
    of the full-width strip, so Save and Cancel are never covered by it. */
-main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:has(>.hub-savebar){padding-bottom:36px;grid-template-rows:64px 72px minmax(0,1fr) 24px 52px!important}
-main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(:has(>.hub-section-links)):has(>.hub-savebar){grid-template-rows:64px 0 minmax(0,1fr) 24px 52px!important}
-main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2>.hub-savebar{height:52px!important;min-height:0;padding:0!important;border-top:0;align-items:center}
-main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2>.hub-savebar>button{min-height:50px;height:50px}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview):has(>.hub-savebar){padding-bottom:36px;grid-template-rows:64px 72px minmax(0,1fr) 24px 52px!important}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview):not(:has(>.hub-section-links)):has(>.hub-savebar){grid-template-rows:64px 0 minmax(0,1fr) 24px 52px!important}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview)>.hub-savebar{height:52px!important;min-height:0;padding:0!important;border-top:0;align-items:center}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview)>.hub-savebar>button{min-height:50px;height:50px}
 
 /* ── Now Playing: the cover is as tall as the title, seek bar and buttons beside it ──────────────────────── */
 main.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets)){grid-template-columns:384px minmax(0,1fr)}
