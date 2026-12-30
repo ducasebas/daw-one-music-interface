@@ -1020,7 +1020,7 @@ export function MusicShell({
               <Artwork src={shown.artwork} alt={shown.title} loading={skipLoading} />
             )}
           </span>
-          <span>
+          <span key={'text-'+shown.id} className="m2-current-text">
             {page!=='playing'&&<span className="m2-return"><Icon name="back" size={20}/>{tr('Now Playing')}</span>}
             <strong>{shown.title}</strong>
             <small>{shown.artist}</small>

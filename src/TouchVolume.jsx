@@ -96,6 +96,7 @@ export function TouchVolume({
     const g = gesture.current;
     if (!g || g.id !== event.pointerId) return;
     gesture.current = null;
+    delete event.currentTarget.dataset.dragging;
     hold(false);
     stopRepeat(g);
     if (event.currentTarget.hasPointerCapture(event.pointerId))
@@ -225,6 +226,8 @@ export function TouchVolume({
             }, 220);
           }, 380);
           e.currentTarget.setPointerCapture(e.pointerId);
+          // 3.30.7: the thumb grows while a finger holds the slider (CSS only; React does not own this attribute).
+          e.currentTarget.dataset.dragging='';
           hold(true);
           setDraft(v);
         }}
@@ -300,7 +303,8 @@ export function TouchVolume({
         ) : (
           <span className="touch-volume-track">
             <span />
-            <i />
+            {/* 3.30.7: the level shows inside the enlarged thumb while dragging in the pop-up. */}
+            <i>{popup&&<b aria-hidden="true">{shown ?? ""}</b>}</i>
           </span>
         )}
       </div>
@@ -341,7 +345,9 @@ export function TouchVolume({
       >
         {popup?<Icon name="volume-up" size={40}/>:"+"}
       </button>
-      {popup&&disabled&&onMute&&<button type="button" className="touch-volume-mute-fallback" aria-label={tr(muted?'Geluid aan':'Dempen')} aria-pressed={!!muted} aria-busy={muteBusy} disabled={muteBusy||muteDisabled} onClick={mute}><Icon name={muted?'mute':'volume'} size={36}/></button>}
+      {/* 3.30.7: a quiet level line under the footer buttons, so the volume is visible without opening the pop-up. */}
+      {popup&&<span className="touch-volume-level" aria-hidden="true" style={{"--touch-volume-level":`${max&&shown!=null?Math.max(0,Math.min(1,shown/max))*100:0}%`}}><i/></span>}
+            {popup&&disabled&&onMute&&<button type="button" className="touch-volume-mute-fallback" aria-label={tr(muted?'Geluid aan':'Dempen')} aria-pressed={!!muted} aria-busy={muteBusy} disabled={muteBusy||muteDisabled} onClick={mute}><Icon name={muted?'mute':'volume'} size={36}/></button>}
       {popup&&<div id={popupId} ref={popupRef} className="touch-volume-popup" role="group" aria-label={tr(label)} data-open={open||undefined} data-warning={popupNote?.kind==='warn'||undefined} aria-hidden={!open} inert={!open}>
         <div className="touch-volume-popup-head">
           <Icon name={muted?'mute':'volume'} size={34}/>
