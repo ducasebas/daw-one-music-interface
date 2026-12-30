@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.8 LIKES — local candidate
+## GUI 3.30.8 LIKES — approved
 
-Candidate `2026.12.30-likes.10`, cache 138, based on published 3.30.7 (main `c66379d`). Light path. The owner asked whether the number in the volume knob was aligned and styled ("is het getal in het midden van het rondje wel uitgelijnd en gestijld?"): it sat 8 px right of centre (an inherited 10 px left margin) and the safe-level mark showed through the knob. Not yet approved. [Scope](update-3-30-8.md).
+Candidate `2026.12.30-likes.10`, cache 138, based on published 3.30.7 (main `c66379d`). Light path. The owner asked whether the number in the volume knob was aligned and styled ("is het getal in het midden van het rondje wel uitgelijnd en gestijld?"): it sat 8 px right of centre (an inherited 10 px left margin) and the safe-level mark showed through the knob. Asked "Mag ik 3.30.8 pushen, mergen en publiceren zodra de CI groen is?", the owner chose "Ja, alles zodra groen" on 30 December 2026. This approves push, merge and signed preview publication once CI passes. [Scope](update-3-30-8.md).
 
 ## GUI 3.30.7 LIKES — published
 

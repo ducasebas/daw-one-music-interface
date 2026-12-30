@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Local candidate: GUI 3.30.8 LIKES** (`2026.12.30-likes.10`, cache 138), based on published 3.30.7 (main `c66379d`). The level in the volume knob is centred (an inherited 10 px left margin removed) and the knob covers the safe-level mark. Light path. Not yet approved. [Scope](docs/update-3-30-8.md).
+- **Approved candidate: GUI 3.30.8 LIKES** (`2026.12.30-likes.10`, cache 138), based on published 3.30.7 (main `c66379d`). The level in the volume knob is centred (an inherited 10 px left margin removed) and the knob covers the safe-level mark. Light path. Approved by the owner on 30 December 2026 ("Ja, alles zodra groen"). [Scope](docs/update-3-30-8.md).
 
 - **Published preview: GUI 3.30.7 LIKES** (`2026.12.30-likes.9`, cache 137), based on published 3.30.6 (main `417fb0e`). The owner's "We gaan de gui nu echt afmaken": a volume pop-up slider with glow, quarter marks and a knob that grows with the level inside it while dragging; a player bar with a volume line, matching square buttons and a status label; title, tab and settings transitions; less scrolling (a lower settings save row, no repeated page titles, lower queue rows) and one top alignment on every page. Light path. Approved by the owner on 30 December 2026 ("daarna pushen"; merge and publication: "zeker"). PR #91, main `c66379d`; published 30 December 2026 (Verify `52788980164`, Publish `52790060561`); installation not yet confirmed. [Scope](docs/update-3-30-7.md).
 
