@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.30-likes.10",
-  label: "GUI 3.30.8 · LIKES",
+  id: "2026.12.31-likes.11",
+  label: "GUI 3.30.9 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Volume: the level inside the knob of the volume slider now sits exactly in the middle, and the safe-level mark no longer shows through the knob."
+  notes: "Music Assistant: when the connection drops, TuneBox now says why (server not reachable, player missing, token refused), reconnects its own player once by itself and retries every 10 seconds. Power off no longer gets stuck on local standby or Bluetooth, and Resume locally is available while Music Assistant is away."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

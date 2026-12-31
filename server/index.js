@@ -76,6 +76,7 @@ import {QueueResume} from './queue-resume.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {controlTarget,requireControlTarget} from '../shared/control-target.js';
 import {musicLikeState,installMusicLikes,likeCurrent} from './music-likes.js';
+import {PlayerHeal} from './player-heal.js';
 const startupStore = new BootStore(
   process.env.DAW_STATE_DIR || ".tunebox-state",
 );
@@ -351,7 +352,23 @@ app.post('/api/preferences',(q,r)=>{
  try{if(Object.keys(q.body||{}).some(k=>!['revision','patch'].includes(k)))throw Error('Invalid settings request');if(q.body.patch?.audioEnabled===true&&!audioAnalysis.configured)throw Error('Install the PCM reader before enabling measurement');const value=preferences.save(q.body.revision,q.body.patch);applyPreferences(value);r.json({settings:value,snapshot:snapshot()});}catch(e){r.status(e.status||400).json({error:e.message});}
 });
 const simulatedManager=process.env.NODE_ENV!=="production"&&config.mode==="simulation"&&!process.env.DAW_MANAGER_SOCKET?simulatedDevice({snapshot,directory:process.env.DAW_STATE_DIR||".tunebox-state",onEvent:phase=>runtime.record(Date.now(),"software-update",runtime.device.mode,"Simulated update: "+phase)}):null;
-const manage=async request=>{const value=await(simulatedManager?simulatedManager.request(request):deviceRequest(request));if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
+const managerRequest=request=>simulatedManager?simulatedManager.request(request):deviceRequest(request);
+// 3.30.9 (owner, 31 December 2026: "kan nu zelfs niet afsluiten. exit standby before changing dsp"): the installed
+// manager refuses the Bluetooth gain restore while the amplifier is in local standby. That left Bluetooth stuck
+// active, its Squeezelite player stopped (so Music Assistant lost this TuneBox) and power off, restart, install and
+// source changes refused. Every Bluetooth stop therefore runs with the output muted and standby lifted only for the
+// restore, then standby returns. Nothing becomes audible: the output stays muted throughout.
+async function stopBluetooth(request){
+ if(!localStandby)return managerRequest(request);
+ // Without a confirmed output mute, never lift standby: the plain request is refused as before.
+ try{await managerRequest({command:'output-volume',args:{muted:true}});}catch{return managerRequest(request);}
+ try{
+  await managerRequest({command:'local-standby',args:{enabled:false}});
+  try{return await managerRequest(request);}
+  finally{const back=await managerRequest({command:'local-standby',args:{enabled:true}}).catch(e=>{console.warn('Standby after Bluetooth stop failed: '+e.message);return {muted:false};});rememberLocalStandby(back.muted===true,{automatic:localPauseStore.automatic===true});}
+ }finally{await managerRequest({command:'output-volume',args:{muted:false}}).catch(e=>console.warn('Output unmute after Bluetooth stop failed: '+e.message));}
+}
+const manage=async request=>{const value=await(request?.command==='bluetooth-stop'?stopBluetooth(request):managerRequest(request));if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
 outputVolume=new OutputVolume({manage,music,localId:audioAnalysis.playerId||null,directory:stateDirectory,onChange:()=>broadcast()});
 // One read at startup; later actions confirm their own readback. No meter-rate ALSA polling.
 void outputVolume.refresh();
@@ -431,7 +448,11 @@ async function prepareDeviceOperation(request){
   if(updates.manager?.powerOffQueued)throw Error('A power action is already queued.');
   if(request.command==='power-off'&&!updates.manager?.powerOffSupported||request.command==='reboot'&&!updates.manager?.rebootSupported)throw Error('The installed device manager does not support this power action.');
   if(request.command==='reboot'&&(roomMeasurementRunning()||synchronizationRunning()))throw Error('Finish audio measurements before restarting.');
-  await prepareAudio();await prepareInstall();return manage(request);
+  // 3.30.9 (owner, 31 December 2026): restart and power off never stop at the pause or dim step, nor on a missing
+  // Music Assistant or local standby. The device manager still refuses a restart while TuneBox audibly plays.
+  try{await prepareAudio();}catch(e){console.warn(`${request.command}: playback preparation failed, continuing: ${String(e?.message||e).slice(0,160)}`);}
+  try{await prepareInstall();}catch(e){console.warn(`${request.command}: screen preparation failed, continuing: ${String(e?.message||e).slice(0,160)}`);}
+  return manage(request);
  });
 }
 musicRecovery=new MusicRecovery({
@@ -449,6 +470,8 @@ app.post('/api/updates/reboot-ready',(q,r)=>{
 });
 app.get('/api/playback/diagnostics',(q,r)=>{r.set('Cache-Control','no-store').json(playbackDiagnostics.sample(true));});
 music?.on('change',()=>musicRecovery.update());
+const playerHeal=music?new PlayerHeal({music,manage,log:m=>console.log(m)}):null;
+music?.on('change',()=>playerHeal.update());
 void restoreAfterBoot({store:localPauseStore,manage,paused:()=>localStandby,log:m=>console.log(m)}).then(done=>{if(done){localVolume={level:100,active:false};broadcast();}})
  // 3.21.2: after any start, check once that the amplifier is not left silent (ALSA restores gains stored at shutdown),
  // then keep remembering a healthy level every ten minutes.

@@ -16,7 +16,8 @@ test('a connection check shows progress, can fail and retry, and does not resume
  await page.route('**/api/music/reconnect',async r=>{calls.push('reconnect');await new Promise(resolve=>release=resolve);if(calls.length===1)return r.fulfill({status:503,json:{error:'Music Assistant is still unavailable. Check its server and network connection.',snapshot:f.state}});f.state.musicAssistant.connected=true;f.state.localControl.needed=false;return r.fulfill({json:{snapshot:f.state}});});
  await page.route('**/api/local',r=>{calls.push(r.request().postDataJSON().action);f.state.localControl.standby=false;return r.fulfill({json:f.state});});
  await page.goto(url);const bar=page.getByRole('region',{name:'Local control',exact:true});await expect(bar).toContainText('TuneBox is paused locally.');
- await expect(bar.getByRole('button')).toHaveCount(1);
+ // 3.30.9: Resume locally is offered during the outage too (owner could not leave standby), but never pressed by itself.
+ await expect(bar.getByRole('button')).toHaveCount(2);await expect(bar.getByRole('button',{name:'Resume locally',exact:true})).toBeVisible();
  await bar.getByRole('button',{name:'Test connection again',exact:true}).click();const busy=bar.getByRole('button',{name:'Checking connection…',exact:true});await expect(busy).toBeDisabled();await expect(busy).toHaveAttribute('aria-busy','true');await expect(busy.locator('.is-spinning')).toBeVisible();
  release();await expect(bar.getByRole('alert')).toContainText('Music Assistant is still unavailable');await expect(bar.getByRole('button',{name:'Test connection again',exact:true})).toBeEnabled();
  await bar.getByRole('button',{name:'Test connection again',exact:true}).click();await expect(busy).toBeDisabled();release();
@@ -42,5 +43,6 @@ test('automatic reconnection clears an earlier failed test without resuming loca
  await expect(bar.getByRole('button',{name:'Resume locally',exact:true})).toBeVisible();await expect(bar.getByRole('alert')).toHaveCount(0);expect(controls).toBe(0);
 });
 for(const height of [800,400])test(`outage controls remain readable and within the ${height}px display`,async({page})=>{
- await fixture(page);await page.setViewportSize({width:1280,height});await page.goto(url);const bar=page.getByRole('region',{name:'Local control',exact:true});await expect(bar).toBeVisible();const box=await bar.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(1280);expect(box.y+box.height).toBeLessThanOrEqual(height);await expect(bar.getByRole('button',{name:'Test connection again',exact:true})).toBeInViewport();
+ // 3.30.9: with the longest cause line and the Resume locally button.
+ const f=await fixture(page);f.state.musicAssistant.errorCode='player-missing';await page.setViewportSize({width:1280,height});await page.goto(url);const bar=page.getByRole('region',{name:'Local control',exact:true});await expect(bar).toBeVisible();await expect(bar).toContainText('this TuneBox player is missing');await expect(bar.getByRole('button',{name:'Resume locally',exact:true})).toBeInViewport();await page.screenshot({path:`test-results/outage-${height}.png`});const box=await bar.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(1280);expect(box.y+box.height).toBeLessThanOrEqual(height);await expect(bar.getByRole('button',{name:'Test connection again',exact:true})).toBeInViewport();
 });

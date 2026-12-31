@@ -217,6 +217,7 @@ export class LiveMusicService extends EventEmitter {
       this.notify();
       this.emit('player-selected',this.playerId);
     } catch (error) {
+      this.lastCause=String(error?.message||error).slice(0,160);
       const auth = {
         20: [
           "Authentication required; configure server-side MA token",
@@ -237,6 +238,8 @@ export class LiveMusicService extends EventEmitter {
   }
   failed(reason, code = "connection") {
     if (this.stopped) return;
+    // 3.30.9: log each lost or failed connection once, with its reason, so the journal shows why.
+    if(this.status!=="disconnected"||this.error!==reason)console.warn(`Music Assistant ${this.status==="connected"?"connection lost":"connection failed"}: ${reason} (${code})${this.lastCause?` · ${this.lastCause}`:""}`);
     this.status = "disconnected";
     clearInterval(this.pollTimer);
     this.error = reason;
@@ -251,7 +254,7 @@ export class LiveMusicService extends EventEmitter {
     this.notify();
     if (!this.retryTimer) {
       const delay = Math.min(
-        30000,
+        10000,
         this.retryMs * 2 ** Math.min(this.retryCount++, 5),
       );
       this.retryTimer = setTimeout(() => this.start(), delay);
