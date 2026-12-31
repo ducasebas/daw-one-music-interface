@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.10 LIKES — approved (system update)
+## GUI 3.30.10 LIKES — published (system update)
 
-Candidate `2026.12.31-likes.12`, cache 140, based on main `86d18d6` (first built as 3.30.9 on `3ba29e5`; renumbered because the tick check took 3.30.9). Deliberate system update (`deploy/manager/dsp.mjs`, `deploy/manager/root-adapter.mjs`, `deploy/power/pd_request.py`) after the 31 December 2026 outage and the owner's "dit mag nooit meer gebeuren en afsluiten/rebooten moet altijd werken". Asked "Mag ik 3.30.9 als systeemupdate mergen en publiceren zodra alles groen is?" with the system-maintenance risk on the card, the owner chose "Ja, publiceer zodra groen" on 31 December 2026. PR #93. [Scope](update-3-30-10.md).
+Candidate `2026.12.31-likes.12`, cache 140, based on main `86d18d6` (first built as 3.30.9 on `3ba29e5`; renumbered because the tick check took 3.30.9). Deliberate system update (`deploy/manager/dsp.mjs`, `deploy/manager/root-adapter.mjs`, `deploy/power/pd_request.py`) after the 31 December 2026 outage and the owner's "dit mag nooit meer gebeuren en afsluiten/rebooten moet altijd werken". Asked "Mag ik 3.30.9 als systeemupdate mergen en publiceren zodra alles groen is?" with the system-maintenance risk on the card, the owner chose "Ja, publiceer zodra groen" on 31 December 2026. PR #93, merged as main `5011067`; published 31 December 2026 (Verify `52973094491`, Publish `52974671808`). [Scope](update-3-30-10.md).
 
 ## GUI 3.30.10 LIKES — earlier light-path approval (built as 3.30.9), superseded
 

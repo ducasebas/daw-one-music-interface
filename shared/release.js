@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.31-likes.12",
-  label: "GUI 3.30.10 · LIKES",
+  id: "2026.12.31-likes.13",
+  label: "GUI 3.30.11 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "System update. Power off and restart always work now: in standby, with Bluetooth or Spotify on, without Music Assistant and when power setup is blocked. Standby and Bluetooth can no longer block each other, and a TuneBox stuck that way repairs itself at start. A cleanly failed automatic 20 V request is retried once at the next start. When Music Assistant drops, TuneBox says why and reconnects its own player once."
+  notes: "System update. No more ticks at low volume: at low levels the amplifier now takes part of the volume in its analog stage, so the music reaches its chip strongly enough. Every volume step stays exactly as loud, and the volume limit and maximum are unchanged. Includes the power off, restart and standby fixes of 3.30.10."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {
