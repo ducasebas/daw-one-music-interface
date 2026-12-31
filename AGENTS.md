@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Local candidate: GUI 3.30.6 LIKES** (`2026.12.31-likes.8`, cache 136), based on published 3.30.5 (main `e87e92e`), which the owner reported working on 30 December 2026. A built-in, read-only tick check (Settings → Sound → Find ticks; owner phones too) for the low-volume ticks. Light path. Push and publication not yet approved. [Scope](docs/update-3-30-6.md).
+- **Approved candidate: GUI 3.30.6 LIKES** (`2026.12.31-likes.8`, cache 136), based on published 3.30.5 (main `e87e92e`), which the owner reported working on 30 December 2026. A built-in, read-only tick check (Settings → Sound → Find ticks; owner phones too) for the low-volume ticks. Light path. Approved by the owner on 31 December 2026 ("Ja, push maar en publiceer zodra groen"). [Scope](docs/update-3-30-6.md).
 
 - **Published preview: GUI 3.30.5 LIKES** (`2026.12.29-likes.7`, cache 135), based on published 3.30.4 (main `dc1f3f8`), which the owner reported installed and working on 29 December 2026. Queue: hold the grip or a row and drag (any `move_item` shift), Undo after remove/move, time left; exact volume slider; larger, aligned text; smoother page entrances; idle preloading. Light path. Approved by the owner on 29 December 2026 ("Ja alle drie toevoegen, daarna klaarzetten en pushen"). PR #89, main `e87e92e`; published 29 December 2026 (Verify `52586511522`, Publish `52587663565`); on 30 December 2026 the owner reported it working ("Ja lijkt allemaal te werken"). [Scope](docs/update-3-30-5.md).
 

@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.6 LIKES — candidate
+## GUI 3.30.6 LIKES — approved
 
-Candidate `2026.12.31-likes.8`, cache 136, based on published 3.30.5 (main `e87e92e`). Light path. A built-in, read-only tick check: Settings → Sound → Find ticks (and More or Now Playing on owner phones) measures the sound output, amplifier commands, CPU speed, power flags, supply voltage and Wi-Fi while the owner taps at each tick, then reports what coincided. On 31 December 2026 the owner asked: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch". Push and publication are not yet approved. [Scope](update-3-30-6.md) · [Validation](update-3-30-6-validation.md).
+Candidate `2026.12.31-likes.8`, cache 136, based on published 3.30.5 (main `e87e92e`). Light path. A built-in, read-only tick check: Settings → Sound → Find ticks (and More or Now Playing on owner phones) measures the sound output, amplifier commands, CPU speed, power flags, supply voltage and Wi-Fi while the owner taps at each tick, then reports what coincided. On 31 December 2026 the owner asked: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch". Asked "Zal ik 3.30.6 pushen en, als alle CI-checks groen zijn, mergen en publiceren?", the owner answered "Ja, push maar en publiceer zodra groen" on 31 December 2026. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. [Scope](update-3-30-6.md) · [Validation](update-3-30-6-validation.md).
 
 ## GUI 3.30.5 LIKES — published
 
