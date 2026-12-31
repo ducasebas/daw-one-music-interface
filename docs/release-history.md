@@ -2,9 +2,9 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.9 LIKES — approved
+## GUI 3.30.9 LIKES — light-path approval superseded
 
-Candidate `2026.12.31-likes.11`, cache 139, based on published 3.30.8 (main `3ba29e5`). Light path. Hotfix after the owner's 31 December 2026 reports that TuneBox no longer connected to Music Assistant and could not be powered off ("Exit standby before changing DSP"). Restart and power off continue past a failed preparation, the Music Assistant failure cause is shown and logged, a missing own player is reconnected once, retry at most 10 s, Resume locally during an outage. Asked "Mag ik 3.30.9 pushen, mergen en publiceren zodra alles groen is?", the owner chose "Ja, alles zodra groen" on 31 December 2026. [Scope](update-3-30-9.md).
+Candidate `2026.12.31-likes.11`, cache 139, based on published 3.30.8 (main `3ba29e5`). Light path. Hotfix after the owner's 31 December 2026 reports that TuneBox no longer connected to Music Assistant and could not be powered off ("Exit standby before changing DSP"). Restart and power off continue past a failed preparation, the Music Assistant failure cause is shown and logged, a missing own player is reconnected once, retry at most 10 s, Resume locally during an outage. Asked "Mag ik 3.30.9 pushen, mergen en publiceren zodra alles groen is?", the owner chose "Ja, alles zodra groen" on 31 December 2026. [Scope](update-3-30-9.md). Later the same day the scope grew into a deliberate system update (manager and PD worker); that version needs a new approval and was not merged under this one.
 
 ## GUI 3.30.8 LIKES — published
 

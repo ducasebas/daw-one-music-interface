@@ -4,8 +4,8 @@
  * refused while another source or a measurement runs). One attempt per missing spell, and at most one per
  * ten minutes, so a player that stays missing is never restarted in a loop. */
 export class PlayerHeal {
- constructor({music,manage,log=()=>{},now=()=>Date.now(),graceMs=20000,spacingMs=600000}){
-  Object.assign(this,{music,manage,log,now,graceMs,spacingMs});
+ constructor({music,manage,blocked=()=>false,log=()=>{},now=()=>Date.now(),graceMs=20000,spacingMs=600000}){
+  Object.assign(this,{music,manage,blocked,log,now,graceMs,spacingMs});
   this.missingSince=null;this.lastAttempt=null;this.running=false;this.result=null;
  }
  update(){
@@ -14,6 +14,8 @@ export class PlayerHeal {
   const t=this.now();
   if(this.missingSince===null){this.missingSince=t;return false;}
   if(this.running||t-this.missingSince<this.graceMs)return false;
+  // The PD startup guard keeps the player stopped on purpose: reconnecting cannot help, power setup must be repaired.
+  if(this.blocked())return false;
   if(this.lastAttempt!==null&&t-this.lastAttempt<this.spacingMs)return false;
   const url=typeof m.config?.url==='string'?m.config.url:null;
   if(!url)return false;

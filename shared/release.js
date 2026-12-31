@@ -3,7 +3,7 @@ export const release = Object.freeze({
   id: "2026.12.31-likes.11",
   label: "GUI 3.30.9 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "Music Assistant: when the connection drops, TuneBox now says why (server not reachable, player missing, token refused), reconnects its own player once by itself and retries every 10 seconds. Power off and restart no longer stop at the preparation step, and Resume locally is available while Music Assistant is away."
+  notes: "System update. Power off and restart always work now: in standby, with Bluetooth or Spotify on, without Music Assistant and when power setup is blocked. Standby and Bluetooth can no longer block each other, and a TuneBox stuck that way repairs itself at start. A cleanly failed automatic 20 V request is retried once at the next start. When Music Assistant drops, TuneBox says why and reconnects its own player once."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

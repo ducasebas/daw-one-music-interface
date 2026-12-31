@@ -53,3 +53,9 @@ test('3.30.9: Resume locally is offered while Music Assistant is away, and the r
  const nl=JSON.parse(readFileSync('shared/locales/nl.json','utf8'));
  for(const k of ['Music Assistant answers, but this TuneBox player is missing there. TuneBox reconnects it once by itself.','TuneBox cannot reach the Music Assistant server. Check Wi-Fi and the server address.'])assert.ok(nl[k]&&nl[k]!==k);
 });
+test('3.30.9: a power-blocked player shows the real cause and is never restarted by the heal',async()=>{
+ const s=setup();s.heal.blocked=()=>true;s.heal.update();s.advance(30000);assert.equal(s.heal.update(),false);assert.equal(s.calls.length,0);
+ const server=readFileSync('server/index.js','utf8');
+ assert.match(server,/readPlayerStartupBlock\(music\.status==='connected'\?\(music\.players\|\|\[\]\)\.some\(p=>p\.player_id===multiroom\.localId\):false\)/);
+ assert.match(readFileSync('src/LocalControl.jsx','utf8'),/snapshot\.playerBlocked&&<span className="local-control-reason">/);
+});

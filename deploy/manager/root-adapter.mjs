@@ -53,6 +53,12 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
  const automatic=new AutomaticDsp({dsp,context:async()=>{const s=await localState();return {ready:!s.spotify?.active&&!s.spotify?.preferred&&s.device?.mode==='ready'&&!s.device?.faults?.length&&!s.activity?.roomMeasurement&&!s.activity?.syncCalibration&&!s.activity?.roomControl&&!existsSync('/var/lib/daw-one-manager/standby.json')&&(s.bluetooth?.active||s.mode!=='music-assistant'||s.localAudio?.available===true),playing:s.localAudio?.playing===true,selectedLocal:s.localAudio?.ready===true,bluetooth:s.bluetooth?.active===true,trackKey:s.localAudio?.trackKey||null,genres:s.localAudio?.genres||[]};}});
  atomicJson('/run/daw-one-dsp/status.json',automatic.publicStatus(),0o644);
  const sync=syncController({run,context:async()=>boundedJson(await fetch('http://127.0.0.1:3001/api/sync/context',{signal:AbortSignal.timeout(3000)}))});
+ // 3.30.9: before a restart or power off, stop calibration, Spotify and Bluetooth where possible. A failure here
+ // (for example a DSP restore refused in standby) is logged and never blocks the power action.
+ const stopForPower=async()=>{
+  for(const [name,step] of [['calibration',async()=>{if((await sync.status()).running)await sync.stop();}],['measurement',async()=>{if((await measurement.status()).running)await measurement.stop();}],['Spotify',async()=>{if(spotify.active())await spotify.stop({restartPlayers:false});}],['Bluetooth',async()=>{if(bluetooth.active())await bluetooth.stop({restartPlayers:false});}]])
+   try{await step();}catch(e){console.warn(`Power action continues; stopping ${name} failed: ${String(e?.message||e).slice(0,160)}`);}
+ };
  const adapter={
  async status(){
   const config=readJson(configPath,{}),installed=readJson(base+'/installed.json',{}),setup=readJson('/var/lib/daw-one-manager/setup.json',{});
@@ -90,9 +96,12 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
   if(['dsp-set','measurement-start','measurement-apply','measurement-undo','bluetooth-start','save-music','erase-setup'].includes(command)&&(await sync.status()).running)throw Error('Finish synchronization before changing the audio path');
   if(bluetooth.active()&&['dsp-set','local-standby','local-volume','measurement-start','measurement-apply','measurement-undo','save-music','erase-setup'].includes(command))throw Error('Switch back to Music Assistant before changing this audio setup');
   if(['dsp-set','local-standby','measurement-apply','measurement-undo','local-ma-install'].includes(command)&&(await measurement.status()).running)throw Error('Stop the room measurement before changing audio hardware or installing a server');
-  if(command==='reboot'){if(!await idle())throw Error('Stop playback before restarting TuneBox');if((await sync.status()).running||(await measurement.status()).running)throw Error('Finish the running measurement before restarting');if(spotify.active())await spotify.stop({restartPlayers:false});if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.reboot();}
+  // 3.30.9 (owner, 31 December 2026: "afsluiten/rebooten moet altijd werken"): restart and power off never wait for
+  // Music Assistant, playback, local standby, a DSP restore or PD setup. The interface pauses playback first where it
+  // can; both helpers stop this TuneBox's own player before systemd shuts down. Stopping sources is best effort.
+  if(command==='reboot'){await stopForPower();return power.reboot();}
   if(command==='restart-service')return power.restartService();
-  if(command==='power-off'){if((await sync.status()).running)await sync.stop();if(spotify.active())await spotify.stop({restartPlayers:false});if(bluetooth.active())await bluetooth.stop({restartPlayers:false});return power.queue();}
+  if(command==='power-off'){await stopForPower();return power.queue();}
   if(command.startsWith('bluetooth-')){
    if((await measurement.status()).running)throw Error('Finish the microphone measurement before switching sources');
    if(command==='bluetooth-stop'){await outputVolume.set({value:0});return bluetooth.stop();}
