@@ -77,6 +77,7 @@ import {validateRequest} from '../shared/device-manager.js';
 import {controlTarget,requireControlTarget} from '../shared/control-target.js';
 import {musicLikeState,installMusicLikes,likeCurrent} from './music-likes.js';
 import {PlayerHeal} from './player-heal.js';
+import {TickCheck} from './tick-check.js';
 const startupStore = new BootStore(
   process.env.DAW_STATE_DIR || ".tunebox-state",
 );
@@ -137,6 +138,10 @@ const youtube = new YoutubeService(music,stateDirectory);
 const artwork = music ? new ArtworkCache(config) : null;
 runtime.dispatch({ type: "boot-complete" });
 let buttonWakeId=null,buttonShutdown=null,buttonBusy=false,preparation=null,videoRevision=0,outputVolume=null;
+// 3.30.9: the built-in tick check (read-only). Context is read once at its start.
+let tickTrack=null;
+const tickCheck=new TickCheck({onChange:()=>broadcast(),context:()=>{const dsp=publicAutomaticDsp(),out=outputVolume?.status()||{},s=runtime.snapshot();return {automaticSound:dsp.settings?.enabled===true,makeUpDb:Number.isFinite(out.compensationDb)?out.compensationDb:null,volume:Number.isInteger(out.value)?out.value:null,source:bluetoothState().active?'bluetooth':spotify.status().active?'spotify':s.mode||null,audioAnalysis:audioAnalysis.enabled===true};}});
+const tickCheckBrief=()=>{const v=tickCheck.status();return {state:v.state,ticks:v.ticks,secondsLeft:v.secondsLeft,summary:v.result?.summary||null};};
 const syncProfiles=new SyncProfiles(stateDirectory);
 const publicAutomaticDsp=()=>{try{const raw=readFileSync('/run/daw-one-dsp/status.json','utf8');return raw.length<16384?JSON.parse(raw):{};}catch{return {};}};
 const synchronizationRunning=()=>{try{const s=JSON.parse(readFileSync('/var/lib/daw-one-sync/status.json','utf8'));return ['queued','measuring','analysing'].includes(s.phase)&&Number.isFinite(s.observedAt)&&Math.abs(Date.now()-s.observedAt)<35000;}catch{return false;}};
@@ -166,6 +171,7 @@ const snapshot = () => {
     powerHistory:{highestWatts:powerHistory.highestWatts??null,highestAt:powerHistory.highestAt??null,drop:powerDrop(powerHistory,host.value.power)},
     build: release,
     automaticDsp:publicAutomaticDsp(),
+    tickCheck:tickCheckBrief(),
     localAudio:localAudio.get(),
     sync:{active:syncProfiles.active(context),profiles:profileCount,context:context?.key||null},
     navigation:{buttonWakeId,buttonShutdown},
@@ -251,7 +257,7 @@ const broadcast = () => {
   for (const client of clients) streamWriter.write(client, body);
   if(remoteClients.size){const view=JSON.stringify(phoneView());if(view!==lastRemoteView){lastRemoteView=view;for(const client of remoteClients)remoteWriter.write(client,`data: ${view}\n\n`);}}
 };
-music?.on("change",()=>{queueResume.capture(selectionContext(),music,multiroom);broadcast();});
+music?.on("change",()=>{queueResume.capture(selectionContext(),music,multiroom);if(tickCheck.state==='running'){const p=runtime.snapshot().playback||{},key=p.queue?.[p.index||0]?.id||null;if(key!==tickTrack){if(tickTrack!==null)tickCheck.note('track');tickTrack=key;}}broadcast();});
 music?.start();
 app.use(requestPolicy);
 // The phone remote listener serves the app shell, static assets and a small API allowlist.
@@ -274,7 +280,7 @@ app.use('/api',(q,r,next)=>{
   if(path.startsWith('/sources/phone/')){if(!sourcePhone.accepts(q.get('X-TuneBox-Setup')))return r.status(401).json({error:'Scan a fresh Spotify setup code on TuneBox.'});return next();}
   if(q.remote){
    const open=q.method==='GET'&&path==='/remote/session'||q.method==='POST'&&path==='/remote/pair';
-   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name','/remote/like','/remote/display','/remote/keep-playing','/remote/queue','/remote/rooms','/remote/look','/remote/crossfade'].includes(path)||q.method==='GET'&&['/remote/browse','/remote/crossfade'].includes(path);
+   const paired=q.method==='GET'&&(['/remote/state','/remote/events','/remote/search'].includes(path)||/^\/artwork\/[^/]+$/.test(path))||q.method==='POST'&&['/remote/event','/remote/play','/remote/radio','/remote/leave','/remote/invite','/remote/rest-photo','/remote/name','/remote/like','/remote/display','/remote/keep-playing','/remote/queue','/remote/rooms','/remote/look','/remote/crossfade','/remote/ticks'].includes(path)||q.method==='GET'&&['/remote/browse','/remote/crossfade'].includes(path);
    if(!open&&!paired)return r.status(403).json({error:'This remote can only control playback'});
    if(paired&&!remote.phone(q))return r.status(401).json({error:'Scan the remote code shown on TuneBox'});
    return next();
@@ -354,8 +360,7 @@ app.post('/api/preferences',(q,r)=>{
  try{if(Object.keys(q.body||{}).some(k=>!['revision','patch'].includes(k)))throw Error('Invalid settings request');if(q.body.patch?.audioEnabled===true&&!audioAnalysis.configured)throw Error('Install the PCM reader before enabling measurement');const value=preferences.save(q.body.revision,q.body.patch);applyPreferences(value);r.json({settings:value,snapshot:snapshot()});}catch(e){r.status(e.status||400).json({error:e.message});}
 });
 const simulatedManager=process.env.NODE_ENV!=="production"&&config.mode==="simulation"&&!process.env.DAW_MANAGER_SOCKET?simulatedDevice({snapshot,directory:process.env.DAW_STATE_DIR||".tunebox-state",onEvent:phase=>runtime.record(Date.now(),"software-update",runtime.device.mode,"Simulated update: "+phase)}):null;
-const managerRequest=request=>simulatedManager?simulatedManager.request(request):deviceRequest(request);
-const manage=async request=>{const value=await managerRequest(request);if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
+const manage=async request=>{tickCheck.note('manager',request?.command);const value=await(simulatedManager?simulatedManager.request(request):deviceRequest(request));if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
 outputVolume=new OutputVolume({manage,music,localId:audioAnalysis.playerId||null,directory:stateDirectory,onChange:()=>broadcast()});
 // One read at startup; later actions confirm their own readback. No meter-rate ALSA polling.
 void outputVolume.refresh();
@@ -391,6 +396,16 @@ app.get('/api/system',(_q,r)=>r.set('Cache-Control','no-store').json(systemRepor
 app.get('/api/debug',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(debug.status());}catch(e){r.status(e.status||423).json({error:e.message});}});
 app.post('/api/debug',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload before changing debug capture'});try{if(Object.keys(q.body).some(k=>!['enabled','clear'].includes(k)))throw Error('Invalid debug action');if(q.body.clear===true)debug.clear();if(q.body.enabled!==undefined)debug.set(q.body.enabled);r.json(debug.status());}catch(e){r.status(400).json({error:e.message});}});
 app.get('/api/debug/download',(q,r)=>{try{security.requireAdmin(q);r.set({'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="tunebox-debug.json"'}).send(JSON.stringify({...systemReport(),events:debug.read()},null,2)+'\n');}catch(e){r.status(e.status||423).json({error:e.message});}});
+// 3.30.9: tick check. Start and stop need Settings unlocked; marking a tick only needs this screen.
+app.get('/api/diagnostics/ticks',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(tickCheck.status());}catch(e){r.status(e.status||423).json({error:e.message});}});
+app.post('/api/diagnostics/ticks',(q,r)=>{
+ if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before the tick check'});
+ try{const b=q.body||{};if(!['start','mark','stop','cancel'].includes(b.action)||Object.keys(b).some(k=>!['action','seconds'].includes(k))||b.seconds!==undefined&&b.action!=='start')throw Error('Choose start, mark, stop or cancel');
+  if(b.action!=='mark')security.requireAdmin(q);
+  const value=b.action==='start'?tickCheck.start(b.seconds??undefined):b.action==='mark'?tickCheck.mark():b.action==='stop'?tickCheck.stop():tickCheck.cancel();
+  debug.record('diagnostics','ticks-'+b.action,{accepted:true});r.set('Cache-Control','no-store').json(value);}
+ catch(e){r.status(e.status||409).json({error:e.message,state:tickCheck.status()});}
+});
 app.get('/api/measurement/profile',(q,r)=>{try{security.requireAdmin(q);let value=roomDefaults();try{value=roomProfile(JSON.parse(readFileSync(join(stateDirectory,'room-profile.json'),'utf8')));}catch{}r.set('Cache-Control','no-store').json(value);}catch(e){r.status(e.status||423).json({error:e.message});}});
 app.post('/api/measurement/profile',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload before saving the room profile'});try{const value=roomProfile(q.body),p=join(stateDirectory,'room-profile.json');writeFileSync(p+'.tmp',JSON.stringify(value)+'\n',{mode:0o600});renameSync(p+'.tmp',p);r.json(value);}catch(e){r.status(400).json({error:e.message});}});
 app.get('/api/measurement/genres',async(q,r)=>{try{security.requireAdmin(q);if(!music||music.status!=='connected')throw Error('Connect Music Assistant to import favorite genres');const value=await music.transport.command('music/tracks/library_items',{favorite:true,limit:50,offset:0}),rows=Array.isArray(value)?value:value?.items;if(!Array.isArray(rows))throw Error('Genre metadata is unavailable');const count=new Map();for(const row of rows.slice(0,50)){const genres=row.metadata?.genres||row.genres||[];if(Array.isArray(genres))for(const genre of genres){if(typeof genre==='string'&&genre.length<=50&&!/[\x00-\x1f]/.test(genre))count.set(genre,(count.get(genre)||0)+1);}}r.set('Cache-Control','no-store').json({genres:[...count].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([g])=>g),source:'Metadata from up to 50 Music Assistant favorite tracks',sampled:rows.length});}catch(e){r.status(e.status||409).json({error:e.message});}});
@@ -974,6 +989,14 @@ app.post('/api/remote/like',async(q,r)=>{
  try{assertDeviceAvailable();if(bluetoothState().active||spotify.status().active)throw Error('Select Music Assistant before liking this song.');
   const result=await likeCurrent(q.body,{music,requireTarget:requireControlTarget,rooms:()=>multiroom.status()});debug.record('remote','like',{accepted:true});broadcast();r.json({...result,state:phoneView()});}
  catch(e){r.status(409).json({error:String(e.message).startsWith('Music Assistant')&&!e.message.includes('unavailable')?'Music Assistant could not confirm the like. Check its current state.':String(e.message).slice(0,180),state:phoneView()});}
+});
+// 3.30.9: an owner phone may start the tick check, mark ticks and stop it (the same read-only check as Settings).
+app.post('/api/remote/ticks',(q,r)=>{
+ if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
+ try{const b=q.body||{};if(Object.keys(b).length!==1||!['start','mark','stop'].includes(b.action))throw Error('Choose start, mark or stop');
+  b.action==='start'?tickCheck.start():b.action==='mark'?tickCheck.mark():tickCheck.stop();
+  debug.record('remote','ticks-'+b.action,{accepted:true});r.json(phoneView());}
+ catch(e){r.status(409).json({error:String(e.message).slice(0,120),state:phoneView()});}
 });
 // 3.30.1: an owner phone may put the screen to rest now (like the short button press) or wake it. Music is unchanged.
 // 3.30.3: or turn the backlight off now (the same screen-off as screen preservation).

@@ -1,0 +1,22 @@
+/* 3.30.9: the built-in tick check on Settings → Sound. */
+.tick-check{display:grid;gap:14px;margin-top:22px;padding:22px 24px;border:1px solid var(--divider,#444);border-radius:18px;background:color-mix(in srgb,var(--surface,#1b1b1b) 88%,transparent)}
+.tick-check h3{margin:0;font-size:24px}
+.tick-check p{margin:0;font-size:19px;line-height:1.35}
+.tick-check .tick-check-note{font-size:17px;opacity:.75}
+.tick-check button{justify-self:start;min-height:56px;height:auto;padding:0 26px;border-radius:999px;border:1px solid var(--accent,#c5a36b);background:transparent;color:inherit;font:inherit;font-size:19px;font-weight:600}
+.tick-check .tick-check-start{background:var(--accent,#c5a36b);color:var(--on-accent,#111)}
+.tick-check button.tick-check-mark{justify-self:stretch;height:150px;min-height:150px;border-radius:24px;background:var(--accent,#c5a36b);color:var(--on-accent,#111);font-size:34px;font-weight:700;touch-action:manipulation}
+.tick-check button.tick-check-mark[data-flash]{animation:tick-check-flash .35s ease-out}
+@keyframes tick-check-flash{from{transform:scale(.97);filter:brightness(1.35)}to{transform:none;filter:none}}
+.tick-check .tick-check-count{font-variant-numeric:tabular-nums;font-size:20px}
+.tick-check-result{display:grid;gap:12px}
+.tick-check-causes,.tick-check-hints{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.tick-check-causes li{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;align-items:baseline;font-size:19px}
+.tick-check-causes small{display:block;margin-top:4px;font-size:17px;opacity:.8}
+.tick-check-verdict{font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.04em}
+.tick-check-causes li[data-verdict="likely"] .tick-check-verdict{color:var(--accent,#c5a36b)}
+.tick-check-hints li{font-size:18px;padding-left:20px;position:relative}
+.tick-check-hints li::before{content:"•";position:absolute;left:4px}
+.tick-check-error{color:var(--danger,#e66)}
+@media (prefers-reduced-motion:reduce){.tick-check .tick-check-mark[data-flash]{animation:none}}
+.music2 .hub-body .tick-check button.tick-check-mark,.music2[data-panel="wall-16-10"] .hub-body .tick-check button.tick-check-mark{font-size:34px;font-weight:700}

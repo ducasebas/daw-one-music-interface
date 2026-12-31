@@ -31,7 +31,7 @@ function device(dir,c){
  return {dsp,bt,files};
 }
 
-test('3.30.9 chain: Bluetooth stops in local standby without becoming audible, and Resume restores the normal gains',async()=>{
+test('3.30.10 chain: Bluetooth stops in local standby without becoming audible, and Resume restores the normal gains',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'tunebox-chain-')),c=card(),d=device(dir,c),bt=d.bt();
  try{
   await bt.start(40);assert.ok(d.files.has(join(dir,'bluetooth-restore.json')),'Bluetooth session journal');
@@ -48,7 +48,7 @@ test('3.30.9 chain: Bluetooth stops in local standby without becoming audible, a
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test('3.30.9 chain: a TuneBox that boots with both records (the owner\'s state) recovers by itself',async()=>{
+test('3.30.10 chain: a TuneBox that boots with both records (the owner\'s state) recovers by itself',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'tunebox-chain-')),c=card(),d=device(dir,c);
  try{
   await d.bt().start(40);await d.dsp.standby(true);
@@ -64,7 +64,7 @@ test('3.30.9 chain: a TuneBox that boots with both records (the owner\'s state) 
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test('3.30.9 chain: outside standby the DSP still applies immediately, and a non-gain change in standby applies at once',async()=>{
+test('3.30.10 chain: outside standby the DSP still applies immediately, and a non-gain change in standby applies at once',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'tunebox-chain-')),c=card(),d=device(dir,c);
  try{
   await d.dsp.set([{id:1,value:-3}]);assert.equal(c.values.get(1),-3);
@@ -74,7 +74,7 @@ test('3.30.9 chain: outside standby the DSP still applies immediately, and a non
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test('3.30.9 chain: restart and power off never stop on playback, standby, sources, Music Assistant or preparation',()=>{
+test('3.30.10 chain: restart and power off never stop on playback, standby, sources, Music Assistant or preparation',()=>{
  const adapter=readFileSync('deploy/manager/root-adapter.mjs','utf8'),server=readFileSync('server/index.js','utf8');
  assert.match(adapter,/if\(command==='reboot'\)\{await stopForPower\(\);return power\.reboot\(\);\}/);
  assert.match(adapter,/if\(command==='power-off'\)\{await stopForPower\(\);return power\.queue\(\);\}/);
