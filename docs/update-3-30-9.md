@@ -38,6 +38,8 @@ The owner hears small ticks at low volume (first reported for 3.30.3, "tikjes").
   - `POST /api/remote/ticks` (`start`, `mark`, `stop`) is for owner phones only; guests see the card greyed.
 - `tools/tick-check.sh` stays as a fallback for SSH. It is read-only, like the built-in check.
 
+- **Idle preloading** (`src/idle-preload.js`, from 3.30.5) waits until 10 s after start. On a fast CI machine it could fetch Settings within the first second; the offline test that checks Settings is not loaded at start then failed on main after the merge. It also keeps the Pi calmer while it starts.
+
 ## Not changed
 
 - The amplifier, channel gains (−9 dB), EQ, the player's buffers and the manager are unchanged; `deploy/` is untouched.
