@@ -4,7 +4,7 @@ Standing rules for every agent (Claude, Codex) working in this repository. Past 
 
 ## Current state
 
-- **Approved candidate: GUI 3.30.9 LIKES** (`2026.12.31-likes.11`, cache 139), based on main `3ba29e5` (3.30.8). A built-in, read-only tick check (Settings → Sound → Find ticks; owner phones too) for the low-volume ticks. Light path. Approved by the owner on 31 December 2026 ("Ja, push maar en publiceer zodra groen"; built as 3.30.6, renumbered after 3.30.6–3.30.8 were published elsewhere). [Scope](docs/update-3-30-9.md).
+- **Published preview: GUI 3.30.9 LIKES** (`2026.12.31-likes.11`, cache 139), based on main `3ba29e5` (3.30.8). A built-in, read-only tick check (Settings → Sound → Find ticks; owner phones too) for the low-volume ticks. Light path. Approved by the owner on 31 December 2026 ("Ja, push maar en publiceer zodra groen"; built as 3.30.6, renumbered after 3.30.6–3.30.8 were published elsewhere). PRs #94 and #95, main `86d18d6`; published 31 December 2026 (Verify `52967721332`, Publish `52968582212`); installation not yet confirmed. [Scope](docs/update-3-30-9.md).
 
 - **Approved candidate: GUI 3.30.8 LIKES** (`2026.12.30-likes.10`, cache 138), based on published 3.30.7 (main `c66379d`). The level in the volume knob is centred (an inherited 10 px left margin removed) and the knob covers the safe-level mark. Light path. Approved by the owner on 30 December 2026 ("Ja, alles zodra groen"). [Scope](docs/update-3-30-8.md).
 
