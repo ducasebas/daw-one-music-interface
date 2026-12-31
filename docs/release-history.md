@@ -2,6 +2,10 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
+## GUI 3.30.9 LIKES — approved
+
+Candidate `2026.12.31-likes.11`, cache 139, based on main `3ba29e5` (3.30.8). Light path. A built-in, read-only tick check: Settings → Sound → Find ticks (and More or Now Playing on owner phones) measures the sound output, amplifier commands, CPU speed, power flags, supply voltage and Wi-Fi while the owner taps at each tick, then reports what coincided. On 31 December 2026 the owner asked: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch". Built as "3.30.6" in a parallel session; asked "Zal ik 3.30.6 pushen en, als alle CI-checks groen zijn, mergen en publiceren?", the owner answered "Ja, push maar en publiceer zodra groen" on 31 December 2026. Meanwhile 3.30.6–3.30.8 had been published from another session, so the same content was renumbered 3.30.9 and merged onto main. This approves push, merge and signed preview publication once CI passes. No live hardware experiments. On 30 December 2026 the owner also reported 3.30.5 working ("Ja lijkt allemaal te werken"). [Scope](update-3-30-9.md) · [Validation](update-3-30-9-validation.md).
+
 ## GUI 3.30.8 LIKES — approved
 
 Candidate `2026.12.30-likes.10`, cache 138, based on published 3.30.7 (main `c66379d`). Light path. The owner asked whether the number in the volume knob was aligned and styled ("is het getal in het midden van het rondje wel uitgelijnd en gestijld?"): it sat 8 px right of centre (an inherited 10 px left margin) and the safe-level mark showed through the knob. Asked "Mag ik 3.30.8 pushen, mergen en publiceren zodra de CI groen is?", the owner chose "Ja, alles zodra groen" on 30 December 2026. This approves push, merge and signed preview publication once CI passes. [Scope](update-3-30-8.md).
