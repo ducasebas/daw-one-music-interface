@@ -232,3 +232,11 @@ body{font-family:var(--remote-font,Arial,sans-serif)}
 @media (prefers-reduced-motion: reduce){.remote-queue-list li{transition:none}}
 .remote-queue-list li[data-dragging],.remote-queue-list li[data-shifted]{animation:none!important}
 .remote-queue-list li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* 3.30.6: tick check on an owner phone. */
+.remote-ticks{display:grid;gap:10px;margin:12px 0;padding:14px 16px;border:2px solid var(--remote-line);border-radius:calc(var(--remote-radius,6px) + 8px);background:color-mix(in srgb,var(--remote-panel) 80%,transparent)}
+.remote-ticks h3{margin:0}
+.remote-ticks p{margin:0}
+.remote-ticks button{min-height:48px;border-radius:999px;border:2px solid var(--remote-line);background:transparent;color:inherit;font:inherit;font-weight:600}
+.remote-ticks .remote-tick-mark{min-height:110px;border-radius:20px;border:0;background:var(--remote-accent,#c5a36b);color:var(--remote-on-accent,#111);font-size:28px;font-weight:700;touch-action:manipulation}
+.remote-ticks .remote-tick-mark:active{filter:brightness(1.3)}
+.remote-ticks button:disabled{opacity:.42;filter:grayscale(1)}
