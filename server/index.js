@@ -359,7 +359,8 @@ const managerRequest=request=>simulatedManager?simulatedManager.request(request)
 // source changes refused. Every Bluetooth stop therefore runs with the output muted and standby lifted only for the
 // restore, then standby returns. Nothing becomes audible: the output stays muted throughout.
 async function stopBluetooth(request){
- if(!localStandby)return managerRequest(request);
+ // Also when this backend's own standby record disagrees with the manager's: retry the refused stop the safe way.
+ if(!localStandby){try{return await managerRequest(request);}catch(e){if(!/Exit standby before changing DSP/.test(e?.message||''))throw e;}}
  // Without a confirmed output mute, never lift standby: the plain request is refused as before.
  try{await managerRequest({command:'output-volume',args:{muted:true}});}catch{return managerRequest(request);}
  try{

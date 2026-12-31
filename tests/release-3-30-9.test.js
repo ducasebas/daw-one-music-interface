@@ -48,6 +48,7 @@ test('3.30.9: Bluetooth stops in standby with the output muted, and power action
  const mute=fn.indexOf("'output-volume',args:{muted:true}"),lift=fn.indexOf("enabled:false"),stop=fn.indexOf('managerRequest(request)',lift),back=fn.indexOf("enabled:true"),unmute=fn.indexOf("muted:false");
  assert.ok(mute>0&&mute<lift&&lift<stop&&stop<back&&back<unmute,'mute, lift standby, stop, standby again, unmute');
  assert.match(fn,/catch\{return managerRequest\(request\);\}/,'no mute confirmed: standby is never lifted');
+ assert.match(fn,/Exit standby before changing DSP/,'a refused stop is retried the safe way');
  assert.match(server,/new PlayerHeal\(\{music,manage/);
 });
 test('3.30.9: Resume locally is offered while Music Assistant is away, and the real cause is shown',()=>{
