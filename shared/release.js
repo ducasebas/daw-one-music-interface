@@ -1,7 +1,7 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.31-likes.8",
-  label: "GUI 3.30.6 · LIKES",
+  id: "2026.12.31-likes.11",
+  label: "GUI 3.30.9 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
   notes: "Find ticks: on Settings → Sound (or More on an owner phone) TuneBox measures while music plays and you tap at every tick; afterwards it says what happened at those moments: the sound output, the amplifier, the processor, the power or Wi-Fi. It only measures and changes nothing."
 });

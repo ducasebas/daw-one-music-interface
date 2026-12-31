@@ -1,0 +1,146 @@
+/* 3.30.7 (owner, 30 December 2026: "We gaan de gui nu echt afmaken"): a livelier volume slider, a clearer footer, the
+   last missing transitions, less scrolling and one alignment on every screen. Only opacity, transform, scale and
+   colour animate (GPU-composited); "Animations" off and reduced motion switch all of it off. */
+
+/* ── Volume pop-up: a richer slider ─────────────────────────────────────────────────────────────────────────── */
+main.music2 .touch-volume-popup{background:linear-gradient(180deg,color-mix(in srgb,var(--accent,#c9a674) 7%,var(--surface,#1b2022)),var(--surface,#1b2022) 60%)}
+main.music2 .touch-volume-popup .touch-volume-slider{min-height:96px}
+main.music2[data-panel] .touch-volume-popup .touch-volume-track{left:30px;right:30px;height:14px;border-radius:7px;background:color-mix(in srgb,var(--text,#fff) 12%,transparent);box-shadow:inset 0 1px 3px rgb(0 0 0/.5)}
+main.music2[data-panel] .touch-volume-popup .touch-volume-track>span{border-radius:7px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent,#c9a674) 45%,transparent),var(--accent,#c9a674));box-shadow:0 0 14px color-mix(in srgb,var(--accent,#c9a674) 40%,transparent)}
+main.music2[data-panel] .touch-volume-popup[data-warning] .touch-volume-track>span{background:linear-gradient(90deg,color-mix(in srgb,var(--tb-volume-warn) 45%,transparent),var(--tb-volume-warn));box-shadow:0 0 16px color-mix(in srgb,var(--tb-volume-warn) 50%,transparent)}
+/* Quarter marks under the track: 0, 25, 50, 75 and 100 %. */
+main.music2 .touch-volume-popup .touch-volume-slider::after{content:"";position:absolute;left:29px;right:29px;top:calc(50% + 16px);height:8px;pointer-events:none;opacity:.45;
+ background:linear-gradient(var(--muted),var(--muted)) 0 0/2px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) 25% 0/2px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) 50% 0/2px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) 75% 0/2px 100% no-repeat,linear-gradient(var(--muted),var(--muted)) 100% 0/2px 100% no-repeat}
+/* The thumb: round, lit, and it grows under the finger with the level inside it. */
+main.music2[data-panel] .touch-volume-popup .touch-volume-track>i{z-index:2;transform:none;translate:-50% -50%;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border:6px solid var(--accent,#c9a674);background:var(--text,#fff);box-shadow:0 3px 10px rgb(0 0 0/.5),0 0 0 0 color-mix(in srgb,var(--accent,#c9a674) 25%,transparent);scale:1}
+main.music2 .touch-volume-popup .touch-volume-track>i>b{margin:0;padding:0;text-align:center;letter-spacing:-.02em;font-size:16px;line-height:1;font-weight:750;font-variant-numeric:tabular-nums;color:var(--on-accent,#16130f);opacity:0;scale:.6}
+main.music2[data-panel] .touch-volume-popup .touch-volume-slider[data-dragging] .touch-volume-track>i{scale:1.55;border-width:3px;border-color:var(--text,#fff);background:var(--accent,#c9a674);box-shadow:0 6px 18px rgb(0 0 0/.55),0 0 0 9px color-mix(in srgb,var(--accent,#c9a674) 22%,transparent)}
+main.music2[data-panel] .touch-volume-popup[data-warning] .touch-volume-slider[data-dragging] .touch-volume-track>i{background:var(--tb-volume-warn)}
+main.music2 .touch-volume-popup .touch-volume-slider[data-dragging] .touch-volume-track>i>b{opacity:1;scale:1}
+main.music2[data-panel] .touch-volume-popup .touch-volume-slider[data-dragging] .touch-volume-track>span{box-shadow:0 0 22px color-mix(in srgb,var(--accent,#c9a674) 60%,transparent)}
+main.music2 .touch-volume-popup-head>.tb-icon{transform-origin:30% 50%}
+main.music2 .touch-volume-popup:has(.touch-volume-slider[data-dragging]) .touch-volume-popup-head>.tb-icon{scale:1.18}
+main.music2[data-animations="on"] .touch-volume-popup .touch-volume-track>i{transition:scale 240ms cubic-bezier(.3,1.5,.5,1),box-shadow 240ms ease,background-color 200ms,border-color 200ms,border-width 200ms}
+main.music2[data-animations="on"] .touch-volume-popup .touch-volume-track>i>b{transition:opacity 160ms ease,scale 240ms cubic-bezier(.3,1.5,.5,1)}
+main.music2[data-animations="on"] .touch-volume-popup .touch-volume-track>span{transition:box-shadow 240ms ease}
+main.music2[data-animations="on"] .touch-volume-popup-head>.tb-icon{transition:scale 240ms cubic-bezier(.3,1.5,.5,1),color 200ms}
+/* Outside the pop-up (rooms, settings) the number stays hidden. */
+.touch-volume-track>i>b{display:none}
+main.music2 .touch-volume-popup .touch-volume-track>i>b{display:block}
+
+/* ── Footer: clearer and a little richer ────────────────────────────────────────────────────────────────────── */
+main.music2[data-panel="wall-16-10"] .m2-player{background:linear-gradient(180deg,color-mix(in srgb,var(--surface,#1b2022) 55%,transparent),transparent 85%);border-top-color:transparent;
+ border-image:linear-gradient(90deg,var(--border-color,#343436),color-mix(in srgb,var(--accent,#c9a674) 55%,var(--border-color,#343436)) 50%,var(--border-color,#343436)) 1}
+/* The volume level as a quiet line under − and +, so it can be read without opening the pop-up. */
+main.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-level{order:9;position:absolute;left:6px;right:6px;top:calc(100% + 10px);height:6px;border-radius:3px;background:color-mix(in srgb,var(--text,#fff) 12%,transparent);overflow:hidden;pointer-events:none}
+main.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup] .touch-volume-level>i{display:block;height:100%;width:var(--touch-volume-level,0%);border-radius:inherit;background:var(--accent,#c9a674)}
+main.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup][data-muted=true] .touch-volume-level>i{background:var(--muted)}
+main.music2[data-panel="wall-16-10"] .m2-player .touch-volume[data-popup][data-above-cap] .touch-volume-level>i{background:color-mix(in srgb,#e9a23b 72%,var(--accent,#c9a674))}
+main.music2[data-animations="on"] .m2-player .touch-volume-level>i{transition:width 320ms cubic-bezier(.2,.8,.2,1),background-color 200ms}
+/* One look for the footer's square buttons: info matches − and + on every page. */
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-info{width:84px;min-width:84px;height:84px;border:3px solid var(--border-color,var(--divider));border-radius:min(22px,calc(var(--radius,16px) + 6px));background:color-mix(in srgb,var(--surface,#1b1b1b) 70%,transparent);color:var(--text)}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-info[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-info .tb-icon{width:40px;height:40px}
+/* The play button glows softly while music plays. */
+main.music2[data-panel="wall-16-10"] .m2-player .m2-play{box-shadow:0 0 0 0 transparent}
+main.music2[data-panel="wall-16-10"] .m2-player .m2-play:has(.m2-play-icon[data-icon="pause"]),main.music2[data-panel="wall-16-10"][data-playing] .m2-player .m2-play{box-shadow:0 0 28px color-mix(in srgb,var(--accent,#c9a674) 28%,transparent)}
+main.music2[data-animations="on"] .m2-player .m2-play{transition:box-shadow 500ms ease,background-color 200ms,scale 70ms ease-out}
+/* The status line is a small label with a coloured dot instead of a bare line at the screen edge. */
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status:not(:empty){bottom:2px;right:auto;max-width:calc(100% - 300px);height:30px;max-height:30px;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;padding:0 14px 0 12px;border-radius:15px;background:color-mix(in srgb,var(--surface,#1b2022) 85%,transparent);border:1px solid var(--border-color,#343436);font-size:22px;line-height:28px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status:not(:empty)::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.9}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status[data-message]{color:var(--text)}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status[data-feedback="attention"]{color:var(--feedback-attention);border-color:color-mix(in srgb,var(--feedback-attention) 45%,transparent)}
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status[data-feedback="pending"]{color:var(--feedback-pending)}
+/* While a command is pending the feedback stays on the pressed button (3.28.x): no dot, no second loading sign. */
+main.music2[data-panel="wall-16-10"] .m2-player>.m2-player-status[data-feedback="pending"]::before{content:none}
+/* The small "Now Playing" summary: the text settles in after a track change, like its cover. */
+@keyframes tb-text-swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ── Missing transitions ───────────────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion:no-preference){
+ main.music2[data-animations="on"] .m2-current-text{animation:tb-text-swap 380ms cubic-bezier(.16,1,.3,1) both}
+ main.music2[data-animations="on"] .track-text[data-swap]{animation:tb-text-swap 460ms cubic-bezier(.16,1,.3,1) both}
+ main.music2[data-animations="on"] .track-text.track-artist[data-swap]{animation-delay:60ms}
+ main.music2[data-animations="on"] .track-text.track-album[data-swap]{animation-delay:110ms}
+ /* Tabs and filters change colour instead of switching hard: menu, library filters, settings tabs. */
+ main.music2[data-animations="on"] :is(.m2-header nav>button,.m2-filters>button,.hub-section-links>button,.settings-categories>button){transition:background-color 260ms ease,color 260ms ease,border-color 260ms ease,box-shadow 260ms ease,scale 70ms ease-out}
+ main.music2[data-animations="on"] .m2-header nav>button .tb-icon{transition:scale 300ms cubic-bezier(.3,1.5,.5,1)}
+ main.music2[data-animations="on"] .m2-header nav>button[aria-current] .tb-icon{scale:1.08}
+ /* Settings: a page's fields settle in when the tab changes; Save and Cancel light up softly. */
+ main.music2[data-animations="on"] .settings-detail .hub-fields>*{animation:tb-tile-in 320ms cubic-bezier(.2,.8,.2,1) both}
+ main.music2[data-animations="on"] .settings-detail .settings-page-heading{animation:tb-fade 260ms ease-out both}
+ main.music2[data-animations="on"] .hub-savebar button{transition:background-color 220ms,border-color 220ms,color 220ms,opacity 220ms}
+ main.music2[data-animations="on"] .hub-savebar>span{animation:none}
+ /* Check boxes tick with a small spring. */
+ main.music2[data-animations="on"] .hub-check input{transition:background-color 180ms,border-color 180ms,scale 220ms cubic-bezier(.3,1.6,.5,1)}
+ main.music2[data-animations="on"] .hub-check input:active{scale:.85}
+ /* The seek thumb grows under the finger, like the volume thumb. */
+ main.music2[data-animations="on"] .seek-control input[type=range]::-webkit-slider-thumb{transition:transform 220ms cubic-bezier(.3,1.5,.5,1),box-shadow 220ms}
+ main.music2[data-animations="on"] .seek-control input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
+ /* The footer buttons lighten as they are pressed. */
+ main.music2[data-animations="on"] .m2-player :is(.touch-volume-step,.m2-info){transition:background-color 180ms,border-color 180ms,color 180ms,scale 70ms ease-out}
+ /* Search results and the Rooms card arrive with the same small rise as other lists. */
+ main.music2[data-animations="on"] .m2-search-results>.m2-list>*{animation:tb-tile-in 300ms cubic-bezier(.2,.8,.2,1) both}
+ main.music2[data-animations="on"] .rooms-empty,main.music2[data-animations="on"] .m2-rooms-empty{animation:tb-pop 360ms cubic-bezier(.2,.8,.2,1) both}
+}
+
+/* ── One alignment: every page starts the same distance under the menu ───────────────────────────────────── */
+main.music2[data-panel="wall-16-10"][data-header="shown"]:not([data-page="playing"]):not([data-page="settings"]) .m2-content{padding-top:16px;box-sizing:border-box}
+main.music2[data-panel="wall-16-10"][data-header="shown"]:not([data-page="playing"]):not([data-page="settings"]) .m2-heading{padding-top:14px;box-sizing:content-box}
+main.music2[data-panel="wall-16-10"][data-header="shown"]:not([data-page="playing"]):not([data-page="settings"]) .m2-heading+.m2-content{padding-top:4px}
+
+/* ── Queue: lower rows (more songs without scrolling) and one column line for the current song too ──────── */
+main.music2[data-panel="wall-16-10"] .m2-queue .m2-queue-row{padding-top:6px;padding-bottom:6px}
+main.music2[data-panel="wall-16-10"] .m2-queue .m2-queue-row>button{min-height:72px;padding-top:2px;padding-bottom:2px}
+main.music2[data-panel="wall-16-10"] .m2-queue .m2-queue-row small{margin-top:4px}
+main.music2[data-panel="wall-16-10"] .m2-queue .m2-queue-row[data-current="true"]{border-left-width:0;box-shadow:inset 3px 0 0 var(--accent)}
+main.music2[data-panel="wall-16-10"] .m2-queue .m2-queue-remove-spacer{width:56px;min-width:56px;flex:0 0 56px}
+main.music2[data-panel="wall-16-10"] .m2-queue>.m2-queue-shuffle{min-height:60px;margin-top:0;margin-bottom:8px}
+
+/* ── Search: the field looks like the keyboard's field ───────────────────────────────────────────────────── */
+main.music2[data-panel="wall-16-10"] .live-search-field input{min-height:60px;padding:0 20px;border:2px solid var(--border-color,#343436);border-radius:14px;background:color-mix(in srgb,var(--surface,#1b2022) 80%,transparent);color:var(--text);font-size:23px}
+main.music2[data-panel="wall-16-10"] .live-search-field input:focus{border-color:var(--accent);outline:none}
+main.music2[data-panel="wall-16-10"] .m2-search-results>small{display:block;margin-top:14px}
+main.music2[data-panel="wall-16-10"] .live-search-field button{min-height:60px;padding:0 22px;border:2px solid var(--border-color,#343436);border-radius:14px;background:transparent;color:var(--text);font-size:20px;font-weight:600}
+
+/* ── Settings: no repeated page title under its own tab, and the save row beside "Now Playing" ───────────── */
+main.music2[data-panel="wall-16-10"] .settings-hub-v2:not(.settings-overview) .settings-page-heading>h3{display:none}
+/* A page without tabs (Updates, Display) does not keep an empty tab row. */
+main.music2[data-panel="wall-16-10"] .settings-hub-v2:not(.settings-overview):not(:has(>.hub-section-links)){grid-template-rows:64px 0 minmax(0,1fr) 24px 76px!important}
+main.music2[data-panel="wall-16-10"] .settings-hub-v2 .settings-page-heading>.settings-page-hint{margin:4px 0 14px}
+/* With the player bar hidden (the Settings default) the save row is lower (52 px instead of 76 px) and sits just above
+   the "Now Playing" row and the swipe strip, which gives every settings page about 40 px more room. It stays clear
+   of the full-width strip, so Save and Cancel are never covered by it. */
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview):has(>.hub-savebar){padding-bottom:36px;grid-template-rows:64px 72px minmax(0,1fr) 24px 52px!important}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview):not(:has(>.hub-section-links)):has(>.hub-savebar){grid-template-rows:64px 0 minmax(0,1fr) 24px 52px!important}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview)>.hub-savebar{height:52px!important;min-height:0;padding:0!important;border-top:0;align-items:center}
+main.music2[data-panel="wall-16-10"][data-page="settings"][data-footer="hidden"] .settings-hub-v2:not(.settings-overview)>.hub-savebar>button{min-height:50px;height:50px}
+
+/* ── Now Playing: the cover is as tall as the title, seek bar and buttons beside it ──────────────────────── */
+main.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets)){grid-template-columns:384px minmax(0,1fr)}
+main.music2[data-panel="wall-16-10"][data-page="playing"] .m2-playing[data-visualizer=false]:not(:has(.m2-video)):not(:has(>.np-widgets))>:is(.real-artwork,.m2-cover){width:384px;height:384px;min-height:384px;max-height:384px}
+
+@media (prefers-reduced-motion:reduce){main.music2 .touch-volume-popup .touch-volume-track>i,main.music2 .touch-volume-popup .touch-volume-track>i>b,main.music2 .m2-player .touch-volume-level>i{transition:none!important}}
+main.music2[data-animations="off"] :is(.touch-volume-popup .touch-volume-track>i,.touch-volume-popup .touch-volume-track>i>b,.m2-player .touch-volume-level>i,.m2-current-text,.track-text){transition:none!important;animation:none!important}
+
+/* ── Updates: version and status on the left, last check and the button on the right (one block, no scrolling) */
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"version check" "result actions";column-gap:24px;row-gap:8px;align-items:end;padding:16px 20px;border:1px solid var(--border-color,#343436);border-radius:16px;background:color-mix(in srgb,var(--surface,#1b2022) 50%,transparent)}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary>.software-version{grid-area:version}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary>.update-result{grid-area:result;margin:0}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary>.update-last-check{grid-area:check;margin:0;text-align:right}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary>.update-actions{grid-area:actions;margin:0;justify-content:flex-end}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-summary>:not(.software-version,.update-result,.update-last-check,.update-actions){grid-column:1/-1}
+main.music2[data-panel="wall-16-10"] .updates-page>.update-preferences{margin-top:18px}
+
+/* ── Settings pages: a tighter rhythm, so most pages fit without scrolling ───────────────────────────────── */
+main.music2[data-panel="wall-16-10"] .settings-detail .hub-fields{row-gap:18px}
+main.music2[data-panel="wall-16-10"] .settings-detail .hub-fields>label:not(.hub-check){gap:8px}
+main.music2[data-panel="wall-16-10"] .settings-detail .hub-fields>label small{line-height:26px}
+/* A slider's value sits on its label's line (right), in the accent colour, instead of on a line of its own. */
+main.music2[data-panel="wall-16-10"] .settings-detail label:has(>.setting-range-control){position:relative}
+main.music2[data-panel="wall-16-10"] .settings-detail label:has(>.setting-range-control)>output{position:absolute;top:0;right:0;line-height:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+/* Device → System: no empty band above the power-button section (the choice cards keep their large 76 px). */
+main.music2[data-panel="wall-16-10"] .settings-detail .physical-button-settings{margin-top:0;padding-top:0}
+main.music2[data-panel="wall-16-10"] .settings-detail .physical-button-settings>h4:first-child{margin-top:0}
+main.music2[data-panel="wall-16-10"] .settings-detail .physical-button-settings>p{margin:10px 0}
+main.music2[data-panel="wall-16-10"] .settings-detail .physical-button-choices{margin:14px 0}

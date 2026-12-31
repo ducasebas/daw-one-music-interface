@@ -9,7 +9,6 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
  * the queue arrives from the player, its order wins again.
  */
 const liftMs=180,startPx=6,edge=72,holdMs=450,holdSlop=10;
-const noScroll=e=>{if(e.cancelable)e.preventDefault();};
 const eatClick=e=>{e.preventDefault();e.stopPropagation();};
 function scroller(node){
  for(let n=node?.parentElement;n;n=n.parentElement){const s=getComputedStyle(n);if(/(auto|scroll)/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+1)return n;}
@@ -31,15 +30,20 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   const d=drag.current;if(!d||d.pointer!==e.pointerId)return;drag.current=null;
   clearTimeout(d.timer);cancelAnimationFrame(d.frame);
   try{d.grip.releasePointerCapture(d.pointer);}catch{}
-  document.removeEventListener('touchmove',noScroll);
   // After a long-press drag the row's own tap (play) must not fire.
   if(d.lifted&&d.hold){document.addEventListener('click',eatClick,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eatClick,{capture:true}),400);}
   document.documentElement.removeAttribute('data-queue-dragging');
   if(!d.lifted||cancel||d.target===d.index){clear(true);return;}
-  const ids=ordered.map(i=>i.id),[id]=ids.splice(d.index,1);ids.splice(d.target,0,id);
+  // 3.30.6: the queue can change under the finger (a song ends, the player sends news); the song is found again by
+  // its id, and the drop place is kept within the list as it is now.
+  const ids=ordered.map(i=>i.id),from=d.id?ids.indexOf(d.id):d.index;
+  if(from<d.min||from<0){clear(false);return;}
+  const to=Math.max(d.min,Math.min(ids.length-1,from+(d.target-d.index)));
+  if(to===from){clear(true);return;}
+  const [id]=ids.splice(from,1);ids.splice(to,0,id);
   // The new order shows at once only when every row has an id; otherwise the player's next queue shows it.
   if(ids.every(Boolean)){settle.current=true;setOverride(ids);}else clear(false);
-  Promise.resolve(onMove(id,d.target-d.index)).then(ok=>{if(ok===false)setOverride(null);},()=>setOverride(null));
+  Promise.resolve(onMove(id,to-from)).then(ok=>{if(ok===false)setOverride(null);},()=>setOverride(null));
  };
  const update=()=>{
   const d=drag.current;if(!d?.lifted)return;
@@ -65,7 +69,7 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   d.centers=d.rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2;});
   d.row=d.rows[d.index];d.height=d.row.getBoundingClientRect().height;
   d.row.setAttribute('data-dragging','');document.documentElement.setAttribute('data-queue-dragging','');
-  if(d.hold){try{d.grip.setPointerCapture(d.pointer);}catch{}document.addEventListener('touchmove',noScroll,{passive:false});}
+  if(d.hold){try{d.grip.setPointerCapture(d.pointer);}catch{}}
   navigator.vibrate?.(8);update();d.frame=requestAnimationFrame(tick);
  };
  /** Props for the grip of the row at `index` (in the shown order). */
@@ -99,6 +103,18 @@ export function useQueueDrag({items,listRef,onMove,firstMovable=0,disabled=false
   onLostPointerCapture:e=>{if(drag.current?.hold&&drag.current.lifted)stop(e,true);},
   onContextMenu:e=>{if(drag.current?.hold)e.preventDefault();},
  });
- useEffect(()=>()=>{const d=drag.current;if(d){clearTimeout(d.timer);cancelAnimationFrame(d.frame);document.documentElement.removeAttribute('data-queue-dragging');document.removeEventListener('touchmove',noScroll);}},[]);
+ /* 3.30.6 (owner, 29 December 2026: "De queu besturen op die streepjes werkt niet goed"): iPhone Safari only honours
+  * preventDefault() on a touchmove whose listener was already there when the finger came down; one added once the row
+  * lifts is ignored, so the page scrolled away under a lifted row and the drag was cancelled. The list now keeps one
+  * non-passive listener for as long as it is shown, and it only stops the scroll while a row is lifted. */
+ const held=useRef(null);
+ useEffect(()=>{
+  const node=listRef.current;if(held.current?.node===node)return;
+  held.current?.node?.removeEventListener('touchmove',held.current.noScroll);held.current=null;if(!node)return;
+  const noScroll=e=>{if(drag.current?.lifted&&e.cancelable)e.preventDefault();};
+  node.addEventListener('touchmove',noScroll,{passive:false});held.current={node,noScroll};
+ });
+ useEffect(()=>()=>{held.current?.node?.removeEventListener('touchmove',held.current.noScroll);},[]);
+ useEffect(()=>()=>{const d=drag.current;if(d){clearTimeout(d.timer);cancelAnimationFrame(d.frame);document.documentElement.removeAttribute('data-queue-dragging');}},[]);
  return {ordered,grip,row,dragging:()=>!!drag.current?.lifted};
 }

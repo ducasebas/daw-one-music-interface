@@ -1,6 +1,6 @@
 # GUI 3.30.9 · LIKES
 
-Based on published 3.30.5 (main `e87e92e`), which the owner reported working on 30 December 2026 ("Ja lijkt allemaal te werken"). Light path: no `deploy/` or host files change; the planner stays at `none` against `tests/fixtures/ota-3.28.3`.
+Based on main `3ba29e5` (3.30.8). The owner reported 3.30.5 working on 30 December 2026 ("Ja lijkt allemaal te werken"). Light path: no `deploy/` or host files change; the planner stays at `none` against `tests/fixtures/ota-3.28.3`.
 
 ## Why
 
