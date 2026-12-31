@@ -6,7 +6,7 @@ import {validateRequest} from '../shared/device-manager.js';
 import {release,releaseTitle} from '../shared/release.js';
 
 test('the current release is LIKES and retains safe volume gestures',()=>{
- assert.equal(release.label,'GUI 3.30.9 · LIKES');assert.equal(releaseTitle(release),'Likes · GUI 3.30.9');
+ assert.equal(release.label,'GUI 3.30.10 · LIKES');assert.equal(releaseTitle(release),'Likes · GUI 3.30.10');
 });
 test('the restart button in the power dialog sends the confirmation the manager requires',()=>{
  // Owner, 2 December 2026: "bevestig het herstarten van deze tunebox werkt ook niet" (rejected since 3.22).
@@ -89,7 +89,8 @@ test('3.26.1: popups outside the main screen get the skin colours; the volume li
 });
 test('a restart still prepares local audio before asking the manager, through the shared readiness flow',()=>{
  const server=readFileSync('server/index.js','utf8'),flow=readFileSync('server/device-preparation.js','utf8');
- assert.match(server,/await prepareAudio\(\);await prepareInstall\(\);return manage\(request\)/);
+ // 3.30.9: still prepared first, but a failed pause or dim step no longer blocks restart or power off.
+ assert.match(server,/try\{await prepareAudio\(\);\}catch\(e\)\{console\.warn[^\n]*\n\s*try\{await prepareInstall\(\);\}catch\(e\)\{console\.warn[^\n]*\n\s*return manage\(request\)/);
  assert.match(flow,/bluetooth\(\)\.active/);assert.match(flow,/bluetooth-stop/);
  assert.match(flow,/action:'leave'/);assert.match(flow,/action:'pause'/);
 });

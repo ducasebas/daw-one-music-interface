@@ -1732,7 +1732,6 @@
   "Repeat verified 100 W setup at startup": "Repeat verified 100 W setup at startup",
   "20 V / 5 A confirmed. 100 W is available capacity, not consumption.": "20 V / 5 A confirmed. 100 W is available capacity, not consumption.",
   "Pause music and remove TuneBox from its group first. The supply must already be at 20 V and offer 5 A on this port.": "Pause music and remove TuneBox from its group first. The supply must already be at 20 V and offer 5 A on this port.",
-  "A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent; failures are never retried automatically.": "A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent; failures are never retried automatically.",
   "I verified a 100 W USB-C PD supply and a 5 A e-marked cable.": "I verified a 100 W USB-C PD supply and a 5 A e-marked cable.",
   "Automatic startup setup is saved only after the 20 V / 5 A contract is confirmed.": "Automatic startup setup is saved only after the 20 V / 5 A contract is confirmed.",
   "Requesting and verifying 100 W…": "Requesting and verifying 100 W…",
@@ -3044,5 +3043,13 @@
   "Reload TuneBox before the tick check": "Reload TuneBox before the tick check",
   "Find ticks: on Settings → Sound (or More on an owner phone) TuneBox measures while music plays and you tap at every tick; afterwards it says what happened at those moments: the sound output, the amplifier, the processor, the power or Wi-Fi. It only measures and changes nothing.": "Find ticks: on Settings → Sound (or More on an owner phone) TuneBox measures while music plays and you tap at every tick; afterwards it says what happened at those moments: the sound output, the amplifier, the processor, the power or Wi-Fi. It only measures and changes nothing.",
   "TuneBox asked the system for something": "TuneBox asked the system for something",
-  "These are routine system tasks; a tick from them is unlikely.": "These are routine system tasks; a tick from them is unlikely."
+  "These are routine system tasks; a tick from them is unlikely.": "These are routine system tasks; a tick from them is unlikely.",
+  "Music Assistant answers, but this TuneBox player is missing there. TuneBox reconnects it once by itself.": "Music Assistant answers, but this TuneBox player is missing there. TuneBox reconnects it once by itself.",
+  "Music Assistant refused the access token. Set a new token in Settings.": "Music Assistant refused the access token. Set a new token in Settings.",
+  "Music Assistant asks for an access token. Set one in Settings.": "Music Assistant asks for an access token. Set one in Settings.",
+  "The access token has too few permissions in Music Assistant.": "The access token has too few permissions in Music Assistant.",
+  "TuneBox cannot reach the Music Assistant server. Check Wi-Fi and the server address.": "TuneBox cannot reach the Music Assistant server. Check Wi-Fi and the server address.",
+  "The local player is stopped because automatic power setup is blocked. Open Sensors and set up the offered power again.": "The local player is stopped because automatic power setup is blocked. Open Sensors and set up the offered power again.",
+  "A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent. An automatic request that failed cleanly is retried once at the next start with the last verified contract; an interrupted request is never retried.": "A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent. An automatic request that failed cleanly is retried once at the next start with the last verified contract; an interrupted request is never retried.",
+  "System update. Power off and restart always work now: in standby, with Bluetooth or Spotify on, without Music Assistant and when power setup is blocked. Standby and Bluetooth can no longer block each other, and a TuneBox stuck that way repairs itself at start. A cleanly failed automatic 20 V request is retried once at the next start. When Music Assistant drops, TuneBox says why and reconnects its own player once.": "System update. Power off and restart always work now: in standby, with Bluetooth or Spotify on, without Music Assistant and when power setup is blocked. Standby and Bluetooth can no longer block each other, and a TuneBox stuck that way repairs itself at start. A cleanly failed automatic 20 V request is retried once at the next start. When Music Assistant drops, TuneBox says why and reconnects its own player once."
 }

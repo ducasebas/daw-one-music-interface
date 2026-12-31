@@ -153,7 +153,7 @@ export function PowerMonitoring({power,offline=false,onDirty,actionsRef,pending=
    <header><h3>{tr('20 V power setup')}</h3><p className="power-pd-target">{translateFormat('Verify {watts} W at 20 V / {amps} A',setup)}</p></header>
    <div className="power-pd-body">
    <p>{tr('Power recovery also works without Music Assistant. TuneBox must confirm that its own audio output is silent, and the adapter must offer this exact 20 V profile.')}</p>
-   <p>{tr('A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent; failures are never retried automatically.')}</p>
+   <p>{tr('A new PD contract can briefly interrupt power and restart TuneBox. Only one request is sent. An automatic request that failed cleanly is retried once at the next start with the last verified contract; an interrupted request is never retried.')}</p>
    <label className="hub-check"><input type="checkbox" checked={cable} disabled={requesting||offline} onChange={e=>setCable(e.target.checked)}/>{tr(cableLabel(setup.amps))}</label>
    <label className="hub-check"><input type="checkbox" checked={startup} disabled={requesting||offline} onChange={e=>setStartup(e.target.checked)}/>{tr(startupLabel)}</label>
    <p>{tr(info?.maximumRequestSupported?'After restarting, TuneBox checks the adapter again and uses the highest available power at 20 V. The wattage can change if you use a different adapter or cable.':'After restarting, TuneBox checks and restores this verified power setting. If the adapter changes, run power setup again.')}</p>

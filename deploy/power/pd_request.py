@@ -188,7 +188,7 @@ def run(mode, configuration, state_dir=STATE_DIR, runtime=RUNTIME, open_bus=Requ
     boot_id = boot_id or Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     request_id, bus, lock = None, None, None
     target_amps, cable_verified, strategy, discovery = 5, True, 'exact', False
-    owns_lock, authorized = False, False
+    owns_lock, authorized, last_qualified = False, False, None
     output = runtime / ('result.json' if mode == 'manual' else 'startup.json')
     state_path = state_dir/'qualification.json'
     if mode == 'startup' and not any(configuration.get(k, False) for k in ('startup100W', 'startup20V', 'startupMaximum20V')):
@@ -199,6 +199,7 @@ def run(mode, configuration, state_dir=STATE_DIR, runtime=RUNTIME, open_bus=Requ
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         owns_lock = True
         previous = read_json(state_path, {})
+        last_qualified = previous if profile_qualified(previous) else previous.get('lastQualified') if profile_qualified(previous.get('lastQualified')) else None
         if mode == 'manual':
             request = read_json(runtime/'request.json', {})
             request_id = request.get('id')
@@ -221,15 +222,25 @@ def run(mode, configuration, state_dir=STATE_DIR, runtime=RUNTIME, open_bus=Requ
                 raise ValueError('Confirm the selected power profile and a suitable USB-C cable on this device first')
             (runtime/'request.json').unlink()  # Consume one bounded confirmation.
             authorized = True
-        elif not (qualified(previous) if configuration['startup100W'] else maximum_qualified(previous)
-                  if configuration.get('startupMaximum20V', False) else profile_qualified(previous)):
-            reason = ('The previous PD request was interrupted; run power setup manually'
-                      if previous.get('phase') in ('requesting', 'querying') else
-                      'Automatic PD setup is blocked; complete power setup manually')
-            raise ValueError(reason)
         else:
+            valid = (qualified if configuration['startup100W'] else maximum_qualified
+                     if configuration.get('startupMaximum20V', False) else profile_qualified)
+            proof = previous if valid(previous) else None
+            # 3.30.9 (owner's Pi, 31 December 2026: a charger without the 20 V profile left automatic setup blocked
+            # for good, and with it the player): a cleanly failed request keeps the last verified contract, so the
+            # next boot (never the same boot) asks for that same fixed 20 V contract once more. An interrupted request (power may have
+            # dropped during the request) still requires manual setup.
+            if (proof is None and previous.get('phase') == 'failed' and previous.get('bootId') != boot_id
+                    and valid(previous.get('lastQualified'))):
+                proof = previous['lastQualified']
+            if proof is None:
+                reason = ('The previous PD request was interrupted; run power setup manually'
+                          if previous.get('phase') in ('requesting', 'querying') else
+                          'Automatic PD setup is blocked; complete power setup manually')
+                raise ValueError(reason)
             authorized = True
-            target_amps, cable_verified = previous['amps'], previous['cable5AVerified']
+            last_qualified = proof
+            target_amps, cable_verified = proof['amps'], proof['cable5AVerified']
             strategy = 'maximum20v' if configuration.get('startupMaximum20V', False) else 'exact'
 
         def query_intent():
@@ -274,6 +285,9 @@ def run(mode, configuration, state_dir=STATE_DIR, runtime=RUNTIME, open_bus=Requ
     except (OSError, ValueError) as error:
         value = dict(status='error', phase='failed', qualified=False, bootId=boot_id,
                      observedAt=now(), requestId=request_id, error=str(error)[:240])
+        # The last verified contract survives a clean failure (never an interrupted one) for one retry per boot.
+        if last_qualified is not None:
+            value['lastQualified'] = last_qualified
         # Preserve evidence of interruption/failure; startup cannot silently retry.
         if owns_lock and authorized:
             atomic_json(state_path, value)

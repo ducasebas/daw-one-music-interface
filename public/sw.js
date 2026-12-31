@@ -1,5 +1,5 @@
 // Static shell only. Device APIs are never cached or represented as online.
-const CACHE = "daw-one-shell-v139";
+const CACHE = "daw-one-shell-v140";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {

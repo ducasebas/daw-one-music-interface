@@ -98,7 +98,7 @@ test('power recovery deliberately refreshes its declared host dependencies from 
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
   const after=systemPayload(root),plan=maintenancePlan(before,after);
   assert.equal(plan.kind,'system');
-  assert.deepEqual(plan.changed,['deploy/display/control.py','deploy/manager/output-volume.mjs','deploy/manager/power-telemetry.mjs','deploy/manager/progress.html','deploy/ota/maintenance.mjs','deploy/ota/policy.mjs','deploy/ota/update.mjs','shared/device-manager.js','shared/dsp-settings.js','shared/volume.js']);
+  assert.deepEqual(plan.changed,['deploy/display/control.py','deploy/manager/dsp.mjs','deploy/manager/output-volume.mjs','deploy/manager/power-telemetry.mjs','deploy/manager/progress.html','deploy/manager/root-adapter.mjs','deploy/ota/maintenance.mjs','deploy/ota/policy.mjs','deploy/ota/update.mjs','deploy/power/pd_request.py','shared/device-manager.js','shared/dsp-settings.js','shared/volume.js']);
   assert.equal(before.bodyHash,after.bodyHash);assert.equal(before.service,after.service);assert.equal(before.timer,after.timer);
   assert.equal(readFileSync('deploy/update-appliance.sh','utf8'),readFileSync('tests/fixtures/ota-3.28.1/update-appliance.sh','utf8'));
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -196,7 +196,10 @@ test('source host files after installed 3.28.3 match its pinned helper dependenc
   const files=execFileSync('git',['ls-files','deploy','shared','server'],{encoding:'utf8'}).trim().split('\n').map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
   const plan=maintenancePlan(before,systemPayload(root));
-  assert.equal(plan.kind,'none',`changed host files: ${plan.changed?.join(', ')}`);
+  // 3.30.9 is a deliberate system update (owner's Pi, 31 December 2026: standby/Bluetooth deadlock, power actions,
+  // PD retry). Exactly these three host files change; installer, pacing and units stay as installed.
+  assert.equal(plan.kind,'system');
+  assert.deepEqual(plan.changed,['deploy/manager/dsp.mjs','deploy/manager/root-adapter.mjs','deploy/power/pd_request.py']);
   assert.equal(readFileSync('deploy/update-appliance.sh','utf8'),readFileSync('tests/fixtures/ota-3.28.3/update-appliance.sh','utf8'));
  }finally{rmSync(root,{recursive:true,force:true});}
 });

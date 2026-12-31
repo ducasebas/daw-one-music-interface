@@ -76,6 +76,7 @@ import {QueueResume} from './queue-resume.js';
 import {validateRequest} from '../shared/device-manager.js';
 import {controlTarget,requireControlTarget} from '../shared/control-target.js';
 import {musicLikeState,installMusicLikes,likeCurrent} from './music-likes.js';
+import {PlayerHeal} from './player-heal.js';
 import {TickCheck} from './tick-check.js';
 const startupStore = new BootStore(
   process.env.DAW_STATE_DIR || ".tunebox-state",
@@ -187,7 +188,9 @@ const snapshot = () => {
     sources:{active:sp.active?'spotify':bluetooth.active?'bluetooth':music?'music-assistant':standalone?'none':'simulation',switching:sourceSwitch?.pending||null,software},
     remoteControl:{revision:remote.revision,phones:remote.phones.length,pairing:remote.pairing(),pinRequired:remotePinRequired()},
     localControl:{standby:localStandby,level:localVolume.level,lowered:localVolume.active,playbackFault:playbackDiagnostics?.active===true,needed:!!music&&(music.status!=='connected'||playbackDiagnostics?.active===true)&&!bluetooth.active&&!sp.active,recovery:musicRecovery?.status()||{phase:'idle'}},
-    playerBlocked:music?readPlayerStartupBlock(music.status==='connected'?(music.players||[]).some(p=>p.player_id===multiroom.localId):music.errorCode==='player-missing'?false:null):null,
+    // 3.30.9 (owner's Pi, 31 December 2026): a failed PD startup request kept the player stopped while the backend
+    // reported a plain connection failure, so no banner showed. Without a connection the player is treated as not visible.
+    playerBlocked:music?readPlayerStartupBlock(music.status==='connected'?(music.players||[]).some(p=>p.player_id===multiroom.localId):false):null,
     videoRevision,
     videoConfigured:videoConfigured(),
     hardwareTelemetry: readSensorTelemetry(process.env.DAW_SENSOR_FILE),
@@ -446,8 +449,11 @@ async function prepareDeviceOperation(request){
   if(['checking','downloading','verifying','preparing','installing','restarting','checking-health','rolling-back'].includes(updates.status))throw Error('Wait for the software update to finish.');
   if(updates.manager?.powerOffQueued)throw Error('A power action is already queued.');
   if(request.command==='power-off'&&!updates.manager?.powerOffSupported||request.command==='reboot'&&!updates.manager?.rebootSupported)throw Error('The installed device manager does not support this power action.');
-  if(request.command==='reboot'&&(roomMeasurementRunning()||synchronizationRunning()))throw Error('Finish audio measurements before restarting.');
-  await prepareAudio();await prepareInstall();return manage(request);
+  // 3.30.9 (owner, 31 December 2026): restart and power off never stop at the pause or dim step, nor on a missing
+  // Music Assistant or local standby. The device manager still refuses a restart while TuneBox audibly plays.
+  try{await prepareAudio();}catch(e){console.warn(`${request.command}: playback preparation failed, continuing: ${String(e?.message||e).slice(0,160)}`);}
+  try{await prepareInstall();}catch(e){console.warn(`${request.command}: screen preparation failed, continuing: ${String(e?.message||e).slice(0,160)}`);}
+  return manage(request);
  });
 }
 musicRecovery=new MusicRecovery({
@@ -465,6 +471,8 @@ app.post('/api/updates/reboot-ready',(q,r)=>{
 });
 app.get('/api/playback/diagnostics',(q,r)=>{r.set('Cache-Control','no-store').json(playbackDiagnostics.sample(true));});
 music?.on('change',()=>musicRecovery.update());
+const playerHeal=music?new PlayerHeal({music,manage,blocked:()=>!!readPlayerStartupBlock(false),log:m=>console.log(m)}):null;
+music?.on('change',()=>playerHeal.update());
 void restoreAfterBoot({store:localPauseStore,manage,paused:()=>localStandby,log:m=>console.log(m)}).then(done=>{if(done){localVolume={level:100,active:false};broadcast();}})
  // 3.21.2: after any start, check once that the amplifier is not left silent (ALSA restores gains stored at shutdown),
  // then keep remembering a healthy level every ten minutes.

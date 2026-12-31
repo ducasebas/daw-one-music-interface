@@ -239,6 +239,33 @@ class PdWorkerTests(unittest.TestCase):
         self.assertFalse(pd.qualified(pd.read_json(self.state/'qualification.json')))
         self.assertFalse(self.run_worker('startup', open_bus=lambda: self.fail('failed setup is blocked')))
 
+    def test_a_clean_failure_is_retried_once_on_the_next_boot_with_the_last_verified_contract(self):
+        # 3.30.9 (owner's Pi, 31 December 2026): a charger without the 20 V profile must not block startup for good.
+        self.job(); self.assertTrue(self.run_worker())
+        verified = pd.read_json(self.state/'qualification.json')
+        def missing(): raise OSError('The supply does not offer 20 V')
+        self.config['startup100W'] = True
+        self.assertFalse(self.run_worker('startup', open_bus=missing))
+        failed = pd.read_json(self.state/'qualification.json')
+        self.assertEqual(failed['phase'], 'failed'); self.assertEqual(failed['lastQualified'], verified)
+        self.assertFalse(self.run_worker('startup', open_bus=lambda: self.fail('same boot never retries')))
+        self.assertTrue(self.run_worker('startup', boot_id='boot-2'))
+        self.assertEqual(self.sent, [1, 1])
+        value = pd.read_json(self.state/'qualification.json')
+        self.assertTrue(pd.qualified(value)); self.assertEqual(value['bootId'], 'boot-2')
+        self.assertEqual(value, pd.read_json(self.runtime/'startup.json'))
+
+    def test_a_failed_retry_keeps_the_last_verified_contract_but_an_interruption_still_blocks(self):
+        self.job(); self.assertTrue(self.run_worker())
+        verified = pd.read_json(self.state/'qualification.json')
+        def missing(): raise OSError('no 20 V')
+        self.config['startup100W'] = True
+        for boot in ('boot-2', 'boot-3'):
+            self.assertFalse(self.run_worker('startup', open_bus=missing, boot_id=boot))
+            self.assertEqual(pd.read_json(self.state/'qualification.json')['lastQualified'], verified)
+        pd.atomic_json(self.state/'qualification.json', dict(phase='requesting', qualified=False, bootId='boot-3'))
+        self.assertFalse(self.run_worker('startup', boot_id='boot-4', open_bus=lambda: self.fail('interrupted request must not retry')))
+
     def test_concurrent_worker_does_not_overwrite_qualification_or_request(self):
         self.job(); before = dict(phase='requesting', qualified=False)
         pd.atomic_json(self.state/'qualification.json', before)
