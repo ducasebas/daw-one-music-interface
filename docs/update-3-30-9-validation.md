@@ -21,3 +21,4 @@ All checks were run locally in the simulator (no Pi). A simulator run cannot rea
   - More: the short result, then Measure again sends `start`; a guest sees Start greyed.
 - Chromium, broader run (one worker): settings-pages, automatic-setup, touch-regressions, release-3-30-*, release-3-28-8, remote, gui2, footer-feedback and volume-popup. 70 passed.
 - Visual check (1280×800, Dutch): the panel before the start, the 150 px tap button with the counter, and the result.
+- After the merge (PR #94, main `53f1c65`), main Verify `52965397947` failed one offline WebKit test (`deferred-settings`: Settings code was fetched at start by idle preloading); publication was skipped. Fix: no idle preloading in the first 10 s. Afterwards locally: `npm test` 851 passed; offline production suite 16 passed; release-3-30-5, release-3-30-9 and settings-pages 21 passed.
