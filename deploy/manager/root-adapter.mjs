@@ -119,6 +119,8 @@ export function rootAdapter(){const powerReader=powerMonitoring({run,context:()=
   if(command==='policy'){const config=readJson(configPath,{});atomicJson(configPath,{...config,policy:args});return {saved:true,policy:args};}
   if(['check','install','rollback'].includes(command)){
    if(command==='rollback'&&!await idle())throw Error('Stop playback and clear faults before rollback');
+   // 3.30.11: older software only knows the digital volume; never leave it a lowered Analog Gain.
+   if(command!=='check')await outputVolume.neutral();
    return trigger(command);
   }
   if(command==='measurement-status')return measurement.status();

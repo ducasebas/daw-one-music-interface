@@ -197,9 +197,10 @@ test('source host files after installed 3.28.3 match its pinned helper dependenc
   writeFileSync(join(root,'release-manifest.json'),JSON.stringify({schema:1,release:'candidate',files}));
   const plan=maintenancePlan(before,systemPayload(root));
   // 3.30.9 is a deliberate system update (owner's Pi, 31 December 2026: standby/Bluetooth deadlock, power actions,
-  // PD retry). Exactly these three host files change; installer, pacing and units stay as installed.
+  // PD retry). 3.30.11 adds the low-volume analog/digital split in the amplifier lane (owner's tick test, 31 December
+  // 2026). Exactly these four host files change; installer, pacing and units stay as installed.
   assert.equal(plan.kind,'system');
-  assert.deepEqual(plan.changed,['deploy/manager/dsp.mjs','deploy/manager/root-adapter.mjs','deploy/power/pd_request.py']);
+  assert.deepEqual(plan.changed,['deploy/manager/dsp.mjs','deploy/manager/output-volume.mjs','deploy/manager/root-adapter.mjs','deploy/power/pd_request.py']);
   assert.equal(readFileSync('deploy/update-appliance.sh','utf8'),readFileSync('tests/fixtures/ota-3.28.3/update-appliance.sh','utf8'));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
