@@ -353,23 +353,7 @@ app.post('/api/preferences',(q,r)=>{
 });
 const simulatedManager=process.env.NODE_ENV!=="production"&&config.mode==="simulation"&&!process.env.DAW_MANAGER_SOCKET?simulatedDevice({snapshot,directory:process.env.DAW_STATE_DIR||".tunebox-state",onEvent:phase=>runtime.record(Date.now(),"software-update",runtime.device.mode,"Simulated update: "+phase)}):null;
 const managerRequest=request=>simulatedManager?simulatedManager.request(request):deviceRequest(request);
-// 3.30.9 (owner, 31 December 2026: "kan nu zelfs niet afsluiten. exit standby before changing dsp"): the installed
-// manager refuses the Bluetooth gain restore while the amplifier is in local standby. That left Bluetooth stuck
-// active, its Squeezelite player stopped (so Music Assistant lost this TuneBox) and power off, restart, install and
-// source changes refused. Every Bluetooth stop therefore runs with the output muted and standby lifted only for the
-// restore, then standby returns. Nothing becomes audible: the output stays muted throughout.
-async function stopBluetooth(request){
- // Also when this backend's own standby record disagrees with the manager's: retry the refused stop the safe way.
- if(!localStandby){try{return await managerRequest(request);}catch(e){if(!/Exit standby before changing DSP/.test(e?.message||''))throw e;}}
- // Without a confirmed output mute, never lift standby: the plain request is refused as before.
- try{await managerRequest({command:'output-volume',args:{muted:true}});}catch{return managerRequest(request);}
- try{
-  await managerRequest({command:'local-standby',args:{enabled:false}});
-  try{return await managerRequest(request);}
-  finally{const back=await managerRequest({command:'local-standby',args:{enabled:true}}).catch(e=>{console.warn('Standby after Bluetooth stop failed: '+e.message);return {muted:false};});rememberLocalStandby(back.muted===true,{automatic:localPauseStore.automatic===true});}
- }finally{await managerRequest({command:'output-volume',args:{muted:false}}).catch(e=>console.warn('Output unmute after Bluetooth stop failed: '+e.message));}
-}
-const manage=async request=>{const value=await(request?.command==='bluetooth-stop'?stopBluetooth(request):managerRequest(request));if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
+const manage=async request=>{const value=await managerRequest(request);if(outputVolume&&['bluetooth-start','bluetooth-stop'].includes(request.command))await outputVolume.refresh();return value;};
 outputVolume=new OutputVolume({manage,music,localId:audioAnalysis.playerId||null,directory:stateDirectory,onChange:()=>broadcast()});
 // One read at startup; later actions confirm their own readback. No meter-rate ALSA polling.
 void outputVolume.refresh();

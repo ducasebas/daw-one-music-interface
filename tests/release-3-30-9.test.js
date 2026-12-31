@@ -41,14 +41,9 @@ test('3.30.9: Music Assistant failures are logged with their cause and retried w
   assert.match(readFileSync('server/ma-service.js','utf8'),/Math\.min\(\s*10000,/);
  }finally{console.warn=warn;}
 });
-test('3.30.9: Bluetooth stops in standby with the output muted, and power actions never stop at preparation',()=>{
+test('3.30.9: power actions never stop at the preparation step, and a missing player is healed',()=>{
  const server=readFileSync('server/index.js','utf8');
- assert.match(server,/request\?\.command==='bluetooth-stop'\?stopBluetooth\(request\)/);
- const fn=server.slice(server.indexOf('async function stopBluetooth('),server.indexOf('const manage=async'));
- const mute=fn.indexOf("'output-volume',args:{muted:true}"),lift=fn.indexOf("enabled:false"),stop=fn.indexOf('managerRequest(request)',lift),back=fn.indexOf("enabled:true"),unmute=fn.indexOf("muted:false");
- assert.ok(mute>0&&mute<lift&&lift<stop&&stop<back&&back<unmute,'mute, lift standby, stop, standby again, unmute');
- assert.match(fn,/catch\{return managerRequest\(request\);\}/,'no mute confirmed: standby is never lifted');
- assert.match(fn,/Exit standby before changing DSP/,'a refused stop is retried the safe way');
+ assert.match(server,/try\{await prepareAudio\(\);\}catch/);assert.match(server,/try\{await prepareInstall\(\);\}catch/);
  assert.match(server,/new PlayerHeal\(\{music,manage/);
 });
 test('3.30.9: Resume locally is offered while Music Assistant is away, and the real cause is shown',()=>{

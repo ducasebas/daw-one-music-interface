@@ -13,11 +13,10 @@ Found in the code:
 - Failed Music Assistant connections were never logged, and the screen only said "Music Assistant is unavailable".
 - Restart and power off stopped completely when the pause/dim preparation threw.
 
-Whether Bluetooth was stuck on the owner's Pi is not yet confirmed (requested: `ls /var/lib/daw-one-manager/`, `systemctl is-active squeezelite tunebox-player`).
+Confirmed on the owner's Pi (journal, 31 December 2026, after a reboot): a deadlock that survives reboots. `standby.json` and `bluetooth-restore.json` both persist in `/var/lib/daw-one-manager`. `bluetooth-stop` is refused ("Exit standby before changing DSP") and `local-standby` off is refused while Bluetooth is active ("Switch back to Music Assistant before changing this audio setup", `root-adapter.mjs` guard). At boot `daw-one-bluetooth-recover.service` fails the same way, and `tunebox-player`/`squeezelite` (`Requires=` it) fail with "Dependency failed", so Music Assistant loses this TuneBox. Manual recovery: move `standby.json` aside (backup kept), restart the recover service, start `tunebox-player`, restart `daw-one.service`.
 
 ## What changes
 
-- Every Bluetooth stop that the backend sends while local standby is active runs as: output mute (confirmed, otherwise the plain request is sent and refused as before), standby lifted, Bluetooth stop (gain restore, players restarted), standby restored, output unmuted. The amplifier gains are back at zero before the output is unmuted, so nothing becomes audible.
 - Restart and power off log a failed playback or screen preparation and continue to the manager. The manager's own checks still apply.
 - `LiveMusicService.failed()` logs each new failure once with its reason, code and underlying cause. The retry backoff is capped at 10 s instead of 30 s.
 - New `server/player-heal.js`: when Music Assistant answers but this TuneBox's player is missing for 20 s, the backend sends the existing guarded `music-player-server` command once (amplifier at zero, refused while another source or a measurement runs), then reconnects. At most one attempt per ten minutes.
@@ -25,8 +24,10 @@ Whether Bluetooth was stuck on the owner's Pi is not yet confirmed (requested: `
 
 ## Not changed (needs a system update)
 
+- **The standby/Bluetooth deadlock.** The backend cannot break it: lifting standby is refused while Bluetooth is active. The manager's `dsp.set` must defer gain changes into the standby record instead of refusing (prepared in the separate manager patch).
+
 - The installed manager's restart check (`idle()` → `canUpdate`) requires a connected Music Assistant, so **restart without Music Assistant is still refused** ("Stop playback before restarting TuneBox"). Power off is not affected. The manager fix (restart when silent, best-effort source stops, `dsp.set` that defers gain changes into the standby record) is prepared separately; it changes host files and so takes the full system maintenance path.
 
 ## Tests
 
-`tests/release-3-30-9.test.js` covers the player reconnection (grace period, one attempt, no loop, other failures untouched), the failure log and 10 s retry, the order of the standby-safe Bluetooth stop, the power-action preparation and the recovery panel.
+`tests/release-3-30-9.test.js` covers the player reconnection (grace period, one attempt, no loop, other failures untouched), the failure log and 10 s retry, the power-action preparation and the recovery panel.
