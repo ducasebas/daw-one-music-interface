@@ -242,7 +242,7 @@ function RestAction({view,owner,disabled,act}){
   {off&&<span className="remote-chip-note" role="status">{t('The screen is off. Music keeps playing.')}</span>}
  </>;
 }
-/** 3.30.6: the tick check from an owner phone: start it, tap at every tick, and read the short result. */
+/** 3.30.9: the tick check from an owner phone: start it, tap at every tick, and read the short result. */
 const tickSummary={likely:'Found a cause. See the details on TuneBox: Settings → Sound.',possible:'A possible cause was found. See TuneBox: Settings → Sound.',none:'No tick coincided with anything TuneBox measures: most likely electrical, not the software.','no-ticks':'No ticks were marked.'};
 function TickCard({view,owner,disabled,act,compact=false}){
  const check=view.tickCheck,[left,setLeft]=useState(check?.secondsLeft||0);

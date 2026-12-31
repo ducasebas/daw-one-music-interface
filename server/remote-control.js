@@ -131,7 +131,7 @@ export function remoteView(snapshot,{notifications=[],rooms=null}={}){
   name:'TuneBox',language:snapshot?.preferences?.language==='nl'?'nl':'en',mode:snapshot?.mode==='standalone'?'standalone':snapshot?.mode==='music-assistant'?'music-assistant':'simulation',controlTarget:bluetooth?null:snapshot?.controlTarget||null,
   searchAvailable:snapshot?.mode==='music-assistant'&&snapshot?.musicAssistant?.status==='connected'&&!bluetooth,
   bluetooth,source:listeningSource(snapshot),
-  // 3.30.6: whether the tick check runs, so an owner phone can mark ticks.
+  // 3.30.9: whether the tick check runs, so an owner phone can mark ticks.
   tickCheck:snapshot?.tickCheck?{state:snapshot.tickCheck.state,ticks:snapshot.tickCheck.ticks,secondsLeft:snapshot.tickCheck.secondsLeft,summary:snapshot.tickCheck.summary}:null,
   outputId:output?.sessionId||null,
   sourceId:sourceSession(snapshot),

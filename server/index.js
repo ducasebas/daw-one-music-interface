@@ -137,7 +137,7 @@ const youtube = new YoutubeService(music,stateDirectory);
 const artwork = music ? new ArtworkCache(config) : null;
 runtime.dispatch({ type: "boot-complete" });
 let buttonWakeId=null,buttonShutdown=null,buttonBusy=false,preparation=null,videoRevision=0,outputVolume=null;
-// 3.30.6: the built-in tick check (read-only). Context is read once at its start.
+// 3.30.9: the built-in tick check (read-only). Context is read once at its start.
 let tickTrack=null;
 const tickCheck=new TickCheck({onChange:()=>broadcast(),context:()=>{const dsp=publicAutomaticDsp(),out=outputVolume?.status()||{},s=runtime.snapshot();return {automaticSound:dsp.settings?.enabled===true,makeUpDb:Number.isFinite(out.compensationDb)?out.compensationDb:null,volume:Number.isInteger(out.value)?out.value:null,source:bluetoothState().active?'bluetooth':spotify.status().active?'spotify':s.mode||null,audioAnalysis:audioAnalysis.enabled===true};}});
 const tickCheckBrief=()=>{const v=tickCheck.status();return {state:v.state,ticks:v.ticks,secondsLeft:v.secondsLeft,summary:v.result?.summary||null};};
@@ -393,7 +393,7 @@ app.get('/api/system',(_q,r)=>r.set('Cache-Control','no-store').json(systemRepor
 app.get('/api/debug',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(debug.status());}catch(e){r.status(e.status||423).json({error:e.message});}});
 app.post('/api/debug',(q,r)=>{if(!validDeviceRequest(q))return r.status(403).json({error:'Reload before changing debug capture'});try{if(Object.keys(q.body).some(k=>!['enabled','clear'].includes(k)))throw Error('Invalid debug action');if(q.body.clear===true)debug.clear();if(q.body.enabled!==undefined)debug.set(q.body.enabled);r.json(debug.status());}catch(e){r.status(400).json({error:e.message});}});
 app.get('/api/debug/download',(q,r)=>{try{security.requireAdmin(q);r.set({'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="tunebox-debug.json"'}).send(JSON.stringify({...systemReport(),events:debug.read()},null,2)+'\n');}catch(e){r.status(e.status||423).json({error:e.message});}});
-// 3.30.6: tick check. Start and stop need Settings unlocked; marking a tick only needs this screen.
+// 3.30.9: tick check. Start and stop need Settings unlocked; marking a tick only needs this screen.
 app.get('/api/diagnostics/ticks',(q,r)=>{try{security.requireAdmin(q);r.set('Cache-Control','no-store').json(tickCheck.status());}catch(e){r.status(e.status||423).json({error:e.message});}});
 app.post('/api/diagnostics/ticks',(q,r)=>{
  if(!validDeviceRequest(q))return r.status(403).json({error:'Reload TuneBox before the tick check'});
@@ -982,7 +982,7 @@ app.post('/api/remote/like',async(q,r)=>{
   const result=await likeCurrent(q.body,{music,requireTarget:requireControlTarget,rooms:()=>multiroom.status()});debug.record('remote','like',{accepted:true});broadcast();r.json({...result,state:phoneView()});}
  catch(e){r.status(409).json({error:String(e.message).startsWith('Music Assistant')&&!e.message.includes('unavailable')?'Music Assistant could not confirm the like. Check its current state.':String(e.message).slice(0,180),state:phoneView()});}
 });
-// 3.30.6: an owner phone may start the tick check, mark ticks and stop it (the same read-only check as Settings).
+// 3.30.9: an owner phone may start the tick check, mark ticks and stop it (the same read-only check as Settings).
 app.post('/api/remote/ticks',(q,r)=>{
  if(!remoteOnly(q,r)||!ownerPhone(q,r))return;
  try{const b=q.body||{};if(Object.keys(b).length!==1||!['start','mark','stop'].includes(b.action))throw Error('Choose start, mark or stop');

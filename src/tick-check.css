@@ -1,4 +1,4 @@
-/* 3.30.6: the built-in tick check on Settings → Sound. */
+/* 3.30.9: the built-in tick check on Settings → Sound. */
 .tick-check{display:grid;gap:14px;margin-top:22px;padding:22px 24px;border:1px solid var(--divider,#444);border-radius:18px;background:color-mix(in srgb,var(--surface,#1b1b1b) 88%,transparent)}
 .tick-check h3{margin:0;font-size:24px}
 .tick-check p{margin:0;font-size:19px;line-height:1.35}

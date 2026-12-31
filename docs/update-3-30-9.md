@@ -1,4 +1,4 @@
-# GUI 3.30.6 · LIKES
+# GUI 3.30.9 · LIKES
 
 Based on published 3.30.5 (main `e87e92e`), which the owner reported working on 30 December 2026 ("Ja lijkt allemaal te werken"). Light path: no `deploy/` or host files change; the planner stays at `none` against `tests/fixtures/ota-3.28.3`.
 
@@ -45,4 +45,4 @@ The owner hears small ticks at low volume (first reported for 3.30.3, "tikjes").
 
 ## Validation
 
-See [update-3-30-6-validation.md](update-3-30-6-validation.md).
+See [update-3-30-9-validation.md](update-3-30-9-validation.md).

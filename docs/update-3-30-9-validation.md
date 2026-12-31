@@ -1,4 +1,4 @@
-# GUI 3.30.6 · validation
+# GUI 3.30.9 · validation
 
 All checks were run locally in the simulator (no Pi). A simulator run cannot read a real Louder card: the result there says "not playing". The real measurement needs the owner's TuneBox. These checks are not a hardware confirmation.
 

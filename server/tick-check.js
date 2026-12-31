@@ -2,7 +2,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {throttlePaths,throttleTelemetry} from './host-telemetry.js';
 import {readPowerFile} from './power-telemetry.js';
 /**
- * 3.30.6 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
+ * 3.30.9 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
  * a built-in tick check. While music plays, TuneBox samples what could cause a tick four times a second and the
  * owner taps "I hear a tick". Afterwards it compares the taps with what happened just before each one.
  *

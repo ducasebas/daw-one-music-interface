@@ -1,7 +1,7 @@
 import {test,expect,devices} from '@playwright/test';
 import {remoteView} from '../../server/remote-control.js';
 import {chooseSettingsSection} from './settings-helpers.js';
-// 3.30.6 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
+// 3.30.9 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
 // a built-in, read-only tick check on Settings → Sound: start, tap at each tick, read what coincided.
 const url='/?gui=2&screen=1&display=dsi-production&panel=wall-16-10';
 test.use({viewport:{width:1280,height:800},reducedMotion:'reduce'});

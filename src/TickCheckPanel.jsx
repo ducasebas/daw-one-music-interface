@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {useDeviceUpdates} from './DeviceUpdates.jsx';
 import {tr,translateFormat} from '../shared/i18n.js';
 /**
- * 3.30.6 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
+ * 3.30.9 (owner, 31 December 2026: "fix dit helemaal voor mij, niet zo veel stappen, doe het automatisch"):
  * one button starts a read-only tick check; a large button marks each tick; TuneBox then says what coincided.
  */
 export const tickCauseLabels=Object.freeze({
