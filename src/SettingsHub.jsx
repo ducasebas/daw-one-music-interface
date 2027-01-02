@@ -165,7 +165,7 @@ export function SettingsHub({snapshot,offline,prefs,update,themePreferences,setT
  // Clear short success feedback without moving the fixed action row.
  useEffect(()=>{if(!['Saved','Changes discarded'].includes(notice))return;const shown=notice,timer=setTimeout(()=>setNotice(n=>n===shown?'':n),4000);return()=>clearTimeout(timer);},[notice]);
  if(!draft||!auth)return <BusyStatus label={notice||'Loading settings…'}/>;
- if(locked||opening)return <UnlockPanel auth={auth} pin={pin} setPin={setPin} usable={usable} pending={pending} notice={notice} opened={opening} onUnlock={()=>securityAction('unlock',{pin})} onClose={onClose}/>;
+ if(locked||opening)return <UnlockPanel auth={auth} usable={usable} pending={pending} notice={notice} opened={opening} onUnlock={value=>securityAction('unlock',{pin:value})} onClose={onClose}/>;
  // Switching "Keep the music playing" on first asks Music Assistant whether it can work.
  async function toggleKeepPlaying(on){
   if(!on){setKeepCheck(null);change('prefs','keepPlaying',false);return;}

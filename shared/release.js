@@ -1,9 +1,9 @@
 /** Bump this release ID for every user-visible release; it is compiled into the UI. */
 export const release = Object.freeze({
-  id: "2026.12.31-likes.13",
-  label: "GUI 3.30.11 · LIKES",
+  id: "2027.01.02-likes.14",
+  label: "GUI 3.30.12 · LIKES",
   /** Shown on TuneBox when this update is offered. Keep it short and user-facing. */
-  notes: "System update. No more ticks at low volume: at low levels the amplifier now takes part of the volume in its analog stage, so the music reaches its chip strongly enough. Every volume step stays exactly as loud, and the volume limit and maximum are unchanged. Includes the power off, restart and standby fixes of 3.30.10."
+  notes: "Smoother typing and unlocking: the keyboard and PIN pad react right away and pop-ups no longer blur the screen behind them on TuneBox. The heart on Now Playing is a full button next to video, visualizer and share, and fills when the song is saved. When you control a room TuneBox is not part of, Play along opens by itself as a clear question; at start-up, Music is already playing does too."
 });
 /** "GUI 3.10.0 · POLISH" → "Polish · GUI 3.10.0": the update name first, then the version. */
 export function releaseTitle(value = release) {

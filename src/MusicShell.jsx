@@ -943,7 +943,6 @@ export function MusicShell({
             <div className="m2-track">
               {/* 3.28.4: source and radio as one quiet line above the title (owner, 7 December 2026: cleaner and better aligned). */}
               <div className="np-source-row">
-                {snapshot.mode==='music-assistant'&&<LikeTrack snapshot={snapshot} controlToken={deviceUpdates?.info?.controlToken} offline={offline}/>}
                 <button className="source-caption source-chip" onClick={()=>setSourceOpen(true)} aria-label={tr("Change music source")}><Icon name={spotifyActive?"speaker":source==='none'?"more":"library"} size={20}/><span>{tr(spotifyActive?"Spotify Connect":source==='none'?"Music sources":simulated?"SIMULATIE":"Music Assistant")}</span><Icon name="back" size={16} className="source-chip-arrow"/></button>
                 {snapshot.mode==='music-assistant'&&<TrackRadioBadge playback={snapshot.playback}/>}
                 {snapshot.mode==='music-assistant'&&queueAdded.by==='keep'&&!trackRadioOn(snapshot.playback)&&<p className="track-radio-badge keep-playing-badge" role="status" key={queueAdded.at}><Icon name="infinity" size={18}/><b>{tr('Keep playing')}</b><span>{translateFormat('+{count} similar songs',{count:queueAdded.count})}</span></p>}
@@ -959,7 +958,7 @@ export function MusicShell({
               {shown?.id!=='none'&&<PlaybackSeekControl active={startupReady&&device.displayAwake!==false&&!sleeping} playback={playback} duration={current.duration} disabled={!control||!current.duration||prefs.seekEnabled===false||(!simulated&&!['seek','queue_seek'].some(c=>playback.capabilities?.includes(c)))} onSeek={value=>command({type:'seek',position:value})}/>}
             </div>
             <aside>
-              <div className="m2-artwork-controls">{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
+              <div className="m2-artwork-controls">{snapshot.mode==='music-assistant'&&<LikeTrack inRow snapshot={snapshot} controlToken={deviceUpdates?.info?.controlToken} offline={offline}/>}{!wall&&<SongRadio snapshot={snapshot} offline={offline} onSnapshot={setSnapshot}/>}{!spotifyActive&&source!=='none'&&(video||snapshot.videoConfigured!==false)&&<button
                 className="m2-video-toggle"
                 disabled={prefs.lowPower}
                 aria-pressed={video}
@@ -1143,7 +1142,7 @@ function useBluetoothArtwork(track){
 // 3.29.1: a compatible room gets a real "Play along" button instead of only a pointer to Rooms.
 function ListeningNote({listening,onRooms,controlToken,onSnapshot,onUnlock}){
  const canJoin=listening.reason==='not-joined';
- return <div className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(canJoin?'Tap Play along to hear it here too.':listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span>{canJoin?<PlayAlong controlToken={controlToken} onSnapshot={onSnapshot} onRooms={onRooms} onUnlock={onUnlock}/>:<button onClick={onRooms}>{tr('Rooms')}</button>}</div>;
+ return <div className="listening-note" role="status"><Icon name="speaker" size={20}/><span><b>{translateFormat('You control {room}. TuneBox is not playing along.',{room:listening.name})}</b> {tr(canJoin?'Tap Play along to hear it here too.':listeningReasons[listening.reason]||listeningReasons['not-joined'])}</span>{canJoin?<PlayAlong autoOpenKey={'listen:'+listening.name} controlToken={controlToken} onSnapshot={onSnapshot} onRooms={onRooms} onUnlock={onUnlock}/>:<button onClick={onRooms}>{tr('Rooms')}</button>}</div>;
 }
 /** 3.28.13: quick ways into the music when nothing is playing. */
 function MusicStart({onPick}){

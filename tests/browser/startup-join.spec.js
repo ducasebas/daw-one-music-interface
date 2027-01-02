@@ -70,10 +70,12 @@ test('3.28.10: the local volume above the limit on the natural scale keeps Liste
  await fixture(page,{local:{volume:30}});
  await show(page);await expect(prompt(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();
 });
-test('3.28.13: the join question never pops up by itself; it waits in the tray and the bell asks for attention',async({page})=>{
+// 3.30.12 (owner, 2 January 2027: "… als pop-up"): the join question opens once by itself; after closing it waits in the tray.
+test('3.30.12: the join question pops up once; after closing it waits in the tray and the bell asks for attention',async({page})=>{
  const f=await fixture(page);await page.locator('.startup-screen').waitFor({state:'hidden'}).catch(()=>{});
- await expect.poll(()=>f.reads,{timeout:10000}).toBeGreaterThan(0);await page.waitForTimeout(4000);
- await expect(prompt(page)).toHaveCount(0);await expect(page.locator('.wall-bell i')).toHaveCount(1);
+ await expect.poll(()=>f.reads,{timeout:10000}).toBeGreaterThan(0);
+ await expect(prompt(page)).toBeVisible({timeout:10000});await page.keyboard.press('Escape');
+ await page.waitForTimeout(3000);await expect(prompt(page)).toHaveCount(0);await expect(page.locator('.wall-bell i')).toHaveCount(1);
  await page.locator('.wall-bell').click();const tray=page.locator('dialog.wall-notifications[open]');
  await expect(tray).toContainText('Music is already playing');await expect(tray).toContainText('Playing in Rivo. Listen here too?');
  await tray.getByRole('button',{name:'Keep separate',exact:true}).click();await expect(tray).toHaveCount(0);

@@ -66,6 +66,10 @@ export function StartupJoin({active,controlToken,offer=null,onSnapshot,onRooms,o
    actions:[{label:'Listen together…',primary:true,run:()=>setOpened(true)},{label:'Keep separate',run:()=>dismissRef.current()}]});
  },[offerable,noticeRooms,data?.rejoin?.id]);
  useEffect(()=>()=>clearNotice('startup-join'),[]);
+ // 3.30.12 (owner, 2 January 2027: "Meespelen met huidige groep … als pop-up"): the question also opens as a pop-up
+ // once; the tray keeps it after closing.
+ const shownOnce=useRef(false);
+ useEffect(()=>{if(offerable&&!shownOnce.current){shownOnce.current=true;setOpened(true);}if(!offerable)shownOnce.current=false;},[offerable]);
  const dismissRef=useRef(null);dismissRef.current=()=>{if(data)dismiss();};
  if(!active||done||!data||!opened)return null;
  const back=data.rejoin,targets=startupJoinTargets(data).sort((a,b)=>(b.id===back?.targetId)-(a.id===back?.targetId)),local=data.rooms.find(p=>p.id===data.localId),volumeReady=Number.isFinite(local?.volume)&&local.volume<=(data.localLimit??data.limit);

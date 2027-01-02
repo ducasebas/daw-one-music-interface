@@ -9,16 +9,19 @@ import {Icon} from './Icon.jsx';
  * Digits register on touch-down. Behaviour is unchanged: the same PIN rules, retry wait and recovery. A transparent
  * field over the dots keeps hardware keyboards and assistive input working.
  */
-export function UnlockPanel({auth,pin,setPin,usable,pending,notice,opened,onUnlock,onClose}){
- const [shake,setShake]=useState(0),tried=useRef(false);
+export function UnlockPanel({auth,usable,pending,notice,opened,onUnlock,onClose}){
+ // 3.30.12 (owner, 2 January 2027: "unlocken gaat soms haperig"): the PIN lives here, so a digit redraws only this
+ // card instead of the whole settings hub behind it. The hub hears the PIN once, on Unlock.
+ const [pin,setPin]=useState(''),[shake,setShake]=useState(0),tried=useRef(false);
  const failed=!pending&&!opened&&tried.current&&notice&&!['Saved','Saving security settings…'].includes(notice);
  useEffect(()=>{if(failed){setShake(n=>n+1);tried.current=false;setPin('');}},[failed]);
  const waiting=auth.remainingSeconds>0,blocked=!!auth.recoveryRequired;
  const locked=!usable||waiting||blocked||pending||opened;
  const ready=!locked&&pin.length>=4;
- const submit=()=>{if(!ready)return;tried.current=true;onUnlock();};
- const type=d=>{if(!locked&&pin.length<6)setPin(pin+d);};
- const erase=()=>{if(!locked)setPin(pin.slice(0,-1));};
+ const submit=()=>{if(!ready)return;tried.current=true;onUnlock(pin);};
+ // Functional updates: two quick taps before a redraw both count.
+ const type=d=>{if(!locked)setPin(p=>p.length<6?p+d:p);};
+ const erase=()=>{if(!locked)setPin(p=>p.slice(0,-1));};
  // Touch-down for instant response; keyboard activation (detail 0) still works for accessibility.
  const press=fn=>({onPointerDown:e=>{if(e.button)return;e.preventDefault();fn();},onClick:e=>{if(e.detail===0)fn();}});
  const message=blocked?'Security storage needs local administrator recovery':pending?'Checking PIN…':opened?'':notice&&notice!=='Saved'?notice:'';

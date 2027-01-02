@@ -24,7 +24,7 @@ test('one heart submits the captured song once and becomes saved without playbac
  const state=await setup(page),calls=[];
  await page.route('**/api/music/like',r=>{calls.push(r.request().postDataJSON());state.musicLikes.state='liked';return r.fulfill({json:{accepted:true,key:state.musicLikes.key,state:'pending'}});});
  const button=page.getByRole('button',{name:'Like this song',exact:true});await expect(button).toBeVisible();
- const box=await button.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+ const box=await button.boundingBox();expect(box.width).toBeGreaterThanOrEqual(60);expect(box.height).toBeGreaterThanOrEqual(52);
  await button.click();await expect(page.getByRole('button',{name:'Song liked in linked accounts',exact:true})).toBeDisabled({timeout:10000});
  expect(calls).toEqual([{key:'a'.repeat(64),target:state.controlTarget}]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(1280);
@@ -34,7 +34,7 @@ test('partial save explains each account without making the heart look fully sav
  const state=await setup(page);
  await page.route('**/api/music/like',r=>{state.musicLikes.state='partial';state.musicLikes.accounts=[{domain:'spotify',state:'saved'},{domain:'tidal',state:'no_match'}];return r.fulfill({json:{accepted:true,key:state.musicLikes.key,state:'pending'}});});
  await page.getByRole('button',{name:'Like this song',exact:true}).click();
- await expect(page.locator('.np-like [role=status]')).toHaveText('Spotify: Saved · Tidal: Recording not found',{timeout:10000});
+ await expect(page.locator('.np-like-status')).toHaveText('Spotify: Saved · Tidal: Recording not found',{timeout:10000});
  await expect(page.getByRole('button',{name:'Like this song',exact:true})).toHaveAttribute('aria-pressed','false');
 });
 
@@ -42,23 +42,23 @@ test('a late response for the previous song never fills the new song heart',asyn
  const state=await setup(page);let release;
  await page.route('**/api/music/like',async r=>{await new Promise(resolve=>release=resolve);await r.fulfill({json:{accepted:true,key:'a'.repeat(64),state:'pending'}}).catch(()=>{});});
  await page.getByRole('button',{name:'Like this song',exact:true}).click();
- await expect(page.locator('.np-like button')).toHaveAttribute('aria-busy','true');
+ await expect(page.locator('.np-like-button')).toHaveAttribute('aria-busy','true');
  state.musicLikes={...state.musicLikes,key:'c'.repeat(64),title:'Next Song'};state.playback.queue[0]={...state.playback.queue[0],id:'next',title:'Next Song'};
  await expect(page.locator('.m2-track h2')).toContainText('Next Song',{timeout:10000});release();
- await expect(page.locator('.np-like button')).toHaveAttribute('aria-pressed','false');
- await expect(page.locator('.np-like button')).toBeEnabled();
+ await expect(page.locator('.np-like-button')).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('.np-like-button')).toBeEnabled();
 });
 
 test('missing AirPlay metadata hides the heart instead of liking the previous queue',async({page})=>{
  const state=await setup(page);state.musicLikes={available:false,key:null,state:'no_track'};
- await expect(page.locator('.np-like')).toHaveCount(0,{timeout:10000});
+ await expect(page.locator('.np-like-button')).toHaveCount(0,{timeout:10000});
 });
 
 test('heart and partial-account feedback fit all six skins on the wall panel',async({page})=>{
  test.setTimeout(90000);
  const state=await setup(page);
  state.musicLikes.state='partial';state.musicLikes.accounts=[{domain:'spotify',state:'saved'},{domain:'tidal',state:'no_match'}];
- await expect(page.locator('.np-like [role=status]')).toContainText('Tidal: Recording not found',{timeout:10000});
+ await expect(page.locator('.np-like-status')).toContainText('Tidal: Recording not found',{timeout:10000});
  for(const skin of presets){
   await chooseSettingsSection(page,'Appearance',{open:true});
   await page.getByRole('button',{name:skin.name,exact:true}).click();

@@ -21,9 +21,13 @@ async function fixture(page,{reason='not-joined',local={}}={}){
 }
 const note=page=>page.locator('.listening-note').first();
 const dialog=page=>page.getByRole('dialog',{name:'Play along',exact:true});
+// 3.30.12 (owner): the Play along question opens by itself once per room; the note's button opens it again.
+const openPlayAlong=async page=>{await expect(dialog(page)).toBeVisible({timeout:10000});};
 test('the not-playing-along note offers Play along and joins the playing room after one confirmation',async({page})=>{
  const f=await fixture(page);
  await expect(note(page)).toContainText('TuneBox is not playing along.');await expect(note(page)).toContainText('Tap Play along');await page.screenshot({path:'test-results/play-along-note.png'});
+ await openPlayAlong(page);await dialog(page).getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog(page)).toHaveCount(0);
+ await page.waitForTimeout(1500);await expect(dialog(page)).toHaveCount(0);
  await note(page).getByRole('button',{name:'Play along',exact:true}).click();
  await expect(dialog(page)).toBeVisible();await expect(dialog(page)).toContainText('Listen to Rivo here too?');await page.screenshot({path:'test-results/play-along-dialog.png'});expect(f.calls).toHaveLength(0);
  await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();
@@ -33,7 +37,7 @@ test('the not-playing-along note offers Play along and joins the playing room af
 });
 test('a loud TuneBox must be lowered first, and an incompatible room keeps only the Rooms pointer',async({page})=>{
  await fixture(page,{local:{volume:40}});
- await note(page).getByRole('button',{name:'Play along',exact:true}).click();
+ await openPlayAlong(page);
  await expect(dialog(page)).toContainText('Check or lower TuneBox volume');await expect(dialog(page).getByRole('button',{name:'Join Rivo',exact:true})).toBeDisabled();
  await dialog(page).getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog(page)).toHaveCount(0);
  await page.unrouteAll({behavior:'ignoreErrors'});
