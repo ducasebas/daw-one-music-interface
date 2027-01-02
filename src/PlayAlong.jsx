@@ -10,9 +10,14 @@ import {Icon} from './Icon.jsx';
  * question (idle TuneBox, compatible playing leader, local volume within its limit, unlocked), then adds this TuneBox
  * to that group through the existing confirmed `join` action. The playing room stays the leader with its own volume.
  */
-export function PlayAlong({controlToken,onSnapshot,onRooms,onUnlock,onJoined,className}){
+// 3.30.12 (owner, 2 January 2027: "Meespelen met huidige groep mag duidelijker en niet zelf via rooms maar als pop-up"):
+// when TuneBox controls a playing room it is not part of, the question opens by itself, once per room until the next
+// start. Cancel (or joining) remembers the room, so it does not come back while you keep controlling that room.
+const offered=new Set();
+export function PlayAlong({controlToken,onSnapshot,onRooms,onUnlock,onJoined,className,autoOpenKey=null}){
  const [open,setOpen]=useState(false),[data,setData]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState('');
  const joining=useRef(false),latest=useRef(null);latest.current=data;
+ useEffect(()=>{if(!autoOpenKey||offered.has(autoOpenKey))return;const t=setTimeout(()=>{if(document.querySelector('dialog[open]'))return;offered.add(autoOpenKey);setOpen(true);},600);return()=>clearTimeout(t);},[autoOpenKey]);
  useEffect(()=>{
   if(!open){setData(null);setError('');return;}
   let live=true,timer;

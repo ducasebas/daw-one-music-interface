@@ -24,20 +24,22 @@ async function fixture(page,{reason='not-joined',local={}}={}){
 }
 const note=page=>page.locator('.listening-note').first();
 const dialog=page=>page.getByRole('dialog',{name:'Play along',exact:true});
+// 3.30.12 (owner): the Play along question opens by itself once per room; the note's button opens it again.
+const openPlayAlong=async page=>{await expect(dialog(page)).toBeVisible({timeout:10000});};
 test('when TuneBox plays its own music, Play along stops it and joins in one confirmed request',async({page})=>{
  const f=await fixture(page,{local:{state:'playing',title:'Own song'}});
- await note(page).getByRole('button',{name:'Play along',exact:true}).click();
+ await openPlayAlong(page);
  await expect(dialog(page)).toContainText('TuneBox stops its own music first, then joins.');await expect(dialog(page)).not.toContainText('Stop it first, then play along');
  await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();await expect(dialog(page)).toHaveCount(0);
  expect(f.calls).toEqual([{action:'join',playerId:'pi',targetId:'rivo',revision:'b'.repeat(64),confirmed:true,stopOwn:true}]);
 });
 test('a join that cannot be confirmed keeps the dialog open with the reason',async({page})=>{
  const f=await fixture(page,{local:{state:'playing',title:'Own song'}});f.failJoin=true;
- await note(page).getByRole('button',{name:'Play along',exact:true}).click();await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();
+ await openPlayAlong(page);await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();
  await expect(dialog(page).getByRole('alert')).toContainText('could not be confirmed');expect(f.calls.map(c=>c.action)).toEqual(['join']);
 });
 test('an idle TuneBox joins without stopping anything',async({page})=>{
  const f=await fixture(page);
- await note(page).getByRole('button',{name:'Play along',exact:true}).click();await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();await expect(dialog(page)).toHaveCount(0);
+ await openPlayAlong(page);await dialog(page).getByRole('button',{name:'Join Rivo',exact:true}).click();await expect(dialog(page)).toHaveCount(0);
  expect(f.calls).toEqual([{action:'join',playerId:'pi',targetId:'rivo',revision:'b'.repeat(64),confirmed:true}]);
 });

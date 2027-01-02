@@ -1,4 +1,4 @@
-import React,{memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{memo,startTransition,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Modal} from './Modal.jsx';
 import {Icon} from './Icon.jsx';
 import {tr,translateFormat} from '../shared/i18n.js';
@@ -106,17 +106,20 @@ export function TouchKeyboard({label,value,onChange,onClose,type='text',numeric=
   </div>
  </Modal>;
 }
-export function KeyboardField({label,value,onChange:report,type='text',numeric=false,keyboard=true,autoOpen=false,commitDelay=0,suggestions,suggestionsLoading,suggestionsMinimum,onSuggestion,recentSearches,onCommit:commit,onClearHistory,...rest}) {
+export function KeyboardField({label,value:incoming,onChange:report,type='text',numeric=false,keyboard=true,autoOpen=false,commitDelay=0,suggestions,suggestionsLoading,suggestionsMinimum,onSuggestion,recentSearches,onCommit:commit,onClearHistory,...rest}) {
  const [open,setOpen]=useState(false),field=useRef(null);
  // 3.29.2: with commitDelay, keystrokes only redraw the keyboard; the page hears the text once typing pauses.
- const [draft,setDraft]=useState(value??''),sent=useRef(value??''),timer=useRef(0),latestReport=useRef(report),latestDraft=useRef(draft);
+ const [draft,setDraft]=useState(incoming??''),sent=useRef(incoming??''),timer=useRef(0),latestReport=useRef(report),latestDraft=useRef(draft);
  latestReport.current=report;latestDraft.current=draft;
- useEffect(()=>{const v=value??'';if(v!==sent.current){sent.current=v;clearTimeout(timer.current);timer.current=0;setDraft(v);}},[value]);
+ useEffect(()=>{const v=incoming??'';if(v!==sent.current){sent.current=v;clearTimeout(timer.current);timer.current=0;setDraft(v);}},[incoming]);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
  const flush=useCallback((v=latestDraft.current)=>{clearTimeout(timer.current);timer.current=0;if(v!==sent.current){sent.current=v;latestReport.current(v);}},[]);
- const onChange=useCallback(v=>{if(!commitDelay)return latestReport.current(v);latestDraft.current=v;setDraft(v);clearTimeout(timer.current);if(v==='')return flush('');timer.current=setTimeout(()=>flush(v),commitDelay);},[commitDelay,flush]);
+ // 3.30.12 (owner, 2 January 2027: "Keyboard werkt haperig"): a key press first redraws only the keyboard; the page
+ // (for example the whole settings hub) hears the new text in a low-priority transition, so a slow page no longer
+ // delays the next key or the caret.
+ const onChange=useCallback(v=>{latestDraft.current=v;setDraft(v);if(!commitDelay){sent.current=v;startTransition(()=>latestReport.current(v));return;}clearTimeout(timer.current);if(v==='')return flush('');timer.current=setTimeout(()=>flush(v),commitDelay);},[commitDelay,flush]);
  const onCommit=useCallback(v=>{if(commitDelay)flush(v);commit?.(v);},[commitDelay,flush,commit]);
- if(commitDelay)value=draft;
+ const value=draft;
  const phone=new URLSearchParams(location.search).get('setup')==='phone';
  useEffect(()=>{if(autoOpen&&keyboard&&!phone)setOpen(true);},[autoOpen,keyboard,phone]);
  const secret=type==='password';

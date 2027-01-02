@@ -2,9 +2,11 @@
 
 Moved verbatim from `AGENTS.md` on 19 November 2026 so agents do not reload it every turn. Newest first. These records document past scope and approvals; none of them authorizes a later update. Standing rules live in `AGENTS.md`.
 
-## GUI 3.30.11 LIKES — approved (system update)
+## GUI 3.30.11 LIKES — published (system update)
 
 Candidate `2026.12.31-likes.13`, cache 141, based on published 3.30.10 (main `5011067`). Deliberate system update (`deploy/manager/output-volume.mjs`, `deploy/manager/root-adapter.mjs`): the low-volume analog/digital split after the owner's listening test of 31 December 2026. Asked "Mag ik 3.30.11 (geen tikjes bij laag volume) als systeemupdate pushen, mergen en publiceren zodra alles groen is?", the owner chose "Ja, alles zodra groen" on 31 December 2026. [Scope](update-3-30-11.md).
+
+Published 31 December 2026: PR #96, main `70c6133`, Verify 52986118876, Publish 52987031795. The owner confirmed afterwards that the ticks and crackle are gone.
 
 ## GUI 3.30.10 LIKES — published (system update)
 

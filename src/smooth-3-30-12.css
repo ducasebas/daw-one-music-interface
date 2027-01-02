@@ -1,0 +1,18 @@
+/* 3.30.12 (owner, 2 January 2027: "Keyboard werkt haperig, moet echt smoother", "unlocken gaat soms haperig").
+ * On the Pi the interface runs the "smooth" graphics profile, but the live blurs below were only switched off for the
+ * legacy "pi3" profile. A full-screen backdrop blur is re-rendered for every changed pixel above it (each key press,
+ * the caret, the PIN dots), which is what made typing and unlocking stutter. Smooth uses a calm, denser veil instead. */
+.music2[data-performance="smooth"] dialog.hub-confirm.tk{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--background,#11171b) 88%,transparent)}
+.music2[data-performance="smooth"] dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgb(8 10 12 / .78)}
+.music2[data-performance="smooth"][data-volume-glass] .touch-volume-popup{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--surface,#1b2022) 92%,transparent)}
+.music2[data-performance="smooth"] .tk-panel{box-shadow:none}
+/* Keys: only transform and colour change on press (no shadow repaint), and the bubble has no soft shadow. */
+.music2[data-performance="smooth"] .tk-keys .keyboard-row .tk-key{box-shadow:none;transition:background-color 90ms linear}
+.music2[data-performance="smooth"] .tk-keys .keyboard-row .tk-key[data-down]{transition:none}
+.music2[data-performance="smooth"] .tk-keys .keyboard-row .tk-key[data-down][data-preview]::before{box-shadow:none}
+.music2[data-performance="smooth"] dialog.tk[open] .tk-top{animation:none}
+/* Unlock: the pad reacts on touch-down with a colour change only; the filled dot no longer pops. */
+.music2[data-performance="smooth"] .unlock-card .unlock-pad button{transition:none}
+.music2[data-performance="smooth"] .unlock-card .unlock-pad button:active:not(:disabled){transform:none;background:color-mix(in srgb,var(--accent,#c5a36b) 34%,var(--panel,#1b2226))}
+.music2[data-performance="smooth"] .unlock-dots i{transition:none}
+.music2[data-performance="smooth"] .unlock-dots i[data-filled]{animation:none}
